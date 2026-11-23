@@ -51,5 +51,12 @@ namespace Sixnet.Development.Data.Database
 
             return data;
         }
+
+        internal static SixnetExecutionDatabaseStatement CreateGroup(Action<SixnetExecutionDatabaseStatement> configure)
+        {
+            var data = new SixnetExecutionDatabaseStatement();
+            configure?.Invoke(data);
+            return data;
+        }
     }
 }

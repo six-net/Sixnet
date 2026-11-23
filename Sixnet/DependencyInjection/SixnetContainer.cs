@@ -248,7 +248,12 @@ namespace Sixnet.DependencyInjection
         {
             if (ServiceProvider != null && serviceType != null)
             {
-                return ServiceProvider.GetService(serviceType);
+                var service = ServiceProvider.GetService(serviceType);
+                if (service == null && serviceType.IsClass && !serviceType.IsAbstract)
+                {
+                    service = ActivatorUtilities.GetServiceOrCreateInstance(ServiceProvider, serviceType);
+                }
+                return service;
             }
             return null;
         }
@@ -540,6 +545,14 @@ namespace Sixnet.DependencyInjection
                     {
                         SixnetSwitches.TraceFramework();
                     }
+                    if (!options.NotAutoInitEntityValidation)
+                    {
+                        SixnetEntityManager.InitAllEntityValidation();
+                    }
+
+                    // Custom application started
+                    options.ApplicationStarted(options);
+
                     if (!options.NotAutoExecuteInitializable)
                     {
                         SixnetApplication.ExecuteInitializable();
@@ -548,11 +561,6 @@ namespace Sixnet.DependencyInjection
                     {
                         SixnetObjectIdHelper.InitAppObjectIds();
                     }
-                    if (!options.NotAutoInitEntityValidation)
-                    {
-                        SixnetEntityManager.InitAllEntityValidation();
-                    }
-                    options.ApplicationStarted(options);
                 });
 
                 lifeTime.ApplicationStopping.Register(() =>

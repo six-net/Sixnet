@@ -126,7 +126,7 @@ namespace Sixnet.Development.Domain.Service
 
         #endregion
 
-        #region Save data
+        #region Save
 
         /// <summary>
         /// Save data
@@ -313,9 +313,9 @@ namespace Sixnet.Development.Domain.Service
                     newData.SetValue(versionFieldName, currentData.GetValue(versionFieldName) + 1);
                     newData.SetValue(historyTagFieldName, false);
 
+                    var updateAssignment = await currentData.UpdateFromAsync(newData, saveContext.UpdateConfigure).ConfigureAwait(false);
                     if (isSeparateVersioning)
                     {
-                        var updateAssignment = await currentData.UpdateFromAsync(newData, saveContext.UpdateConfigure).ConfigureAwait(false);
                         await repository.UpdateAsync(updateAssignment, options =>
                         {
                             options.FromPrimaryTable();
@@ -411,7 +411,310 @@ namespace Sixnet.Development.Domain.Service
 
         #endregion
 
-        #region Delete data
+        #region Update
+
+        /// <summary>
+        /// Update data
+        /// </summary>
+        /// <param name="fieldsAssignment"></param>
+        /// <param name="queryable"></param>
+        /// <param name="configure"></param>
+        protected int Update(SixnetFieldsAssignment fieldsAssignment, ISixnetQueryable queryable, Action<SixnetDataOperationOptions> configure = null)
+        {
+            SixnetThrower.ThrowArgNullIf(fieldsAssignment == null);
+
+            if (isVersioning)
+            {
+                var affectRows = 0;
+                fieldsAssignment.RemoveNewValue(versionFieldName);
+                fieldsAssignment.RemoveNewValue(historyTagFieldName);
+
+                if (isSeparateVersioning)
+                {
+                    var addVersionValue = SixnetDataField.Create(versionFieldName, typeof(TEntity), fieldFormatSetting: SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.ADD, SixnetConstantField.Create(1)));
+                    fieldsAssignment.SetNewValue(versionFieldName, addVersionValue);
+                    fieldsAssignment.SetNewValue(historyTagFieldName, SixnetConstantField.Create(false));
+
+                    affectRows = repository.Update(fieldsAssignment, queryable, options =>
+                    {
+                        options.FromPrimaryTable();
+                        configure?.Invoke(options);
+                    });
+                }
+
+                var currentDatas = repository.GetList(HandleQueryable(queryable, false, null, false));
+                if (currentDatas.IsNullOrEmpty())
+                {
+                    return affectRows;
+                }
+
+                if (!isSeparateVersioning)
+                {
+                    foreach (var currentData in currentDatas)
+                    {
+                        currentData.SetValue(versionFieldName, currentData.GetValue(versionFieldName) + 1);
+                        currentData.SetValue(historyTagFieldName, false);
+                    }
+                }
+
+                affectRows = RecordLatestVersionData(currentDatas, configure);
+
+                if (!isSeparateVersioning)
+                {
+                    var identityQuery = SixnetConditionExtensions.IncludeEntities(null, currentDatas);
+                    affectRows = repository.Update(fieldsAssignment, identityQuery, configure);
+                }
+                return affectRows;
+            }
+            else
+            {
+                return repository.Update(fieldsAssignment, queryable, configure);
+            }
+        }
+
+        /// <summary>
+        /// Update data
+        /// </summary>
+        /// <param name="fieldsAssignment"></param>
+        /// <param name="ids"></param>
+        /// <param name="configure"></param>
+        protected int Update(SixnetFieldsAssignment fieldsAssignment, IEnumerable<dynamic> ids, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return Update(fieldsAssignment, GetIdsQueryable(ids), configure);
+        }
+
+        /// <summary>
+        /// Update
+        /// </summary>
+        /// <param name="fieldsAssignment"></param>
+        /// <param name="condition"></param>
+        /// <param name="configure"></param>
+        protected int Update(SixnetFieldsAssignment fieldsAssignment, Expression<Func<TEntity, bool>> condition, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return Update(fieldsAssignment, SixnetQuerier.Create(condition), configure);
+        }
+
+        /// <summary>
+        /// Update data
+        /// </summary>
+        /// <param name="fieldsAssignmentExpression"></param>
+        /// <param name="ids"></param>
+        /// <param name="configure"></param>
+        protected int Update(Expression<Func<TEntity, bool>> fieldsAssignmentExpression, IEnumerable<dynamic> ids, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return Update(SixnetExpressionHelper.GetFieldsAssignment(fieldsAssignmentExpression), ids, configure);
+        }
+
+        /// <summary>
+        /// Update
+        /// </summary>
+        /// <param name="fieldsAssignmentExpression"></param>
+        /// <param name="id"></param>
+        /// <param name="configure"></param>
+        protected int Update(Expression<Func<TEntity, bool>> fieldsAssignmentExpression, dynamic id, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return Update(fieldsAssignmentExpression, [id], configure);
+        }
+
+        /// <summary>
+        /// Update
+        /// </summary>
+        /// <param name="fieldsAssignmentExpression"></param>
+        /// <param name="condition"></param>
+        /// <param name="configure"></param>
+        protected int Update(Expression<Func<TEntity, bool>> fieldsAssignmentExpression, Expression<Func<TEntity, bool>> condition, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return Update(SixnetExpressionHelper.GetFieldsAssignment(fieldsAssignmentExpression), SixnetQuerier.Create(condition), configure);
+        }
+
+
+        /// <summary>
+        /// Update data
+        /// </summary>
+        /// <param name="fieldsAssignment"></param>
+        /// <param name="queryable"></param>
+        /// <param name="configure"></param>
+        protected async Task<int> UpdateAsync(SixnetFieldsAssignment fieldsAssignment, ISixnetQueryable queryable, Action<SixnetDataOperationOptions> configure = null)
+        {
+            SixnetThrower.ThrowArgNullIf(fieldsAssignment == null);
+
+            if (isVersioning)
+            {
+                var affectRows = 0;
+                fieldsAssignment.RemoveNewValue(versionFieldName);
+                fieldsAssignment.RemoveNewValue(historyTagFieldName);
+
+                if (isSeparateVersioning)
+                {
+                    var addVersionValue = SixnetDataField.Create(versionFieldName, typeof(TEntity), fieldFormatSetting: SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.ADD, SixnetConstantField.Create(1)));
+                    fieldsAssignment.SetNewValue(versionFieldName, addVersionValue);
+                    fieldsAssignment.SetNewValue(historyTagFieldName, SixnetConstantField.Create(false));
+
+                    affectRows = await repository.UpdateAsync(fieldsAssignment, queryable, options =>
+                    {
+                        options.FromPrimaryTable();
+                        configure?.Invoke(options);
+                    }).ConfigureAwait(false);
+                }
+
+                var currentDatas = await repository.GetListAsync(HandleQueryable(queryable, false, null, false)).ConfigureAwait(false);
+                if (currentDatas.IsNullOrEmpty())
+                {
+                    return affectRows;
+                }
+
+                if (!isSeparateVersioning)
+                {
+                    foreach (var currentData in currentDatas)
+                    {
+                        currentData.SetValue(versionFieldName, currentData.GetValue(versionFieldName) + 1);
+                        currentData.SetValue(historyTagFieldName, false);
+                    }
+                }
+
+                affectRows = await RecordLatestVersionDataAsync(currentDatas, configure).ConfigureAwait(false);
+
+                if (!isSeparateVersioning)
+                {
+                    var identityQuery = SixnetConditionExtensions.IncludeEntities(null, currentDatas);
+                    affectRows = await repository.UpdateAsync(fieldsAssignment, identityQuery, configure).ConfigureAwait(false);
+                }
+                return affectRows;
+            }
+            else
+            {
+                return await repository.UpdateAsync(fieldsAssignment, queryable, configure).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Update data
+        /// </summary>
+        /// <param name="fieldsAssignment"></param>
+        /// <param name="ids"></param>
+        /// <param name="configure"></param>
+        protected Task<int> UpdateAsync(SixnetFieldsAssignment fieldsAssignment, IEnumerable<dynamic> ids, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return UpdateAsync(fieldsAssignment, GetIdsQueryable(ids), configure);
+        }
+
+        /// <summary>
+        /// Update
+        /// </summary>
+        /// <param name="fieldsAssignment"></param>
+        /// <param name="condition"></param>
+        /// <param name="configure"></param>
+        protected Task<int> UpdateAsync(SixnetFieldsAssignment fieldsAssignment, Expression<Func<TEntity, bool>> condition, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return UpdateAsync(fieldsAssignment, SixnetQuerier.Create(condition), configure);
+        }
+
+        /// <summary>
+        /// Update data
+        /// </summary>
+        /// <param name="fieldsAssignmentExpression"></param>
+        /// <param name="ids"></param>
+        /// <param name="configure"></param>
+        protected Task<int> UpdateAsync(Expression<Func<TEntity, bool>> fieldsAssignmentExpression, IEnumerable<dynamic> ids, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return UpdateAsync(SixnetExpressionHelper.GetFieldsAssignment(fieldsAssignmentExpression), ids, configure);
+        }
+
+        /// <summary>
+        /// Update
+        /// </summary>
+        /// <param name="fieldsAssignmentExpression"></param>
+        /// <param name="id"></param>
+        /// <param name="configure"></param>
+        protected Task<int> UpdateAsync(Expression<Func<TEntity, bool>> fieldsAssignmentExpression, dynamic id, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return UpdateAsync(fieldsAssignmentExpression, [id], configure);
+        }
+
+        /// <summary>
+        /// Update
+        /// </summary>
+        /// <param name="fieldsAssignmentExpression"></param>
+        /// <param name="condition"></param>
+        /// <param name="configure"></param>
+        protected Task<int> UpdateAsync(Expression<Func<TEntity, bool>> fieldsAssignmentExpression, Expression<Func<TEntity, bool>> condition, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return UpdateAsync(SixnetExpressionHelper.GetFieldsAssignment(fieldsAssignmentExpression), SixnetQuerier.Create(condition), configure);
+        }
+
+        #endregion
+
+        #region Delete
+
+        /// <summary>
+        /// Delete data
+        /// </summary>
+        /// <param name="queryable"></param>
+        /// <param name="configure"></param>
+        protected int Delete(ISixnetQueryable queryable, Action<SixnetDataOperationOptions> configure = null)
+        {
+            var archiveField = SixnetEntityManager.GetFields<TEntity>(SixnetFieldRole.Archive)?.FirstOrDefault();
+            if (archiveField != null)
+            {
+                var fieldsAssignment = new SixnetFieldsAssignment();
+                fieldsAssignment.SetNewValue(archiveField.PropertyName, true);
+
+                return Update(fieldsAssignment, queryable, configure);
+            }
+            else
+            {
+                return repository.Delete(queryable, options =>
+                {
+                    options.FromPrimaryTable();
+                    configure?.Invoke(options);
+                });
+            }
+        }
+
+        /// <summary>
+        /// Delete data
+        /// </summary>
+        /// <param name="condition"></param>
+        /// <param name="configure"></param>
+        protected int Delete(Expression<Func<TEntity, bool>> condition, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return Delete(SixnetQuerier.Create(condition), configure);
+        }
+
+        /// <summary>
+        /// Delete data
+        /// </summary>
+        /// <param name="queryable"></param>
+        /// <param name="configure"></param>
+        protected async Task<int> DeleteAsync(ISixnetQueryable queryable, Action<SixnetDataOperationOptions> configure = null)
+        {
+            var archiveField = SixnetEntityManager.GetFields<TEntity>(SixnetFieldRole.Archive)?.FirstOrDefault();
+            if (archiveField != null)
+            {
+                var fieldsAssignment = new SixnetFieldsAssignment();
+                fieldsAssignment.SetNewValue(archiveField.PropertyName, true);
+
+                return await UpdateAsync(fieldsAssignment, queryable, configure).ConfigureAwait(false);
+            }
+            else
+            {
+                return await repository.DeleteAsync(queryable, options =>
+                {
+                    options.FromPrimaryTable();
+                    configure?.Invoke(options);
+                }).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Delete data
+        /// </summary>
+        /// <param name="condition"></param>
+        /// <param name="configure"></param>
+        protected Task<int> DeleteDataAsync(Expression<Func<TEntity, bool>> condition, Action<SixnetDataOperationOptions> configure = null)
+        {
+            return DeleteAsync(SixnetQuerier.Create(condition), configure);
+        }
 
         /// <summary>
         /// Delete
@@ -424,21 +727,20 @@ namespace Sixnet.Development.Domain.Service
             {
                 return 0;
             }
-            return repository.Delete(GetIdsQueryable(ids), configure);
+            return Delete(GetIdsQueryable(ids), configure);
         }
 
         /// <summary>
         /// Delete
         /// </summary>
         /// <param name="ids"></param>
-        /// <param name="configure"></param>
         public virtual int Delete(IEnumerable<dynamic> ids)
         {
             if (ids.IsNullOrEmpty())
             {
                 return 0;
             }
-            return repository.Delete(GetIdsQueryable(ids));
+            return Delete(GetIdsQueryable(ids));
         }
 
         /// <summary>
@@ -455,7 +757,6 @@ namespace Sixnet.Development.Domain.Service
         /// Delete
         /// </summary>
         /// <param name="id"></param>
-        /// <param name="configure"></param>
         public virtual int Delete(dynamic id)
         {
             return Delete([id]);
@@ -472,7 +773,7 @@ namespace Sixnet.Development.Domain.Service
             {
                 return 0;
             }
-            return await repository.DeleteAsync(GetIdsQueryable(ids), configure).ConfigureAwait(false);
+            return await DeleteAsync(GetIdsQueryable(ids), configure).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -485,7 +786,7 @@ namespace Sixnet.Development.Domain.Service
             {
                 return 0;
             }
-            return await repository.DeleteAsync(GetIdsQueryable(ids)).ConfigureAwait(false);
+            return await DeleteAsync(GetIdsQueryable(ids)).ConfigureAwait(false);
         }
 
         /// <summary>

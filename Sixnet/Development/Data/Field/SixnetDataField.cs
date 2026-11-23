@@ -346,7 +346,7 @@ namespace Sixnet.Development.Data.Field
                 || InRole(SixnetFieldRole.CreateUserId)
                 || InRole(SixnetFieldRole.CreateUserName)
                 || InRole(SixnetFieldRole.CreateUserDisplayName)
-                || InRole(SixnetFieldRole.PrimaryKey)
+                || (InRole(SixnetFieldRole.PrimaryKey) && !InRole(SixnetFieldRole.Version))
                 || InRole(SixnetFieldRole.Increment)
                 || InRole(SixnetFieldRole.Revision)
                 || InRole(SixnetFieldRole.SplitValue)

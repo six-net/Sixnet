@@ -4,10 +4,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
-
+using Microsoft.Extensions.DependencyInjection;
 using Sixnet.DependencyInjection;
 using Sixnet.Development.Events;
 using Sixnet.Environments;
+using Sixnet.Exceptions;
 using Sixnet.Logging;
 using Sixnet.Model;
 
@@ -292,9 +293,8 @@ namespace Sixnet.App
                 var classAttributes = eventHandlerType.GetCustomAttributes(false);
                 foreach (var classAttr in classAttributes)
                 {
-                    var eventHandler = eventHandlerType.IsInterface
-                                ? SixnetContainer.GetInstance(eventHandlerType)
-                                : Activator.CreateInstance(eventHandlerType);
+                    var eventHandler = SixnetContainer.GetInstance(eventHandlerType);
+                    SixnetThrower.ThrowSixnetExceptionIf(eventHandler == null, $"Can not resolve {eventHandlerType}");
                     var classAttrType = classAttr.GetType();
                     if (classAttrType.IsGenericType
                         && classAttrType.GetGenericTypeDefinition() == typeof(SixnetEventHandlerAttribute<>)

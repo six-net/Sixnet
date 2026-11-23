@@ -301,7 +301,7 @@ namespace Sixnet.Development.Data.Database
                 {
                     commandScriptBuilder.Append($"SELECT {incrScriptBuilder.ToString().Trim(',')};");
                 }
-                var statement = SixnetExecutionDatabaseStatement.Create(DatabaseType, data =>
+                var statement = SixnetExecutionDatabaseStatement.CreateGroup(data =>
                 {
                     data.Script = commandScriptBuilder.ToString();
                     data.ScriptType = scriptType;
