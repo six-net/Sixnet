@@ -17,6 +17,9 @@
 		<Description>A simple, easy-to-use, flexible, and efficient .NET development framework</Description>
 		<PackageIcon>nugeticon.png</PackageIcon>
 		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+		<AllowedOutputExtensionsInPackageBuildOutputFolder>
+			$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb
+		</AllowedOutputExtensionsInPackageBuildOutputFolder>
 	</PropertyGroup>
 
 	<ItemGroup>
