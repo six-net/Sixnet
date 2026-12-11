@@ -1,5 +1,6 @@
 ﻿// "Company © 2025. All rights reserved."
 
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Sixnet.Development.Data;
 using Sixnet.Development.Domain.Model;
@@ -68,54 +69,54 @@ namespace Sixnet.Development.Domain.Service
         /// </summary>
         /// <param name="ids"></param>
         /// <param name="configure"></param>
-        int Delete(IEnumerable<dynamic> ids, Action<SixnetDataOperationOptions> configure);
+        int DeleteByIds<TId>(IEnumerable<TId> ids, Action<SixnetDataOperationOptions> configure);
 
         /// <summary>
         /// Delete
         /// </summary>
         /// <param name="ids"></param>
         /// <param name="configure"></param>
-        int Delete(IEnumerable<dynamic> ids);
+        int DeleteByIds<TId>(IEnumerable<TId> ids);
 
         /// <summary>
         /// Delete
         /// </summary>
         /// <param name="id"></param>
         /// <param name="configure"></param>
-        int Delete(dynamic id, Action<SixnetDataOperationOptions> configure);
+        int DeleteById<TId>(TId id, Action<SixnetDataOperationOptions> configure);
 
         /// <summary>
         /// Delete
         /// </summary>
         /// <param name="id"></param>
         /// <param name="configure"></param>
-        int Delete(dynamic id);
+        int DeleteById<TId>(TId id);
 
         /// <summary>
         /// Delete
         /// </summary>
         /// <param name="ids"></param>
         /// <param name="configure"></param>
-        Task<int> DeleteAsync(IEnumerable<dynamic> ids, Action<SixnetDataOperationOptions> configure);
+        Task<int> DeleteByIdsAsync<TId>(IEnumerable<TId> ids, Action<SixnetDataOperationOptions> configure);
 
         /// <summary>
         /// Delete
         /// </summary>
         /// <param name="ids"></param>
-        Task<int> DeleteAsync(IEnumerable<dynamic> ids);
+        Task<int> DeleteByIdsAsync<TId>(IEnumerable<TId> ids);
 
         /// <summary>
         /// Delete
         /// </summary>
         /// <param name="id"></param>
         /// <param name="configure"></param>
-        Task<int> DeleteAsync(dynamic id, Action<SixnetDataOperationOptions> configure);
+        Task<int> DeleteByIdAsync<TId>(TId id, Action<SixnetDataOperationOptions> configure);
 
         /// <summary>
         /// Delete
         /// </summary>
         /// <param name="id"></param>
-        Task<int> DeleteAsync(dynamic id);
+        Task<int> DeleteByIdAsync<TId>(TId id);
 
         #endregion
     }

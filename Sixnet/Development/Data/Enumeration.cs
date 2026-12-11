@@ -38,7 +38,11 @@ namespace Sixnet.Development.Data
         /// <summary>
         /// Bulk insert
         /// </summary>
-        BulkInsert = 470
+        BulkInsert = 470,
+        /// <summary>
+        /// Migration
+        /// </summary>
+        Migration = 480
     }
 
     #endregion

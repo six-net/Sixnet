@@ -194,7 +194,7 @@ namespace Sixnet.Development.Domain.Service
                     if (isSeparateVersioning)
                     {
                         var updateAssignment = currentData.UpdateFrom(newData, saveContext.UpdateConfigure);
-                        repository.Update(updateAssignment, options =>
+                        repository.Update(updateAssignment, identityQueryable, options =>
                         {
                             options.FromPrimaryTable();
                             configure?.Invoke(options);
@@ -206,7 +206,7 @@ namespace Sixnet.Development.Domain.Service
                 else
                 {
                     var updateAssignment = currentData.UpdateFrom(newData, saveContext.UpdateConfigure);
-                    repository.Update(updateAssignment, configure);
+                    repository.Update(updateAssignment, identityQueryable, configure);
                 }
 
                 saveContext.NewData = newData = currentData;
@@ -316,7 +316,7 @@ namespace Sixnet.Development.Domain.Service
                     var updateAssignment = await currentData.UpdateFromAsync(newData, saveContext.UpdateConfigure).ConfigureAwait(false);
                     if (isSeparateVersioning)
                     {
-                        await repository.UpdateAsync(updateAssignment, options =>
+                        await repository.UpdateAsync(updateAssignment, identityQueryable, options =>
                         {
                             options.FromPrimaryTable();
                             configure?.Invoke(options);
@@ -328,7 +328,7 @@ namespace Sixnet.Development.Domain.Service
                 else
                 {
                     var updateAssignment = await currentData.UpdateFromAsync(newData, saveContext.UpdateConfigure).ConfigureAwait(false);
-                    await repository.UpdateAsync(updateAssignment, configure).ConfigureAwait(false);
+                    await repository.UpdateAsync(updateAssignment, identityQueryable, configure).ConfigureAwait(false);
                 }
 
                 saveContext.NewData = newData = currentData;
@@ -557,7 +557,7 @@ namespace Sixnet.Development.Domain.Service
                     }).ConfigureAwait(false);
                 }
 
-                var currentDatas = await repository.GetListAsync(HandleQueryable(queryable, false, null, false)).ConfigureAwait(false);
+                var currentDatas = await repository.GetListAsync(HandleQueryable(queryable, false, null, true)).ConfigureAwait(false);
                 if (currentDatas.IsNullOrEmpty())
                 {
                     return affectRows;
@@ -678,7 +678,7 @@ namespace Sixnet.Development.Domain.Service
         /// <param name="configure"></param>
         protected int Delete(Expression<Func<TEntity, bool>> condition, Action<SixnetDataOperationOptions> configure = null)
         {
-            return Delete(SixnetQuerier.Create(condition), configure);
+            return DeleteById(SixnetQuerier.Create(condition), configure);
         }
 
         /// <summary>
@@ -711,9 +711,9 @@ namespace Sixnet.Development.Domain.Service
         /// </summary>
         /// <param name="condition"></param>
         /// <param name="configure"></param>
-        protected Task<int> DeleteDataAsync(Expression<Func<TEntity, bool>> condition, Action<SixnetDataOperationOptions> configure = null)
+        protected Task<int> DeleteAsync(Expression<Func<TEntity, bool>> condition, Action<SixnetDataOperationOptions> configure = null)
         {
-            return DeleteAsync(SixnetQuerier.Create(condition), configure);
+            return DeleteByIdAsync(SixnetQuerier.Create(condition), configure);
         }
 
         /// <summary>
@@ -721,7 +721,7 @@ namespace Sixnet.Development.Domain.Service
         /// </summary>
         /// <param name="ids"></param>
         /// <param name="configure"></param>
-        public virtual int Delete(IEnumerable<dynamic> ids, Action<SixnetDataOperationOptions> configure)
+        public virtual int DeleteByIds<TId>(IEnumerable<TId> ids, Action<SixnetDataOperationOptions> configure)
         {
             if (ids.IsNullOrEmpty())
             {
@@ -734,7 +734,7 @@ namespace Sixnet.Development.Domain.Service
         /// Delete
         /// </summary>
         /// <param name="ids"></param>
-        public virtual int Delete(IEnumerable<dynamic> ids)
+        public virtual int DeleteByIds<TId>(IEnumerable<TId> ids)
         {
             if (ids.IsNullOrEmpty())
             {
@@ -748,18 +748,18 @@ namespace Sixnet.Development.Domain.Service
         /// </summary>
         /// <param name="id"></param>
         /// <param name="configure"></param>
-        public virtual int Delete(dynamic id, Action<SixnetDataOperationOptions> configure)
+        public virtual int DeleteById<TId>(TId id, Action<SixnetDataOperationOptions> configure)
         {
-            return Delete([id], configure);
+            return DeleteByIds([id], configure);
         }
 
         /// <summary>
         /// Delete
         /// </summary>
         /// <param name="id"></param>
-        public virtual int Delete(dynamic id)
+        public virtual int DeleteById<TId>(TId id)
         {
-            return Delete([id]);
+            return DeleteByIds([id]);
         }
 
         /// <summary>
@@ -767,7 +767,7 @@ namespace Sixnet.Development.Domain.Service
         /// </summary>
         /// <param name="ids"></param>
         /// <param name="configure"></param>
-        public virtual async Task<int> DeleteAsync(IEnumerable<dynamic> ids, Action<SixnetDataOperationOptions> configure)
+        public virtual async Task<int> DeleteByIdsAsync<TId>(IEnumerable<TId> ids, Action<SixnetDataOperationOptions> configure)
         {
             if (ids.IsNullOrEmpty())
             {
@@ -780,7 +780,7 @@ namespace Sixnet.Development.Domain.Service
         /// Delete
         /// </summary>
         /// <param name="ids"></param>
-        public virtual async Task<int> DeleteAsync(IEnumerable<dynamic> ids)
+        public virtual async Task<int> DeleteByIdsAsync<TId>(IEnumerable<TId> ids)
         {
             if (ids.IsNullOrEmpty())
             {
@@ -794,18 +794,18 @@ namespace Sixnet.Development.Domain.Service
         /// </summary>
         /// <param name="id"></param>
         /// <param name="configure"></param>
-        public virtual Task<int> DeleteAsync(dynamic id, Action<SixnetDataOperationOptions> configure)
+        public virtual Task<int> DeleteByIdAsync<TId>(TId id, Action<SixnetDataOperationOptions> configure)
         {
-            return DeleteAsync([id], configure);
+            return DeleteByIdsAsync([id], configure);
         }
 
         /// <summary>
         /// Delete
         /// </summary>
         /// <param name="id"></param>
-        public virtual Task<int> DeleteAsync(dynamic id)
+        public virtual Task<int> DeleteByIdAsync<TId>(TId id)
         {
-            return DeleteAsync([id]);
+            return DeleteByIdsAsync([id]);
         }
 
         #endregion

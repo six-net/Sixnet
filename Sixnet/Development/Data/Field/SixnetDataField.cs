@@ -351,7 +351,8 @@ namespace Sixnet.Development.Data.Field
                 || InRole(SixnetFieldRole.Revision)
                 || InRole(SixnetFieldRole.SplitValue)
                 || InRole(SixnetFieldRole.Archive)
-                || InRole(SixnetFieldRole.Isolation);
+                || InRole(SixnetFieldRole.Isolation)
+                || AllowBehavior(SixnetFieldBehavior.NotUpdate);
         }
 
         #endregion

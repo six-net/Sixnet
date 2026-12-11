@@ -18,16 +18,6 @@ namespace Sixnet.Development.Data.Database
     {
         public const string Name = "SIXNET_DEFAULT_LOCALIZATION_SPLIT_TABLE_PROVIDER";
 
-        public override List<SixnetDatabaseObjectName> FilterAllTableNames(SixnetFilterAllSplitTableNameParameter parameter)
-        {
-            if (parameter?.AllTableNames.IsNullOrEmpty() ?? true)
-            {
-                return new List<SixnetDatabaseObjectName>(0);
-            }
-            return parameter.AllTableNames?.Where(tn => !string.IsNullOrWhiteSpace(tn.Name)
-            && tn.Name.Contains("sixnet_localization", StringComparison.OrdinalIgnoreCase)).ToList();
-        }
-
         public override List<SixnetDatabaseObjectName> GetTableNames(SixnetGetSplitTableNameParameter parameter)
         {
             SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
@@ -39,6 +29,7 @@ namespace Sixnet.Development.Data.Database
             {
                 resolvedTableNames = splitBehavior.SplitTableNameFilter(allTableNames, resolvedTableNames)?.ToList();
             }
+
             return resolvedTableNames;
         }
 

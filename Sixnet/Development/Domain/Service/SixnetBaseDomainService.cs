@@ -61,7 +61,7 @@ namespace Sixnet.Development.Domain.Service
             return SixnetCriterion.Create(SixnetCriterionOperator.Equal, SixnetDataField.Create(historyTagFieldName, typeof(TEntity)), SixnetConstantField.Create(isHistorical));
         }
 
-        protected ISixnetQueryable<TEntity> GetIdQueryable(dynamic id)
+        protected ISixnetQueryable<TEntity> GetIdQueryable<TId>(TId id)
         {
             var idCriterion = SixnetCriterion.Create(SixnetCriterionOperator.Equal, SixnetDataField.Create(defaultIdFieldName, typeof(TEntity)), SixnetConstantField.Create(id));
 
@@ -70,7 +70,7 @@ namespace Sixnet.Development.Domain.Service
                 .Where(idCriterion);
         }
 
-        protected ISixnetQueryable<TEntity> GetIdsQueryable(IEnumerable<dynamic> ids)
+        protected ISixnetQueryable<TEntity> GetIdsQueryable<TId>(IEnumerable<TId> ids)
         {
             var idCriterion = SixnetCriterion.Create(SixnetCriterionOperator.In, SixnetDataField.Create(defaultIdFieldName, typeof(TEntity)), SixnetConstantField.Create(ids));
 

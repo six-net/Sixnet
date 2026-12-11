@@ -337,12 +337,17 @@ namespace Sixnet.Development.Association
             var associationContexts = new Dictionary<string, SixnetLoadAssociatedDataContext>();
             foreach (var associationIdentityItem in associationIdentityValues)
             {
+                if (associationIdentityItem.Value.IsNullOrEmpty())
+                {
+                    continue;
+                }
+
                 var dataName = associationIdentityItem.Key;
                 if (!sourceTypeAssociationTypes.TryGetValue(dataName, out var associInfo))
                 {
                     continue;
                 }
-
+                
                 var provider = GetAssociationDataProvider(associInfo);
                 var associationQueryable = SixnetQuerier.Create();
                 var firstIdentityInfo = associInfo.IdentityInfos.First();
@@ -442,6 +447,11 @@ namespace Sixnet.Development.Association
             var loadTasks = new List<Task>();
             foreach (var associationIdentityItem in associationIdentityValues)
             {
+                if (associationIdentityItem.Value.IsNullOrEmpty())
+                {
+                    continue;
+                }
+
                 var dataName = associationIdentityItem.Key;
                 if (!sourceTypeAssociationTypes.TryGetValue(dataName, out var associInfo))
                 {

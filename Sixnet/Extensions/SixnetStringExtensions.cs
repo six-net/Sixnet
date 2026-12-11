@@ -4,6 +4,7 @@ using System.Buffers;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -34,10 +35,29 @@ namespace System
         /// Encrypy a string by MD5
         /// </summary>
         /// <param name="value">String value</param>
+        /// <param name="salt">Salt value</param>
         /// <returns>Return encrypy value</returns>
-        public static string MD5(this string value)
+        public static string MD5(this string value, string salt = "")
         {
-            return SixnetMD5Helper.Encrypt(value);
+            return SixnetMD5Helper.Encrypt(value, salt);
+        }
+
+        #endregion
+
+        #region SHA256 hash
+
+        /// <summary>
+        /// Compute hash by SHA256
+        /// </summary>
+        /// <param name="value"></param>
+        /// <returns></returns>
+        public static string GetSHA256(this string value)
+        {
+            using (var sha256 = SHA256.Create())
+            {
+                var bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(value));
+                return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
+            }
         }
 
         #endregion

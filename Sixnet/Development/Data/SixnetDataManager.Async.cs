@@ -136,7 +136,7 @@ namespace Sixnet.Development.Data
                         allTableNames = await RefreshTablesAsync(context, rootTableName, serverTableKey, splitBehavior, provider).ConfigureAwait(false);
                         diffTables = splitedTableNames.Except(allTableNames);
                     }
-                    if (!diffTables.IsNullOrEmpty())
+                    if (!diffTables.IsNullOrEmpty() && dataOptions.IgnoreNonExistingSplitTable)
                     {
                         splitedTableNames = splitedTableNames.Except(diffTables).ToList();
                     }
@@ -147,8 +147,15 @@ namespace Sixnet.Development.Data
                         RootTableName = rootTableName,
                         Behavior = splitBehavior
                     });
+                    if (splitedTableNames.IsNullOrEmpty())
+                    {
+                        splitedTableNames.Add(rootTableName);
+                    }
                 }
-                allSplitedTableNames.AddRange(splitedTableNames.IsNullOrEmpty() ? resolvedTableNames : splitedTableNames); 
+                if (!splitedTableNames.IsNullOrEmpty())
+                {
+                    allSplitedTableNames.AddRange(splitedTableNames);
+                }
             }
             return allSplitedTableNames;
         }

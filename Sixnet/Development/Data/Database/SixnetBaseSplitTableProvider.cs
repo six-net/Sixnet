@@ -27,23 +27,24 @@ namespace Sixnet.Development.Data.Database
 
             var splitBehavior = parameter.SplitBehavior;
 
-            List<SixnetDatabaseObjectName> splitTableNames = null;
+            var splitTableNames = new List<SixnetDatabaseObjectName>();
             if (splitBehavior.SplitValues.IsNullOrEmpty())
             {
-                return splitTableNames ?? [];
+                return splitTableNames;
             }
 
             var figureOutTableNames = FigureOutTableNames(parameter);
             if (figureOutTableNames.IsNullOrEmpty())
             {
-                return splitTableNames ?? [];
+                return splitTableNames;
             }
-            if (splitTableNames.IsNullOrEmpty())
-            {
-                return figureOutTableNames ?? [];
-            }
+
             splitTableNames.AddRange(figureOutTableNames);
-            splitTableNames = [.. splitTableNames.Distinct().OrderBy(c => c.Name)];
+
+            if (splitTableNames.Count > 1)
+            {
+                splitTableNames = [.. splitTableNames.Distinct().OrderBy(c => c.Name)];
+            }
             return splitTableNames;
         }
 
@@ -108,7 +109,7 @@ namespace Sixnet.Development.Data.Database
             {
                 return new List<SixnetDatabaseObjectName>(0);
             }
-            var tableNameRegex = new Regex(@$"^{parameter.RootTableName.FullName}_\d+$", RegexOptions.IgnoreCase);
+            var tableNameRegex = new Regex(@$"^{parameter.RootTableName.FullName}_.+$", RegexOptions.IgnoreCase);
             return parameter.AllTableNames?.Where(tn => !string.IsNullOrWhiteSpace(tn.Name) && tableNameRegex.IsMatch($"{tn.FullName}")).ToList();
         }
 

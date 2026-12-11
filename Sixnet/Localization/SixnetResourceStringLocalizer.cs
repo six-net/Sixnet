@@ -190,7 +190,7 @@ namespace Sixnet.Localization
 
             try
             {
-                return _resourceManager.GetString(name, culture);
+                return _resourceManager.GetString(name, keyCulture);
             }
             catch (MissingManifestResourceException ex)
             {

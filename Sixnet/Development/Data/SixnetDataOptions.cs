@@ -95,6 +95,11 @@ namespace Sixnet.Development.Data
         public bool AutoCreateSplitTable { get; set; } = true;
 
         /// <summary>
+        /// Whether ignore no existing split table
+        /// </summary>
+        public bool IgnoreNonExistingSplitTable {  get; set; } = true;
+
+        /// <summary>
         /// Whether insert increment field.
         /// Default is false
         /// </summary>

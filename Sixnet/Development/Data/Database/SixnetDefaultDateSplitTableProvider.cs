@@ -13,6 +13,21 @@ namespace Sixnet.Development.Data.Database
     /// </summary>
     internal class SixnetDefaultDateSplitTableProvider : SixnetBaseSplitTableProvider
     {
+        /// <summary>
+        /// Filter all table names
+        /// </summary>
+        /// <param name="parameter">Parameter</param>
+        /// <returns></returns>
+        public override List<SixnetDatabaseObjectName> FilterAllTableNames(SixnetFilterAllSplitTableNameParameter parameter)
+        {
+            if (parameter?.AllTableNames.IsNullOrEmpty() ?? true)
+            {
+                return new List<SixnetDatabaseObjectName>(0);
+            }
+            var tableNameRegex = new Regex(@$"^{parameter.RootTableName.FullName}_\d+$", RegexOptions.IgnoreCase);
+            return parameter.AllTableNames?.Where(tn => !string.IsNullOrWhiteSpace(tn.Name) && tableNameRegex.IsMatch($"{tn.FullName}")).ToList();
+        }
+
         protected override List<SixnetDatabaseObjectName> FigureOutTableNames(SixnetResolveSplitTableNameParameter parameter)
         {
             var splitBehavior = parameter.SplitBehavior;

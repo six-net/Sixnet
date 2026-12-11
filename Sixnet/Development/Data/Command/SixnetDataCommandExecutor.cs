@@ -813,7 +813,7 @@ namespace Sixnet.Development.Command
 
         #region Migrate
 
-        static SixnetDataCommand GetDefaultMigrationCommand() 
+        static SixnetDataCommand GetDefaultMigrationCommand()
         {
             return SixnetDataCommand.CreateMigrationCommand();
         }
@@ -883,10 +883,7 @@ namespace Sixnet.Development.Command
                         tableNames.AddRange(splitedTableNames);
                     }
                 }
-                else
-                {
-                    tableNames.Add(rootTableName);
-                }
+                tableNames.Add(rootTableName);
             }
             migCmd.MigrationInfo.NewTables[0].TableNames = tableNames;
             return migCmd;
@@ -932,6 +929,7 @@ namespace Sixnet.Development.Command
                         if (options?.SplitTableBehavior.IsTakeAllSplitTables(splitedTableNames) ?? true)
                         {
                             tableNames.AddRange(allSplitedTableNames);
+                            tableNames.Add(rootTableName);
                         }
                         else
                         {
@@ -993,10 +991,7 @@ namespace Sixnet.Development.Command
                         tableNames.AddRange(splitedTableNames);
                     }
                 }
-                else
-                {
-                    tableNames.Add(rootTableName);
-                }
+                tableNames.Add(rootTableName);
             }
             var newFieldDict = new Dictionary<SixnetDatabaseObjectName, List<SixnetDataField>>();
             foreach (var tableName in tableNames)
@@ -1041,10 +1036,7 @@ namespace Sixnet.Development.Command
                         tableNames.AddRange(splitedTableNames);
                     }
                 }
-                else
-                {
-                    tableNames.Add(rootTableName);
-                }
+                tableNames.Add(rootTableName);
             }
             var tableFieldDict = new Dictionary<SixnetDatabaseObjectName, List<SixnetDataField>>();
             foreach (var tableName in tableNames)
@@ -1089,10 +1081,7 @@ namespace Sixnet.Development.Command
                         tableNames.AddRange(splitedTableNames);
                     }
                 }
-                else
-                {
-                    tableNames.Add(rootTableName);
-                }
+                tableNames.Add(rootTableName);
             }
             var tableFieldDict = new Dictionary<SixnetDatabaseObjectName, Dictionary<string, SixnetDataField>>();
             foreach (var tableName in tableNames)
@@ -1162,17 +1151,11 @@ namespace Sixnet.Development.Command
                     }
                 }
             }
-            else
+            migCmd.MigrationInfo.RenamedTables ??= new Dictionary<SixnetDatabaseObjectName, SixnetDatabaseObjectName>();
+            migCmd.MigrationInfo.RenamedTables.Add(oldTableName, newTableName);
+            if (entityConfig.InStyle(SixnetEntityStyle.SeparateVersioning))
             {
-                migCmd.MigrationInfo.RenamedTables = new Dictionary<SixnetDatabaseObjectName, SixnetDatabaseObjectName>
-                {
-                    { oldTableName, newTableName}
-                };
-
-                if (entityConfig.InStyle(SixnetEntityStyle.SeparateVersioning))
-                {
-                    migCmd.MigrationInfo.RenamedTables.Add(SixnetDataManager.GetHistoryTableName(oldTableName), SixnetDataManager.GetHistoryTableName(newTableName));
-                }
+                migCmd.MigrationInfo.RenamedTables.Add(SixnetDataManager.GetHistoryTableName(oldTableName), SixnetDataManager.GetHistoryTableName(newTableName));
             }
             return migCmd;
         }
@@ -1192,18 +1175,24 @@ namespace Sixnet.Development.Command
                     NewForeignKeys = []
                 };
             });
-            var selfTableNames = SixnetDataManager.GetDefaultTableNames(SixnetDataCommandExecutionContext.Create(connection, GetDefaultMigrationCommand()), selfEntityConfig);
-            if (selfEntityConfig?.IsSplitTable ?? false)
+            var selfDefaultTableNames = SixnetDataManager.GetDefaultTableNames(SixnetDataCommandExecutionContext.Create(connection, GetDefaultMigrationCommand()), selfEntityConfig);
+            var selfTableNames = new List<SixnetDatabaseObjectName>();
+            foreach (var selfDefaultTableName in selfDefaultTableNames)
             {
-                var splitProvider = SixnetDataManager.GetSplitTableProvider(SixnetDataManager.GetDataOptions(), selfEntityConfig);
-                var splitBehavior = options?.SplitTableBehavior ?? new SixnetSplitTableBehavior();
-                selfTableNames = splitProvider.FilterAllTableNames(new SixnetFilterAllSplitTableNameParameter()
+                selfTableNames.Add(selfDefaultTableName);
+                if (selfEntityConfig?.IsSplitTable ?? false)
                 {
-                    AllTableNames = allTableNames,
-                    Behavior = splitBehavior,
-                    RootTableName = selfTableNames.FirstOrDefault(),
-                });
+                    var splitProvider = SixnetDataManager.GetSplitTableProvider(SixnetDataManager.GetDataOptions(), selfEntityConfig);
+                    var splitBehavior = options?.SplitTableBehavior ?? new SixnetSplitTableBehavior();
+                    selfTableNames.AddRange(splitProvider.FilterAllTableNames(new SixnetFilterAllSplitTableNameParameter()
+                    {
+                        AllTableNames = allTableNames,
+                        Behavior = splitBehavior,
+                        RootTableName = selfDefaultTableName,
+                    }));
+                }
             }
+
             var referenceTableName = SixnetDataManager.GetDefaultTableNames(SixnetDataCommandExecutionContext.Create(connection), referenceEntityConfig)
                 ?.FirstOrDefault(c => !c.IsHistoricalTable);
             foreach (var selfTable in selfTableNames)
@@ -1234,17 +1223,22 @@ namespace Sixnet.Development.Command
                     DeletedForeignKeys = []
                 };
             });
-            var selfTableNames = SixnetDataManager.GetDefaultTableNames(SixnetDataCommandExecutionContext.Create(connection, GetDefaultMigrationCommand()), selfEntityConfig);
-            if (selfEntityConfig?.IsSplitTable ?? false)
+            var selfDefaultTableNames = SixnetDataManager.GetDefaultTableNames(SixnetDataCommandExecutionContext.Create(connection, GetDefaultMigrationCommand()), selfEntityConfig);
+            var selfTableNames = new List<SixnetDatabaseObjectName>();
+            foreach (var selfDefaultTableName in selfDefaultTableNames)
             {
-                var splitProvider = SixnetDataManager.GetSplitTableProvider(SixnetDataManager.GetDataOptions(), selfEntityConfig);
-                var splitBehavior = options?.SplitTableBehavior ?? new SixnetSplitTableBehavior();
-                selfTableNames = splitProvider.FilterAllTableNames(new SixnetFilterAllSplitTableNameParameter()
+                selfTableNames.Add(selfDefaultTableName);
+                if (selfEntityConfig?.IsSplitTable ?? false)
                 {
-                    AllTableNames = allTableNames,
-                    Behavior = splitBehavior,
-                    RootTableName = selfTableNames.FirstOrDefault(),
-                });
+                    var splitProvider = SixnetDataManager.GetSplitTableProvider(SixnetDataManager.GetDataOptions(), selfEntityConfig);
+                    var splitBehavior = options?.SplitTableBehavior ?? new SixnetSplitTableBehavior();
+                    selfTableNames.AddRange(splitProvider.FilterAllTableNames(new SixnetFilterAllSplitTableNameParameter()
+                    {
+                        AllTableNames = allTableNames,
+                        Behavior = splitBehavior,
+                        RootTableName = selfDefaultTableName,
+                    }));
+                }
             }
             var referenceTableName = SixnetDataManager.GetDefaultTableNames(SixnetDataCommandExecutionContext.Create(connection, GetDefaultMigrationCommand()), referenceEntityConfig)
                 ?.FirstOrDefault(c => !c.IsHistoricalTable);
@@ -1272,17 +1266,22 @@ namespace Sixnet.Development.Command
                 };
             });
 
-            var tableNames = SixnetDataManager.GetDefaultTableNames(SixnetDataCommandExecutionContext.Create(connection, GetDefaultMigrationCommand()), entityConfig);
-            if (entityConfig?.IsSplitTable ?? false)
+            var defaultTableNames = SixnetDataManager.GetDefaultTableNames(SixnetDataCommandExecutionContext.Create(connection, GetDefaultMigrationCommand()), entityConfig);
+            var realAllTableNames = new List<SixnetDatabaseObjectName>();
+            foreach (var defaultTableName in defaultTableNames)
             {
-                var splitProvider = SixnetDataManager.GetSplitTableProvider(SixnetDataManager.GetDataOptions(), entityConfig);
-                var splitBehavior = options?.SplitTableBehavior ?? new SixnetSplitTableBehavior();
-                tableNames = splitProvider.FilterAllTableNames(new SixnetFilterAllSplitTableNameParameter()
+                realAllTableNames.Add(defaultTableName);
+                if (entityConfig?.IsSplitTable ?? false)
                 {
-                    AllTableNames = allTableNames,
-                    Behavior = splitBehavior,
-                    RootTableName = tableNames.FirstOrDefault(),
-                });
+                    var splitProvider = SixnetDataManager.GetSplitTableProvider(SixnetDataManager.GetDataOptions(), entityConfig);
+                    var splitBehavior = options?.SplitTableBehavior ?? new SixnetSplitTableBehavior();
+                    realAllTableNames.AddRange(splitProvider.FilterAllTableNames(new SixnetFilterAllSplitTableNameParameter()
+                    {
+                        AllTableNames = allTableNames,
+                        Behavior = splitBehavior,
+                        RootTableName = defaultTableName,
+                    }));
+                }
             }
 
             if (indexFields.IsNullOrEmpty() && !fields.IsNullOrEmpty())
@@ -1301,7 +1300,7 @@ namespace Sixnet.Development.Command
                 }
             }
 
-            foreach (var table in tableNames)
+            foreach (var table in realAllTableNames)
             {
                 migCmd.MigrationInfo.NewIndexes.Add(new SixnetEntityIndexInfo()
                 {
@@ -1325,17 +1324,22 @@ namespace Sixnet.Development.Command
                 };
             });
 
-            var tableNames = SixnetDataManager.GetDefaultTableNames(SixnetDataCommandExecutionContext.Create(connection, GetDefaultMigrationCommand()), entityConfig);
-            if (entityConfig?.IsSplitTable ?? false)
+            var defaultTableNames = SixnetDataManager.GetDefaultTableNames(SixnetDataCommandExecutionContext.Create(connection, GetDefaultMigrationCommand()), entityConfig);
+            var realAllTableNames = new List<SixnetDatabaseObjectName>();
+            foreach (var defaultTableName in defaultTableNames)
             {
-                var splitProvider = SixnetDataManager.GetSplitTableProvider(SixnetDataManager.GetDataOptions(), entityConfig);
-                var splitBehavior = options?.SplitTableBehavior ?? new SixnetSplitTableBehavior();
-                tableNames = splitProvider.FilterAllTableNames(new SixnetFilterAllSplitTableNameParameter()
+                realAllTableNames.Add(defaultTableName);
+                if (entityConfig?.IsSplitTable ?? false)
                 {
-                    AllTableNames = allTableNames,
-                    Behavior = splitBehavior,
-                    RootTableName = tableNames.FirstOrDefault(),
-                });
+                    var splitProvider = SixnetDataManager.GetSplitTableProvider(SixnetDataManager.GetDataOptions(), entityConfig);
+                    var splitBehavior = options?.SplitTableBehavior ?? new SixnetSplitTableBehavior();
+                    realAllTableNames.AddRange(splitProvider.FilterAllTableNames(new SixnetFilterAllSplitTableNameParameter()
+                    {
+                        AllTableNames = allTableNames,
+                        Behavior = splitBehavior,
+                        RootTableName = defaultTableName,
+                    }));
+                }
             }
 
             if (indexFields.IsNullOrEmpty() && !fields.IsNullOrEmpty())
@@ -1354,7 +1358,7 @@ namespace Sixnet.Development.Command
                 }
             }
 
-            foreach (var table in tableNames)
+            foreach (var table in realAllTableNames)
             {
                 migCmd.MigrationInfo.DeletedIndexes.Add(new SixnetEntityIndexInfo()
                 {

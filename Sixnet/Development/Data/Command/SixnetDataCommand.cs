@@ -224,7 +224,8 @@ namespace Sixnet.Development.Data.Command
         {
             var command = new SixnetDataCommand()
             {
-                Options = new SixnetDataOperationOptions()
+                Options = new SixnetDataOperationOptions(),
+                OperationType = SixnetDataOperationType.Migration
             };
             command.Options.FromAllTables();
             return command;
