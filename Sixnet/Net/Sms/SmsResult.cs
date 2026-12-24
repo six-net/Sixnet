@@ -1,4 +1,6 @@
-﻿namespace Sixnet.Net.Sms
+﻿// "Company © 2025. All rights reserved."
+
+namespace Sixnet.Net.Sms
 {
     /// <summary>
     /// Sms result
@@ -38,7 +40,7 @@
         /// <summary>
         /// Get sor sets the sms options
         /// </summary>
-        public SmsOptions SmsOptions { get; set; }
+        public SmsParameter SmsOptions { get; set; }
 
         public static T NoSmsProvider<T>() where T : SmsResult, new()
         {

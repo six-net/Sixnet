@@ -1,4 +1,4 @@
-﻿using System;
+﻿// "Company © 2025. All rights reserved."
 
 namespace Sixnet.Development.Entity
 {
@@ -7,7 +7,7 @@ namespace Sixnet.Development.Entity
     /// </summary>
     [Flags]
     [Serializable]
-    public enum FieldCacheRole
+    public enum SixnetFieldCacheRole
     {
         None = 0,
         CacheKey = 2,
@@ -20,22 +20,29 @@ namespace Sixnet.Development.Entity
     /// </summary>
     [Flags]
     [Serializable]
-    public enum FieldRole
+    public enum SixnetFieldRole
     {
         None = 0,
         PrimaryKey = 2,
         Increment = 4,
         Revision = 8,
         Sequence = 16,
-        Archived = 32,
+        Archive = 32,
         Isolation = 64,
-        CreatedDate = 128,
-        CreatedUserId = 256,
-        CreatedUserName = 512,
-        UpdatedDate = 1024,
-        UpdatedUserId = 2048,
-        UpdatedUserName = 4096,
-        SplitValue = 8192,
+        CreateDate = 128,
+        CreateUserId = 256,
+        CreateUserName = 512,
+        CreateUserDisplayName = 1024,
+        UpdateDate = 2048,
+        UpdateUserId = 4096,
+        UpdateUserName = 8192,
+        UpdateUserDisplayName = 16384,
+        SplitValue = 32768,
+        GeneratedId = 65536,
+        UploadPath = 131072,
+        Version = 262144,
+        HistoryTag = 524288,
+        DefaultId = 1048576
     }
 
     /// <summary>
@@ -43,12 +50,13 @@ namespace Sixnet.Development.Entity
     /// </summary>
     [Flags]
     [Serializable]
-    public enum FieldDbFeature
+    public enum SixnetFieldDbFeature
     {
         None = 0,
         NotFixedLength = 2,
         NotNull = 4,
-        Default = 8
+        Default = 8,
+        IndexDesc = 16
     }
 
     /// <summary>
@@ -56,18 +64,19 @@ namespace Sixnet.Development.Entity
     /// </summary>
     [Flags]
     [Serializable]
-    public enum FieldBehavior
+    public enum SixnetFieldBehavior
     {
         None = 0,
         NotQuery = 2,
         NotInsert = 4,
         NotUpdate = 8,
+        NotMoveUploadPath = 16
     }
 
     /// <summary>
     /// Defines field type fragment type
     /// </summary>
-    public enum FieldTypeFragmentType
+    public enum SixnetFieldTypeFragmentType
     {
         None = 0,
         DbType = 1,
@@ -79,10 +88,11 @@ namespace Sixnet.Development.Entity
     /// </summary>
     [Flags]
     [Serializable]
-    public enum RelationBehavior
+    public enum SixnetRelationBehavior
     {
         None = 0,
-        CascadingDelete = 2
+        CascadingDelete = 2,
+        ForeignKey = 4
     }
 
     /// <summary>
@@ -90,10 +100,12 @@ namespace Sixnet.Development.Entity
     /// </summary>
     [Flags]
     [Serializable]
-    public enum EntityStyle
+    public enum SixnetEntityStyle
     {
         Physical = 0,
-        Virtual = 2
+        Virtual = 2,
+        Versioning = 4,
+        SeparateVersioning = 8
     }
 
     /// <summary>
@@ -101,7 +113,7 @@ namespace Sixnet.Development.Entity
     /// </summary>
     [Flags]
     [Serializable]
-    public enum SplitTableType
+    public enum SixnetSplitTableType
     {
         None = 0,
         Year = 1,

@@ -1,26 +1,20 @@
-﻿using System;
+﻿// "Company © 2025. All rights reserved."
 
-namespace AutoMapper.Configuration.Annotations
+namespace AutoMapper.Configuration.Annotations;
+
+/// <summary>
+/// Supply a custom mapping order instead of what the .NET runtime returns
+/// </summary>
+/// <remarks>
+/// Must be used in combination with <see cref="AutoMapAttribute" />
+/// </remarks>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+public sealed class MappingOrderAttribute(int value) : Attribute, IMemberConfigurationProvider
 {
-    /// <summary>
-    /// Supply a custom mapping order instead of what the .NET runtime returns
-    /// </summary>
-    /// <remarks>
-    /// Must be used in combination with <see cref="AutoMapAttribute" />
-    /// </remarks>
-    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
-    public sealed class MappingOrderAttribute : Attribute, IMemberConfigurationProvider
+    public int Value { get; } = value;
+
+    public void ApplyConfiguration(IMemberConfigurationExpression memberConfigurationExpression)
     {
-        public int Value { get; }
-
-        public MappingOrderAttribute(int value)
-        {
-            Value = value;
-        }
-
-        public void ApplyConfiguration(IMemberConfigurationExpression memberConfigurationExpression)
-        {
-            memberConfigurationExpression.SetMappingOrder(Value);
-        }
+        memberConfigurationExpression.SetMappingOrder(Value);
     }
 }

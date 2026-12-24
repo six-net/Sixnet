@@ -1,10 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿// "Company © 2025. All rights reserved."
+
+using AutoMapper.Internal;
 
 namespace AutoMapper
 {
-    internal class ConventionMapper : Sixnet.Mapper.IMapper
+    internal class ConventionMapper : Sixnet.Mapper.ISixnetMapper
     {
         readonly IMapper Mapper = null;
 

@@ -1,29 +1,30 @@
-﻿using System;
+﻿// "Company © 2025. All rights reserved."
+
 using System.Collections;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+
 using Microsoft.Extensions.Options;
+
 using Sixnet.Algorithm.Selection;
-using Sixnet.Cache.Constant;
-using Sixnet.Cache.Hash.Options;
-using Sixnet.Cache.Hash.Response;
-using Sixnet.Cache.Keys.Options;
-using Sixnet.Cache.Keys.Response;
-using Sixnet.Cache.List.Options;
-using Sixnet.Cache.List.Response;
+using Sixnet.Cache.Hash.Parameters;
+using Sixnet.Cache.Hash.Results;
+using Sixnet.Cache.Keys.Parameters;
+using Sixnet.Cache.Keys.Results;
+using Sixnet.Cache.List.Parameters;
+using Sixnet.Cache.List.Results;
 using Sixnet.Cache.Provider.Memory.Abstractions;
-using Sixnet.Cache.Server.Options;
+using Sixnet.Cache.Server.Parameters;
 using Sixnet.Cache.Server.Response;
-using Sixnet.Cache.Set.Options;
-using Sixnet.Cache.Set.Response;
+using Sixnet.Cache.Set.Parameters;
+using Sixnet.Cache.Set.Results;
 using Sixnet.Cache.SortedSet;
-using Sixnet.Cache.SortedSet.Options;
-using Sixnet.Cache.SortedSet.Response;
-using Sixnet.Cache.String;
-using Sixnet.Cache.String.Response;
+using Sixnet.Cache.SortedSet.Parameters;
+using Sixnet.Cache.SortedSet.Results;
+using Sixnet.Cache.String.Parameters;
+using Sixnet.Cache.String.Results;
 using Sixnet.Code;
 
 namespace Sixnet.Cache.Provider.Memory
@@ -31,7 +32,7 @@ namespace Sixnet.Cache.Provider.Memory
     /// <summary>
     /// In memory cache provider
     /// </summary>
-    public partial class MemoryProvider : ICacheProvider
+    public partial class MemoryProvider : ISixnetCacheProvider
     {
         /// <summary>
         /// Default memory cache name
@@ -71,55 +72,58 @@ namespace Sixnet.Cache.Provider.Memory
         /// sure it holds a string large enough to be able to set value at offset.
         /// </summary>
         /// <param name="server">Cache server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string set range response</returns>
-        public async Task<StringSetRangeResponse> StringSetRangeAsync(CacheServer server, StringSetRangeOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string set range result</returns>
+        public Task<SixnetStringSetRangeResult> StringSetRangeAsync(SixnetCacheServer server, SixnetStringSetRangeParameter parameter)
         {
-            string key = options?.Key?.GetActualKey();
+            string key = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(key))
             {
-                return CacheResponse.FailResponse<StringSetRangeResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetStringSetRangeResult>(SixnetCacheCodes.KeyIsNullOrEmpty));
             }
-            if (options.Offset < 0)
+            if (parameter.Offset < 0)
             {
-                return CacheResponse.FailResponse<StringSetRangeResponse>(CacheCodes.OffsetLessZero);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetStringSetRangeResult>(SixnetCacheCodes.OffsetLessZero));
             }
             var database = GetDatabase(server);
             if (database == null)
             {
-                return CacheResponse.FailResponse<StringSetRangeResponse>(CacheCodes.DatabaseIsNull);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetStringSetRangeResult>(SixnetCacheCodes.DatabaseIsNull));
             }
-            var found = database.Store.TryGetEntry(key, out ICacheEntry cacheEntry);
-            var cacheValue = found ? cacheEntry?.Value?.ToString() ?? string.Empty : string.Empty;
-            var currentLength = cacheValue.Length;
-            var minLength = options.Offset;
-            if (currentLength == minLength)
+            lock (database)
             {
-                cacheValue = cacheValue + options.Value ?? string.Empty;
-            }
-            else if (currentLength > minLength)
-            {
-                cacheValue = cacheValue.Insert(minLength, options.Value);
-            }
-            else
-            {
-                cacheValue += new string('\x00', minLength - currentLength) + options.Value;
-            }
-            if (found)
-            {
-                cacheEntry.SetValue(cacheValue);
-            }
-            else
-            {
-                using (var newEntry = database.Store.CreateEntry(key))
+                var found = database.Store.TryGetEntry(key, out ICacheEntry cacheEntry);
+                var cacheValue = found ? cacheEntry?.Value?.ToString() ?? string.Empty : string.Empty;
+                var currentLength = cacheValue.Length;
+                var minLength = parameter.Offset;
+                if (currentLength == minLength)
                 {
-                    newEntry.Value = cacheValue;
-                    SetExpiration(newEntry, options.Expiration);
+                    cacheValue = cacheValue + parameter.Value ?? string.Empty;
                 }
+                else if (currentLength > minLength)
+                {
+                    cacheValue = cacheValue.Insert(minLength, parameter.Value);
+                }
+                else
+                {
+                    cacheValue += new string('\x00', minLength - currentLength) + parameter.Value;
+                }
+                if (found)
+                {
+                    cacheEntry.SetValue(cacheValue);
+                }
+                else
+                {
+                    using (var newEntry = database.Store.CreateEntry(key))
+                    {
+                        newEntry.Value = cacheValue;
+                        SetExpiration(newEntry, parameter.Expiration);
+                    }
+                }
+                var response = SixnetCacheResult.SuccessResponse<SixnetStringSetRangeResult>(server, database);
+                response.NewValueLength = cacheValue?.Length ?? 0;
+                return Task.FromResult(response);
             }
-            var response = CacheResponse.SuccessResponse<StringSetRangeResponse>(server, database);
-            response.NewValueLength = cacheValue?.Length ?? 0;
-            return await Task.FromResult(response).ConfigureAwait(false);
         }
 
         #endregion
@@ -133,59 +137,62 @@ namespace Sixnet.Cache.Provider.Memory
         /// it can hold a bit at offset.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string set bit response</returns>
-        public async Task<StringSetBitResponse> StringSetBitAsync(CacheServer server, StringSetBitOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string set bit result</returns>
+        public async Task<SixnetStringSetBitResult> StringSetBitAsync(SixnetCacheServer server, SixnetStringSetBitParameter parameter)
         {
-            var key = options?.Key?.GetActualKey() ?? string.Empty;
+            var key = parameter?.Key?.GetActualKey() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(key))
             {
-                return CacheResponse.FailResponse<StringSetBitResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringSetBitResult>(SixnetCacheCodes.KeyIsNullOrEmpty);
             }
-            if (options.Offset < 0)
+            if (parameter.Offset < 0)
             {
-                return CacheResponse.FailResponse<StringSetBitResponse>(CacheCodes.OffsetLessZero);
+                return SixnetCacheResult.FailResponse<SixnetStringSetBitResult>(SixnetCacheCodes.OffsetLessZero);
             }
             var database = GetDatabase(server);
-            var found = database.Store.TryGetEntry(key, out ICacheEntry cacheEntry);
-            var bitValue = options.Bit ? '1' : '0';
             var oldBitValue = false;
-            var cacheValue = found ? cacheEntry?.Value?.ToString() ?? string.Empty : string.Empty;
+            lock (database)
+            {
+                var found = database.Store.TryGetEntry(key, out ICacheEntry cacheEntry);
+                var bitValue = parameter.Bit ? '1' : '0';
+                var cacheValue = found ? cacheEntry?.Value?.ToString() ?? string.Empty : string.Empty;
 
-            var binaryValue = cacheValue.ToBinaryString(GetEncoding());
-            var binaryArray = binaryValue.ToCharArray();
-            if (binaryArray.Length > options.Offset)
-            {
-                oldBitValue = binaryArray[options.Offset] == '1';
-                binaryArray[options.Offset] = bitValue;
-            }
-            else
-            {
-                var diffLength = options.Offset - binaryArray.LongLength;
-                var diffArray = new char[diffLength + 1];
-                for (var r = 0; r < diffLength; r++)
+                var binaryValue = cacheValue.ToBinaryString(GetEncoding());
+                var binaryArray = binaryValue.ToCharArray();
+                if (binaryArray.Length > parameter.Offset)
                 {
-                    diffArray[r] = '0';
+                    oldBitValue = binaryArray[parameter.Offset] == '1';
+                    binaryArray[parameter.Offset] = bitValue;
                 }
-                diffArray[diffLength] = bitValue;
-                binaryArray = binaryArray.Concat(diffArray).ToArray();
-            }
-            cacheValue = new string(binaryArray);
-            cacheValue = cacheValue.ToOriginalString(GetEncoding());
+                else
+                {
+                    var diffLength = parameter.Offset - binaryArray.LongLength;
+                    var diffArray = new char[diffLength + 1];
+                    for (var r = 0; r < diffLength; r++)
+                    {
+                        diffArray[r] = '0';
+                    }
+                    diffArray[diffLength] = bitValue;
+                    binaryArray = binaryArray.Concat(diffArray).ToArray();
+                }
+                cacheValue = new string(binaryArray);
+                cacheValue = cacheValue.ToOriginalString(GetEncoding());
 
-            if (found)
-            {
-                cacheEntry.SetValue(cacheValue);
-            }
-            else
-            {
-                using (var entry = database.Store.CreateEntry(key))
+                if (found)
                 {
-                    entry.Value = cacheValue;
-                    SetExpiration(entry, options.Expiration);
+                    cacheEntry.SetValue(cacheValue);
+                }
+                else
+                {
+                    using (var entry = database.Store.CreateEntry(key))
+                    {
+                        entry.Value = cacheValue;
+                        SetExpiration(entry, parameter.Expiration);
+                    }
                 }
             }
-            var response = CacheResponse.SuccessResponse<StringSetBitResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetStringSetBitResult>(server, database);
             response.OldBitValue = oldBitValue;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -199,43 +206,46 @@ namespace Sixnet.Cache.Provider.Memory
         /// regardless of its type.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string set response</returns>
-        public async Task<StringSetResponse> StringSetAsync(CacheServer server, StringSetOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string set result</returns>
+        public async Task<SixnetStringSetResult> StringSetAsync(SixnetCacheServer server, SixnetStringSetParameter parameter)
         {
-            if (options?.Items.IsNullOrEmpty() ?? true)
+            if (parameter?.Items.IsNullOrEmpty() ?? true)
             {
-                return CacheResponse.FailResponse<StringSetResponse>(CacheCodes.ValuesIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringSetResult>(SixnetCacheCodes.ValuesIsNullOrEmpty);
             }
-            var results = new List<StringEntrySetResult>(options.Items.Count);
+            var results = new List<SixnetStringEntrySetResult>(parameter.Items.Count);
             var database = GetDatabase(server);
-            foreach (var data in options.Items)
+            lock (database)
             {
-                var cacheKey = data.Key?.GetActualKey() ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(cacheKey))
+                foreach (var data in parameter.Items)
                 {
-                    continue;
+                    var cacheKey = data.Key?.GetActualKey() ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(cacheKey))
+                    {
+                        continue;
+                    }
+                    var found = database.Store.TryGetEntry(cacheKey, out var nowEntry);
+                    var setCache = data.When == SixnetCacheSetWhen.Always
+                        || data.When == SixnetCacheSetWhen.Exists && found
+                        || data.When == SixnetCacheSetWhen.NotExists && !found;
+                    if (!setCache)
+                    {
+                        continue;
+                    }
+                    using (var entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        entry.Value = data.Value?.ToString() ?? string.Empty;
+                        SetExpiration(entry, data.Expiration);
+                    }
+                    results.Add(new SixnetStringEntrySetResult()
+                    {
+                        Key = cacheKey,
+                        SetSuccess = true
+                    });
                 }
-                var found = database.Store.TryGetEntry(cacheKey, out var nowEntry);
-                var setCache = data.When == CacheSetWhen.Always
-                    || data.When == CacheSetWhen.Exists && found
-                    || data.When == CacheSetWhen.NotExists && !found;
-                if (!setCache)
-                {
-                    continue;
-                }
-                using (var entry = database.Store.CreateEntry(cacheKey))
-                {
-                    entry.Value = data.Value?.ToString() ?? string.Empty;
-                    SetExpiration(entry, data.Expiration);
-                }
-                results.Add(new StringEntrySetResult()
-                {
-                    Key = cacheKey,
-                    SetSuccess = true
-                });
             }
-            var response = CacheResponse.SuccessResponse<StringSetResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetStringSetResult>(server, database);
             response.Results = results;
             return await Task.FromResult(response).ConfigureAwait(false);
 
@@ -249,17 +259,17 @@ namespace Sixnet.Cache.Provider.Memory
         /// Returns the length of the string value stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string length response</returns>
-        public async Task<StringLengthResponse> StringLengthAsync(CacheServer server, StringLengthOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string length result</returns>
+        public async Task<SixnetStringLengthResult> StringLengthAsync(SixnetCacheServer server, SixnetStringLengthParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<StringLengthResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringLengthResult>(SixnetCacheCodes.KeyIsNullOrEmpty);
             }
             var database = GetDatabase(server);
-            var response = CacheResponse.SuccessResponse<StringLengthResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetStringLengthResult>(server, database);
             if (database.Store.TryGetValue<string>(cacheKey, out var value))
             {
                 response.Length = value?.Length ?? 0;
@@ -279,43 +289,46 @@ namespace Sixnet.Cache.Provider.Memory
         /// point regardless of the actual internal precision of the computation.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string increment response</returns>
-        public async Task<StringIncrementResponse> StringIncrementAsync(CacheServer server, StringIncrementOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string increment result</returns>
+        public Task<SixnetStringIncrementResult> StringIncrementAsync(SixnetCacheServer server, SixnetStringIncrementParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<StringIncrementResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetStringIncrementResult>(SixnetCacheCodes.KeyIsNullOrEmpty));
             }
             var database = GetDatabase(server);
-            StringIncrementResponse response = null;
+            SixnetStringIncrementResult response = null;
             long nowValue = 0;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            lock (database)
             {
-                if (long.TryParse(entry.Value?.ToString(), out nowValue))
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    nowValue += options.Value;
-                    entry.SetValue(nowValue);
+                    if (long.TryParse(entry.Value?.ToString(), out nowValue))
+                    {
+                        nowValue += parameter.Value;
+                        entry.SetValue(nowValue);
+                    }
+                    else
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetStringIncrementResult>(SixnetCacheCodes.ValueCannotBeCalculated, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
                 }
                 else
                 {
-                    response = CacheResponse.FailResponse<StringIncrementResponse>(CacheCodes.ValueCannotBeCalculated, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        nowValue = parameter.Value;
+                        entry.Value = parameter.Value;
+                        SetExpiration(entry, parameter.Expiration);
+                    }
                 }
             }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
-                {
-                    nowValue = options.Value;
-                    entry.Value = options.Value;
-                    SetExpiration(entry, options.Expiration);
-                }
-            }
-            response = CacheResponse.SuccessResponse<StringIncrementResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetStringIncrementResult>(server, database);
             response.NewValue = nowValue;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -328,14 +341,14 @@ namespace Sixnet.Cache.Provider.Memory
         /// only handles string values.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string get with expiry response</returns>
-        public async Task<StringGetWithExpiryResponse> StringGetWithExpiryAsync(CacheServer server, StringGetWithExpiryOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string get with expiry result</returns>
+        public async Task<SixnetStringGetWithExpiryResult> StringGetWithExpiryAsync(SixnetCacheServer server, SixnetStringGetWithExpiryParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<StringGetWithExpiryResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringGetWithExpiryResult>(SixnetCacheCodes.KeyIsNullOrEmpty);
             }
             var nowValue = string.Empty;
             TimeSpan? expriy = null;
@@ -345,7 +358,7 @@ namespace Sixnet.Cache.Provider.Memory
                 nowValue = entry.Value?.ToString() ?? string.Empty;
                 expriy = GetExpiration(entry).Item2;
             }
-            var response = CacheResponse.SuccessResponse<StringGetWithExpiryResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetStringGetWithExpiryResult>(server, database);
             response.Value = nowValue;
             response.Expiry = expriy;
             return await Task.FromResult(response).ConfigureAwait(false);
@@ -359,30 +372,33 @@ namespace Sixnet.Cache.Provider.Memory
         /// Atomically sets key to value and returns the old value stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string get set response</returns>
-        public async Task<StringGetSetResponse> StringGetSetAsync(CacheServer server, StringGetSetOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string get set result</returns>
+        public async Task<SixnetStringGetSetResult> StringGetSetAsync(SixnetCacheServer server, SixnetStringGetSetParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<StringGetSetResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringGetSetResult>(SixnetCacheCodes.KeyIsNullOrEmpty);
             }
             var oldValue = string.Empty;
             var database = GetDatabase(server);
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            lock (database)
             {
-                oldValue = entry.Value?.ToString() ?? string.Empty;
-                entry.SetValue(options.NewValue);
-            }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    entry.SetValue(options.NewValue);
+                    oldValue = entry.Value?.ToString() ?? string.Empty;
+                    entry.SetValue(parameter.NewValue);
+                }
+                else
+                {
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        entry.SetValue(parameter.NewValue);
+                    }
                 }
             }
-            var response = CacheResponse.SuccessResponse<StringGetSetResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetStringGetSetResult>(server, database);
             response.OldValue = oldValue;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -398,22 +414,22 @@ namespace Sixnet.Cache.Provider.Memory
         /// -2 the penultimate and so forth.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string get range response</returns>
-        public async Task<StringGetRangeResponse> StringGetRangeAsync(CacheServer server, StringGetRangeOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string get range result</returns>
+        public async Task<SixnetStringGetRangeResult> StringGetRangeAsync(SixnetCacheServer server, SixnetStringGetRangeParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<StringGetRangeResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringGetRangeResult>(SixnetCacheCodes.KeyIsNullOrEmpty);
             }
             var subValue = string.Empty;
             var database = GetDatabase(server);
-            StringGetRangeResponse response = null;
+            SixnetStringGetRangeResult response = null;
             if (database.Store.TryGetValue<string>(cacheKey, out var value) && !string.IsNullOrWhiteSpace(value))
             {
-                int start = options.Start;
-                int end = options.End;
+                int start = parameter.Start;
+                int end = parameter.End;
                 int valueLength = (value ?? string.Empty).Length;
                 if (start < 0)
                 {
@@ -421,7 +437,7 @@ namespace Sixnet.Cache.Provider.Memory
                 }
                 if (start < 0 || start >= valueLength)
                 {
-                    response = CacheResponse.FailResponse<StringGetRangeResponse>(CacheCodes.OffsetError, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetStringGetRangeResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 if (end < 0)
@@ -430,12 +446,12 @@ namespace Sixnet.Cache.Provider.Memory
                 }
                 if (end < 0 || end >= valueLength)
                 {
-                    response = CacheResponse.FailResponse<StringGetRangeResponse>(CacheCodes.OffsetError, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetStringGetRangeResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 subValue = value.Substring(Math.Min(start, end), Math.Abs(end - start) + 1);
             }
-            response = CacheResponse.SuccessResponse<StringGetRangeResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetStringGetRangeResult>(server, database);
             response.Value = subValue;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -450,34 +466,34 @@ namespace Sixnet.Cache.Provider.Memory
         /// 0 bits
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string get bit response</returns>
-        public async Task<StringGetBitResponse> StringGetBitAsync(CacheServer server, StringGetBitOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string get bit result</returns>
+        public async Task<SixnetStringGetBitResult> StringGetBitAsync(SixnetCacheServer server, SixnetStringGetBitParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<StringGetBitResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringGetBitResult>(SixnetCacheCodes.KeyIsNullOrEmpty);
             }
             var database = GetDatabase(server);
-            StringGetBitResponse response = null;
+            SixnetStringGetBitResult response = null;
             char bit = '0';
             if (database.Store.TryGetValue<string>(cacheKey, out var value) && !string.IsNullOrWhiteSpace(value))
             {
                 var binaryArray = value.ToBinaryString(GetEncoding()).ToCharArray();
-                var offset = options.Offset;
+                var offset = parameter.Offset;
                 if (offset < 0)
                 {
                     offset = binaryArray.LongLength - Math.Abs(offset);
                 }
                 if (offset < 0 || offset >= binaryArray.LongLength)
                 {
-                    response = CacheResponse.FailResponse<StringGetBitResponse>(CacheCodes.OffsetError, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetStringGetBitResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 bit = binaryArray[offset];
             }
-            response = CacheResponse.SuccessResponse<StringGetBitResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetStringGetBitResult>(server, database);
             response.Bit = bit == '1';
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -491,17 +507,17 @@ namespace Sixnet.Cache.Provider.Memory
         /// string value or does not exist, the special value nil is returned.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string get response</returns>
-        public async Task<StringGetResponse> StringGetAsync(CacheServer server, StringGetOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string get result</returns>
+        public async Task<SixnetStringGetResult> StringGetAsync(SixnetCacheServer server, SixnetStringGetParameter parameter)
         {
-            if (options?.Keys.IsNullOrEmpty() ?? true)
+            if (parameter?.Keys.IsNullOrEmpty() ?? true)
             {
-                return CacheResponse.FailResponse<StringGetResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringGetResult>(SixnetCacheCodes.KeyIsNullOrEmpty);
             }
             var database = GetDatabase(server);
-            var datas = new List<CacheEntry>();
-            foreach (var key in options.Keys)
+            var datas = new List<SixnetCacheEntry>();
+            foreach (var key in parameter.Keys)
             {
                 var cacheKey = key.GetActualKey();
                 if (string.IsNullOrWhiteSpace(cacheKey))
@@ -510,11 +526,11 @@ namespace Sixnet.Cache.Provider.Memory
                 }
                 if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    datas.Add(new CacheEntry()
+                    datas.Add(new SixnetCacheEntry()
                     {
                         Key = key,
                         Value = entry.Value?.ToString() ?? string.Empty,
-                        Expiration = new CacheExpiration()
+                        Expiration = new SixnetCacheExpiration()
                         {
                             AbsoluteExpiration = entry.AbsoluteExpiration,
                             AbsoluteExpirationRelativeToNow = entry.AbsoluteExpirationRelativeToNow,
@@ -523,7 +539,7 @@ namespace Sixnet.Cache.Provider.Memory
                     });
                 }
             }
-            var response = CacheResponse.SuccessResponse<StringGetResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetStringGetResult>(server, database);
             response.Values = datas;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -539,43 +555,46 @@ namespace Sixnet.Cache.Provider.Memory
         /// as integer. This operation is limited to 64 bit signed integers.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string decrement response</returns>
-        public async Task<StringDecrementResponse> StringDecrementAsync(CacheServer server, StringDecrementOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string decrement result</returns>
+        public Task<SixnetStringDecrementResult> StringDecrementAsync(SixnetCacheServer server, SixnetStringDecrementParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<StringDecrementResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetStringDecrementResult>(SixnetCacheCodes.KeyIsNullOrEmpty));
             }
             var database = GetDatabase(server);
             long nowValue = 0;
-            StringDecrementResponse response = null;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetStringDecrementResult response = null;
+            lock (database)
             {
-                if (long.TryParse(entry.Value?.ToString(), out nowValue))
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    nowValue -= options.Value;
-                    entry.SetValue(nowValue);
+                    if (long.TryParse(entry.Value?.ToString(), out nowValue))
+                    {
+                        nowValue -= parameter.Value;
+                        entry.SetValue(nowValue);
+                    }
+                    else
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetStringDecrementResult>(SixnetCacheCodes.ValueCannotBeCalculated, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
                 }
                 else
                 {
-                    response = CacheResponse.FailResponse<StringDecrementResponse>(CacheCodes.ValueCannotBeCalculated, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        nowValue = parameter.Value;
+                        entry.Value = parameter.Value;
+                        SetExpiration(entry, parameter.Expiration);
+                    }
                 }
             }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
-                {
-                    nowValue = options.Value;
-                    entry.Value = options.Value;
-                    SetExpiration(entry, options.Expiration);
-                }
-            }
-            response = CacheResponse.SuccessResponse<StringDecrementResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetStringDecrementResult>(server, database);
             response.NewValue = nowValue;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -592,37 +611,37 @@ namespace Sixnet.Cache.Provider.Memory
         /// penultimate, and so forth.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string bit position response</returns>
-        public async Task<StringBitPositionResponse> StringBitPositionAsync(CacheServer server, StringBitPositionOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string bit position result</returns>
+        public async Task<SixnetStringBitPositionResult> StringBitPositionAsync(SixnetCacheServer server, SixnetStringBitPositionParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<StringBitPositionResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringBitPositionResult>(SixnetCacheCodes.KeyIsNullOrEmpty);
             }
-            if ((options.Start >= 0 && options.End < options.Start) || (options.Start < 0 && options.End > options.Start))
+            if ((parameter.Start >= 0 && parameter.End < parameter.Start) || (parameter.Start < 0 && parameter.End > parameter.Start))
             {
-                return CacheResponse.FailResponse<StringBitPositionResponse>(CacheCodes.OffsetError);
+                return SixnetCacheResult.FailResponse<SixnetStringBitPositionResult>(SixnetCacheCodes.OffsetError);
             }
             var database = GetDatabase(server);
-            StringBitPositionResponse response = null;
+            SixnetStringBitPositionResult response = null;
             bool hasValue = false;
             long position = 0;
             if (database.Store.TryGetValue<string>(cacheKey, out var value) && !string.IsNullOrWhiteSpace(value))
             {
                 char[] valueArray = value.ToBinaryString(GetEncoding()).ToCharArray();
-                var matchBit = options.Bit ? '1' : '0';
+                var matchBit = parameter.Bit ? '1' : '0';
                 var length = valueArray.LongLength;
-                var start = options.Start;
-                var end = options.End;
+                var start = parameter.Start;
+                var end = parameter.End;
                 if (start < 0)
                 {
                     start = length - Math.Abs(start);
                 }
                 if (start < 0 || start >= length)
                 {
-                    response = CacheResponse.FailResponse<StringBitPositionResponse>(CacheCodes.OffsetError, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetStringBitPositionResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 if (end < 0)
@@ -631,7 +650,7 @@ namespace Sixnet.Cache.Provider.Memory
                 }
                 if (end < 0 || end >= length)
                 {
-                    response = CacheResponse.FailResponse<StringBitPositionResponse>(CacheCodes.OffsetError, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetStringBitPositionResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 var begin = Math.Min(start, end);
@@ -646,7 +665,7 @@ namespace Sixnet.Cache.Provider.Memory
                     }
                 }
             }
-            response = CacheResponse.SuccessResponse<StringBitPositionResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetStringBitPositionResult>(server, database);
             response.HasValue = hasValue;
             response.Position = position;
             return await Task.FromResult(response).ConfigureAwait(false);
@@ -664,22 +683,22 @@ namespace Sixnet.Cache.Provider.Memory
         /// of the operation is always stored at destkey.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string bit operation response</returns>
-        public async Task<StringBitOperationResponse> StringBitOperationAsync(CacheServer server, StringBitOperationOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string bit operation result</returns>
+        public async Task<SixnetStringBitOperationResult> StringBitOperationAsync(SixnetCacheServer server, SixnetStringBitOperationParameter parameter)
         {
-            if (options.Keys.IsNullOrEmpty() || string.IsNullOrWhiteSpace(options.DestinationKey))
+            if (parameter.Keys.IsNullOrEmpty() || string.IsNullOrWhiteSpace(parameter.DestinationKey))
             {
-                return CacheResponse.FailResponse<StringBitOperationResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringBitOperationResult>(SixnetCacheCodes.KeyIsNullOrEmpty);
             }
-            if (options.Keys.Count > 1 && options.Bitwise == CacheBitwise.Not)
+            if (parameter.Keys.Count > 1 && parameter.Bitwise == SixnetCacheBitwise.Not)
             {
                 throw new NotSupportedException($" CacheBitwise.Not can only operate on one key");
             }
             var database = GetDatabase(server);
             BitArray bitArray = null;
-            StringBitOperationResponse response = null;
-            foreach (var key in options.Keys)
+            SixnetStringBitOperationResult response = null;
+            foreach (var key in parameter.Keys)
             {
                 if (database.Store.TryGetEntry(key, out ICacheEntry cacheEntry))
                 {
@@ -691,12 +710,12 @@ namespace Sixnet.Cache.Provider.Memory
                     }
                     else
                     {
-                        bitArray = options.Bitwise switch
+                        bitArray = parameter.Bitwise switch
                         {
-                            CacheBitwise.And => bitArray.And(binaryArray),
-                            CacheBitwise.Or => bitArray.Or(binaryArray),
-                            CacheBitwise.Xor => bitArray.Xor(binaryArray),
-                            CacheBitwise.Not => binaryArray.Not(),
+                            SixnetCacheBitwise.And => bitArray.And(binaryArray),
+                            SixnetCacheBitwise.Or => bitArray.Or(binaryArray),
+                            SixnetCacheBitwise.Xor => bitArray.Xor(binaryArray),
+                            SixnetCacheBitwise.Not => binaryArray.Not(),
                             _ => throw new NotSupportedException()
                         };
                     }
@@ -704,26 +723,26 @@ namespace Sixnet.Cache.Provider.Memory
             }
             if (bitArray == null)
             {
-                return CacheResponse.FailResponse<StringBitOperationResponse>(CacheCodes.ValuesIsNullOrEmpty, server: server, database: database);
+                return SixnetCacheResult.FailResponse<SixnetStringBitOperationResult>(SixnetCacheCodes.ValuesIsNullOrEmpty, server: server, database: database);
             }
             var bitString = string.Join("", bitArray.Cast<bool>().Select(c => c ? 1 : 0));
             var originalString = bitString.ToOriginalString(GetEncoding());
-            var setRes = await StringSetAsync(server, new StringSetOptions()
+            var setRes = await StringSetAsync(server, new SixnetStringSetParameter()
             {
-                Items = new List<CacheEntry>()
+                Items = new List<SixnetCacheEntry>()
                 {
-                    new CacheEntry()
+                    new SixnetCacheEntry()
                     {
-                        Key=options.DestinationKey,
-                        Type=CacheKeyType.String,
+                        Key=parameter.DestinationKey,
+                        Type=SixnetCacheKeyType.String,
                         Value=originalString,
-                        Expiration=options.Expiration
+                        Expiration=parameter.Expiration
                     }
                 }
             }).ConfigureAwait(false);
             if (setRes?.Success ?? false)
             {
-                response = new StringBitOperationResponse()
+                response = new SixnetStringBitOperationResult()
                 {
                     Success = true,
                     DestinationValueLength = originalString.Length,
@@ -733,7 +752,7 @@ namespace Sixnet.Cache.Provider.Memory
             }
             else
             {
-                response = CacheResponse.FailResponse<StringBitOperationResponse>(setRes.Code, setRes.Message, server, database);
+                response = SixnetCacheResult.FailResponse<SixnetStringBitOperationResult>(setRes.Code, setRes.Message, server, database);
             }
             return response;
         }
@@ -751,15 +770,15 @@ namespace Sixnet.Cache.Provider.Memory
         /// last byte, -2 is the penultimate, and so forth.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string bit count response</returns>
-        public async Task<StringBitCountResponse> StringBitCountAsync(CacheServer server, StringBitCountOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string bit count result</returns>
+        public async Task<SixnetStringBitCountResult> StringBitCountAsync(SixnetCacheServer server, SixnetStringBitCountParameter parameter)
         {
-            if (string.IsNullOrWhiteSpace(options?.Key))
+            if (string.IsNullOrWhiteSpace(parameter?.Key))
             {
-                throw new ArgumentNullException($"{nameof(StringBitCountOptions)}.{nameof(StringBitCountOptions.Key)}");
+                throw new ArgumentNullException($"{nameof(SixnetStringBitCountParameter)}.{nameof(SixnetStringBitCountParameter.Key)}");
             }
-            var cacheKey = options.Key.GetActualKey();
+            var cacheKey = parameter.Key.GetActualKey();
             var bitCount = 0;
             var database = GetDatabase(server);
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
@@ -767,7 +786,7 @@ namespace Sixnet.Cache.Provider.Memory
                 var value = entry.Value?.ToString() ?? string.Empty;
                 bitCount = value.ToBinaryString(GetEncoding()).Count(c => c == '1');
             }
-            var response = new StringBitCountResponse()
+            var response = new SixnetStringBitCountResult()
             {
                 Success = true,
                 BitNum = bitCount
@@ -785,33 +804,36 @@ namespace Sixnet.Cache.Provider.Memory
         /// so APPEND will be similar to SET in this special case.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return string append response</returns>
-        public async Task<StringAppendResponse> StringAppendAsync(CacheServer server, StringAppendOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return string append result</returns>
+        public async Task<SixnetStringAppendResult> StringAppendAsync(SixnetCacheServer server, SixnetStringAppendParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<StringAppendResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return SixnetCacheResult.FailResponse<SixnetStringAppendResult>(SixnetCacheCodes.KeyIsNullOrEmpty);
             }
             long valueLength = 0;
             var database = GetDatabase(server);
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            lock (database)
             {
-                var nowValue = entry.Value?.ToString() ?? string.Empty;
-                nowValue += options.Value ?? string.Empty;
-                valueLength = nowValue.Length;
-                entry.SetValue(nowValue);
-            }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    entry.SetValue(options.Value);
-                    SetExpiration(entry, options.Expiration);
+                    var nowValue = entry.Value?.ToString() ?? string.Empty;
+                    nowValue += parameter.Value ?? string.Empty;
+                    valueLength = nowValue.Length;
+                    entry.SetValue(nowValue);
+                }
+                else
+                {
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        entry.SetValue(parameter.Value);
+                        SetExpiration(entry, parameter.Expiration);
+                    }
                 }
             }
-            var response = CacheResponse.SuccessResponse<StringAppendResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetStringAppendResult>(server, database);
             response.NewValueLength = valueLength;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -834,58 +856,61 @@ namespace Sixnet.Cache.Provider.Memory
         /// the penultimate element and so on.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list trim response</returns>
-        public async Task<ListTrimResponse> ListTrimAsync(CacheServer server, ListTrimOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list trim result</returns>
+        public Task<SixnetListTrimResult> ListTrimAsync(SixnetCacheServer server, SixnetListTrimParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListTrimResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListTrimResult>(SixnetCacheCodes.KeyIsNullOrEmpty));
             }
             var database = GetDatabase(server);
-            ListTrimResponse response = null;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetListTrimResult response = null;
+            lock (database)
             {
-                if (entry.Value is not List<string> list)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<ListTrimResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    if (entry.Value is not List<string> list)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListTrimResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    var start = parameter.Start;
+                    var end = parameter.Stop;
+                    int count = list.Count;
+                    if (start < 0)
+                    {
+                        start = count - Math.Abs(start);
+                    }
+                    if (start < 0 || start >= count)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListTrimResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    if (end < 0)
+                    {
+                        end = count - Math.Abs(end);
+                    }
+                    if (end < 0 || end >= count)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListTrimResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    var begin = Math.Min(start, end);
+                    var takeCount = Math.Abs(end - start) + 1;
+                    var nowList = list.Skip(begin).Take(takeCount).ToList();
+                    entry.SetValue(nowList);
+                    response = SixnetCacheResult.SuccessResponse<SixnetListTrimResult>();
                 }
-                var start = options.Start;
-                var end = options.Stop;
-                int count = list.Count;
-                if (start < 0)
+                else
                 {
-                    start = count - Math.Abs(start);
+                    response = SixnetCacheResult.FailResponse<SixnetListTrimResult>(SixnetCacheCodes.KeyIsNotExist);
                 }
-                if (start < 0 || start >= count)
-                {
-                    response = CacheResponse.FailResponse<ListTrimResponse>(CacheCodes.OffsetError, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                if (end < 0)
-                {
-                    end = count - Math.Abs(end);
-                }
-                if (end < 0 || end >= count)
-                {
-                    response = CacheResponse.FailResponse<ListTrimResponse>(CacheCodes.OffsetError, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                var begin = Math.Min(start, end);
-                var takeCount = Math.Abs(end - start) + 1;
-                var nowList = list.Skip(begin).Take(takeCount).ToList();
-                entry.SetValue(nowList);
-                response = CacheResponse.SuccessResponse<ListTrimResponse>();
-            }
-            else
-            {
-                response = CacheResponse.FailResponse<ListTrimResponse>(CacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -897,44 +922,47 @@ namespace Sixnet.Cache.Provider.Memory
         ///  see ListGetByIndex. An error is returned for out of range indexes.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list set by index response</returns>
-        public async Task<ListSetByIndexResponse> ListSetByIndexAsync(CacheServer server, ListSetByIndexOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list set by index result</returns>
+        public Task<SixnetListSetByIndexResult> ListSetByIndexAsync(SixnetCacheServer server, SixnetListSetByIndexParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListSetByIndexResponse>(CacheCodes.KeyIsNullOrEmpty);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListSetByIndexResult>(SixnetCacheCodes.KeyIsNullOrEmpty));
             }
             var database = GetDatabase(server);
-            ListSetByIndexResponse response = null;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetListSetByIndexResult response = null;
+            lock (database)
             {
-                if (entry.Value is not List<string> list)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<ListSetByIndexResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    if (entry.Value is not List<string> list)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListSetByIndexResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    var index = parameter.Index;
+                    if (index < 0)
+                    {
+                        index = list.Count - Math.Abs(index);
+                    }
+                    if (index < 0 || index >= list.Count)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListSetByIndexResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    list[index] = parameter.Value;
+                    response = SixnetCacheResult.SuccessResponse<SixnetListSetByIndexResult>();
                 }
-                var index = options.Index;
-                if (index < 0)
+                else
                 {
-                    index = list.Count - Math.Abs(index);
+                    response = SixnetCacheResult.FailResponse<SixnetListSetByIndexResult>(SixnetCacheCodes.KeyIsNotExist);
                 }
-                if (index < 0 || index >= list.Count)
-                {
-                    response = CacheResponse.FailResponse<ListSetByIndexResponse>(CacheCodes.OffsetError, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                list[index] = options.Value;
-                response = CacheResponse.SuccessResponse<ListSetByIndexResponse>();
-            }
-            else
-            {
-                response = CacheResponse.FailResponse<ListSetByIndexResponse>(CacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -950,46 +978,49 @@ namespace Sixnet.Cache.Provider.Memory
         /// and c as third element.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
+        /// <param name="parameter">Parameter</param>
         /// <returns>Return list right push</returns>
-        public async Task<ListRightPushResponse> ListRightPushAsync(CacheServer server, ListRightPushOptions options)
+        public Task<SixnetListRightPushResult> ListRightPushAsync(SixnetCacheServer server, SixnetListRightPushParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListRightPushResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListRightPushResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
-            if (options.Values.IsNullOrEmpty())
+            if (parameter.Values.IsNullOrEmpty())
             {
-                return CacheResponse.FailResponse<ListRightPushResponse>(CacheCodes.ValuesIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListRightPushResult>(SixnetCacheCodes.ValuesIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            ListRightPushResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetListRightPushResult response;
+            lock (database)
             {
-                if (!(entry.Value is List<string> list))
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<ListRightPushResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    if (!(entry.Value is List<string> list))
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListRightPushResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    list = list.Concat(parameter.Values).ToList();
+                    entry.SetValue(list);
+                    response = SixnetCacheResult.SuccessResponse<SixnetListRightPushResult>();
+                    response.NewListLength = list.Count;
                 }
-                list = list.Concat(options.Values).ToList();
-                entry.SetValue(list);
-                response = CacheResponse.SuccessResponse<ListRightPushResponse>();
-                response.NewListLength = list.Count;
-            }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
+                else
                 {
-                    entry.SetValue(new List<string>(options.Values));
-                    SetExpiration(entry, options.Expiration);
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        entry.SetValue(new List<string>(parameter.Values));
+                        SetExpiration(entry, parameter.Expiration);
+                    }
+                    response = SixnetCacheResult.SuccessResponse<SixnetListRightPushResult>();
+                    response.NewListLength = parameter.Values.Count;
                 }
-                response = CacheResponse.SuccessResponse<ListRightPushResponse>();
-                response.NewListLength = options.Values.Count;
             }
             response.CacheServer = server;
             response.Database = database;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1002,65 +1033,68 @@ namespace Sixnet.Cache.Provider.Memory
         /// at destination.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list right pop left response</returns>
-        public async Task<ListRightPopLeftPushResponse> ListRightPopLeftPushAsync(CacheServer server, ListRightPopLeftPushOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list right pop left result</returns>
+        public Task<SixnetListRightPopLeftPushResult> ListRightPopLeftPushAsync(SixnetCacheServer server, SixnetListRightPopLeftPushParameter parameter)
         {
-            var sourceCacheKey = options?.SourceKey?.GetActualKey();
-            var destionationCacheKey = options?.DestinationKey?.GetActualKey();
+            var sourceCacheKey = parameter?.SourceKey?.GetActualKey();
+            var destionationCacheKey = parameter?.DestinationKey?.GetActualKey();
             if (string.IsNullOrWhiteSpace(sourceCacheKey) || string.IsNullOrWhiteSpace(destionationCacheKey))
             {
-                return CacheResponse.FailResponse<ListRightPopLeftPushResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListRightPopLeftPushResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            ListRightPopLeftPushResponse response = null;
-            if (database.Store.TryGetEntry(sourceCacheKey, out var entry) && entry != null)
+            SixnetListRightPopLeftPushResult response = null;
+            lock (database)
             {
-                if (entry.Value is not List<string> list)
+                if (database.Store.TryGetEntry(sourceCacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<ListRightPopLeftPushResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                if (list.Count < 1)
-                {
-                    response = CacheResponse.FailResponse<ListRightPopLeftPushResponse>(CacheCodes.ListIsEmpty, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                List<string> desList = null;
-                if (database.Store.TryGetEntry(destionationCacheKey, out var desEntry) && desEntry != null)
-                {
-                    desList = desEntry.Value as List<string>;
-                    if (desList == null)
+                    if (entry.Value is not List<string> list)
                     {
-                        response = CacheResponse.FailResponse<ListRightPopLeftPushResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                        return await Task.FromResult(response).ConfigureAwait(false);
+                        response = SixnetCacheResult.FailResponse<SixnetListRightPopLeftPushResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                        return Task.FromResult(response);
                     }
-                }
-                var index = list.Count - 1;
-                var value = list[index];
-                list.RemoveAt(index);
-                if (desEntry == null)
-                {
-                    using (desEntry = database.Store.CreateEntry(destionationCacheKey))
+                    if (list.Count < 1)
                     {
-                        desEntry.Value = new List<string>() { value };
-                        SetExpiration(desEntry, options.Expiration);
+                        response = SixnetCacheResult.FailResponse<SixnetListRightPopLeftPushResult>(SixnetCacheCodes.ListIsEmpty, server: server, database: database);
+                        return Task.FromResult(response);
                     }
+                    List<string> desList = null;
+                    if (database.Store.TryGetEntry(destionationCacheKey, out var desEntry) && desEntry != null)
+                    {
+                        desList = desEntry.Value as List<string>;
+                        if (desList == null)
+                        {
+                            response = SixnetCacheResult.FailResponse<SixnetListRightPopLeftPushResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                            return Task.FromResult(response);
+                        }
+                    }
+                    var index = list.Count - 1;
+                    var value = list[index];
+                    list.RemoveAt(index);
+                    if (desEntry == null)
+                    {
+                        using (desEntry = database.Store.CreateEntry(destionationCacheKey))
+                        {
+                            desEntry.Value = new List<string>() { value };
+                            SetExpiration(desEntry, parameter.Expiration);
+                        }
+                    }
+                    else
+                    {
+                        desList.Insert(0, value);
+                    }
+                    response = SixnetCacheResult.SuccessResponse<SixnetListRightPopLeftPushResult>();
+                    response.PopValue = value;
                 }
                 else
                 {
-                    desList.Insert(0, value);
+                    response = SixnetCacheResult.FailResponse<SixnetListRightPopLeftPushResult>(SixnetCacheCodes.KeyIsNotExist);
                 }
-                response = CacheResponse.SuccessResponse<ListRightPopLeftPushResponse>();
-                response.PopValue = value;
-            }
-            else
-            {
-                response = CacheResponse.FailResponse<ListRightPopLeftPushResponse>(CacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1071,43 +1105,46 @@ namespace Sixnet.Cache.Provider.Memory
         /// Removes and returns the last element of the list stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list right pop response</returns>
-        public async Task<ListRightPopResponse> ListRightPopAsync(CacheServer server, ListRightPopOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list right pop result</returns>
+        public Task<SixnetListRightPopResult> ListRightPopAsync(SixnetCacheServer server, SixnetListRightPopParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListRightPopResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListRightPopResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            ListRightPopResponse response = null;
-            var value = string.Empty;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetListRightPopResult response = null;
+            lock (database)
             {
-                if (!(entry.Value is List<string> list))
+                var value = string.Empty;
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<ListRightPopResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    if (!(entry.Value is List<string> list))
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListRightPopResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    if (list.Count < 1)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListRightPopResult>(SixnetCacheCodes.ListIsEmpty, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    var index = list.Count - 1;
+                    value = list[index];
+                    list.RemoveAt(index);
+                    response = SixnetCacheResult.SuccessResponse<SixnetListRightPopResult>();
+                    response.PopValue = value;
                 }
-                if (list.Count < 1)
+                else
                 {
-                    response = CacheResponse.FailResponse<ListRightPopResponse>(CacheCodes.ListIsEmpty, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    response = SixnetCacheResult.FailResponse<SixnetListRightPopResult>(SixnetCacheCodes.KeyIsNotExist);
                 }
-                var index = list.Count - 1;
-                value = list[index];
-                list.RemoveAt(index);
-                response = CacheResponse.SuccessResponse<ListRightPopResponse>();
-                response.PopValue = value;
-            }
-            else
-            {
-                response = CacheResponse.FailResponse<ListRightPopResponse>(CacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1122,54 +1159,57 @@ namespace Sixnet.Cache.Provider.Memory
         /// elements equal to value.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list remove response</returns>
-        public async Task<ListRemoveResponse> ListRemoveAsync(CacheServer server, ListRemoveOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list remove result</returns>
+        public Task<SixnetListRemoveResult> ListRemoveAsync(SixnetCacheServer server, SixnetListRemoveParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListRemoveResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListRemoveResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            ListRemoveResponse response = null;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetListRemoveResult response = null;
+            lock (database)
             {
-                if (entry.Value is not List<string> list)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<ListRemoveResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                var removeCount = 0;
-                if (options.Count == 0)
-                {
-                    removeCount = list.RemoveAll(a => a == options.Value);
+                    if (entry.Value is not List<string> list)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListRemoveResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    var removeCount = 0;
+                    if (parameter.Count == 0)
+                    {
+                        removeCount = list.RemoveAll(a => a == parameter.Value);
+                    }
+                    else
+                    {
+                        var count = Math.Abs(parameter.Count);
+                        var findLast = parameter.Count < 0;
+                        for (var i = 0; i < count; i++)
+                        {
+                            var index = findLast ? list.FindLastIndex(c => c == parameter.Value) : list.FindIndex(c => c == parameter.Value);
+                            if (index < 0)
+                            {
+                                break;
+                            }
+                            removeCount++;
+                            list.RemoveAt(index);
+                        }
+                    }
+                    response = SixnetCacheResult.SuccessResponse<SixnetListRemoveResult>();
+                    response.RemoveCount = removeCount;
                 }
                 else
                 {
-                    var count = Math.Abs(options.Count);
-                    var findLast = options.Count < 0;
-                    for (var i = 0; i < count; i++)
-                    {
-                        var index = findLast ? list.FindLastIndex(c => c == options.Value) : list.FindIndex(c => c == options.Value);
-                        if (index < 0)
-                        {
-                            break;
-                        }
-                        removeCount++;
-                        list.RemoveAt(index);
-                    }
+                    response = SixnetCacheResult.FailResponse<SixnetListRemoveResult>(SixnetCacheCodes.KeyIsNotExist);
                 }
-                response = CacheResponse.SuccessResponse<ListRemoveResponse>();
-                response.RemoveCount = removeCount;
-            }
-            else
-            {
-                response = CacheResponse.FailResponse<ListRemoveResponse>(CacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1186,51 +1226,51 @@ namespace Sixnet.Cache.Provider.Memory
         /// elements, that is, the rightmost item is included.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list range response</returns>
-        public async Task<ListRangeResponse> ListRangeAsync(CacheServer server, ListRangeOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list range result</returns>
+        public async Task<SixnetListRangeResult> ListRangeAsync(SixnetCacheServer server, SixnetListRangeParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListRangeResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetListRangeResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            ListRangeResponse response;
+            SixnetListRangeResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not List<string> list)
                 {
-                    response = CacheResponse.FailResponse<ListRangeResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetListRangeResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                var start = options.Start;
+                var start = parameter.Start;
                 if (start < 0)
                 {
                     start = list.Count - Math.Abs(start);
                 }
                 if (start < 0 || start >= list.Count)
                 {
-                    response = CacheResponse.FailResponse<ListRangeResponse>(CacheCodes.OffsetError, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetListRangeResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                var end = options.Stop;
+                var end = parameter.Stop;
                 if (end < 0)
                 {
                     end = list.Count - Math.Abs(end);
                 }
                 if (end < 0 || end >= list.Count)
                 {
-                    response = CacheResponse.FailResponse<ListRangeResponse>(CacheCodes.OffsetError, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetListRangeResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 var begin = Math.Min(start, end);
-                response = CacheResponse.SuccessResponse<ListRangeResponse>();
+                response = SixnetCacheResult.SuccessResponse<SixnetListRangeResult>();
                 response.Values = list.GetRange(begin, Math.Abs(end - start) + 1).ToList();
             }
             else
             {
-                response = CacheResponse.FailResponse<ListRangeResponse>(CacheCodes.KeyIsNotExist);
+                response = SixnetCacheResult.FailResponse<SixnetListRangeResult>(SixnetCacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
@@ -1246,28 +1286,28 @@ namespace Sixnet.Cache.Provider.Memory
         ///  as an empty list and 0 is returned.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list length response</returns>
-        public async Task<ListLengthResponse> ListLengthAsync(CacheServer server, ListLengthOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list length result</returns>
+        public async Task<SixnetListLengthResult> ListLengthAsync(SixnetCacheServer server, SixnetListLengthParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListLengthResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetListLengthResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             var length = 0;
-            ListLengthResponse response;
+            SixnetListLengthResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not List<string> list)
                 {
-                    response = CacheResponse.FailResponse<ListLengthResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetListLengthResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 length = list.Count;
             }
-            response = CacheResponse.SuccessResponse<ListLengthResponse>();
+            response = SixnetCacheResult.SuccessResponse<SixnetListLengthResult>();
             response.Length = length;
             response.CacheServer = server;
             response.Database = database;
@@ -1283,46 +1323,49 @@ namespace Sixnet.Cache.Provider.Memory
         ///  not exist, it is created as empty list before performing the push operations.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list left push response</returns>
-        public async Task<ListLeftPushResponse> ListLeftPushAsync(CacheServer server, ListLeftPushOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list left push result</returns>
+        public Task<SixnetListLeftPushResult> ListLeftPushAsync(SixnetCacheServer server, SixnetListLeftPushParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListLeftPushResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListLeftPushResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
-            if (options.Values.IsNullOrEmpty())
+            if (parameter.Values.IsNullOrEmpty())
             {
-                return CacheResponse.FailResponse<ListLeftPushResponse>(CacheCodes.ValuesIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListLeftPushResult>(SixnetCacheCodes.ValuesIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            ListLeftPushResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetListLeftPushResult response;
+            lock (database)
             {
-                if (entry.Value is not List<string> list)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<ListLeftPushResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    if (entry.Value is not List<string> list)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListLeftPushResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    list = parameter.Values.Concat(list).ToList();
+                    entry.SetValue(list);
+                    response = SixnetCacheResult.SuccessResponse<SixnetListLeftPushResult>();
+                    response.NewListLength = list.Count;
                 }
-                list = options.Values.Concat(list).ToList();
-                entry.SetValue(list);
-                response = CacheResponse.SuccessResponse<ListLeftPushResponse>();
-                response.NewListLength = list.Count;
-            }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
+                else
                 {
-                    entry.SetValue(new List<string>(options.Values));
-                    SetExpiration(entry, options.Expiration);
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        entry.SetValue(new List<string>(parameter.Values));
+                        SetExpiration(entry, parameter.Expiration);
+                    }
+                    response = SixnetCacheResult.SuccessResponse<SixnetListLeftPushResult>();
+                    response.NewListLength = parameter.Values.Count;
                 }
-                response = CacheResponse.SuccessResponse<ListLeftPushResponse>();
-                response.NewListLength = options.Values.Count;
             }
             response.CacheServer = server;
             response.Database = database;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1333,43 +1376,46 @@ namespace Sixnet.Cache.Provider.Memory
         /// Removes and returns the first element of the list stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list left pop response</returns>
-        public async Task<ListLeftPopResponse> ListLeftPopAsync(CacheServer server, ListLeftPopOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list left pop result</returns>
+        public Task<SixnetListLeftPopResult> ListLeftPopAsync(SixnetCacheServer server, SixnetListLeftPopParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListLeftPopResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListLeftPopResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            ListLeftPopResponse response = null;
-            string value = string.Empty;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetListLeftPopResult response = null;
+            lock (database)
             {
-                if (entry.Value is not List<string> list)
+                string value = string.Empty;
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<ListLeftPopResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    if (entry.Value is not List<string> list)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListLeftPopResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    if (list.Count < 1)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListLeftPopResult>(SixnetCacheCodes.ListIsEmpty, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    value = list[0];
+                    list.RemoveAt(0);
+                    entry.SetValue(list);
+                    response = SixnetCacheResult.SuccessResponse<SixnetListLeftPopResult>();
+                    response.PopValue = value;
                 }
-                if (list.Count < 1)
+                else
                 {
-                    response = CacheResponse.FailResponse<ListLeftPopResponse>(CacheCodes.ListIsEmpty, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    response = SixnetCacheResult.FailResponse<SixnetListLeftPopResult>(SixnetCacheCodes.KeyIsNotExist);
                 }
-                value = list[0];
-                list.RemoveAt(0);
-                entry.SetValue(list);
-                response = CacheResponse.SuccessResponse<ListLeftPopResponse>();
-                response.PopValue = value;
-            }
-            else
-            {
-                response = CacheResponse.FailResponse<ListLeftPopResponse>(CacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1382,43 +1428,46 @@ namespace Sixnet.Cache.Provider.Memory
         /// is performed.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list insert begore response</returns>
-        public async Task<ListInsertBeforeResponse> ListInsertBeforeAsync(CacheServer server, ListInsertBeforeOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list insert begore result</returns>
+        public Task<SixnetListInsertBeforeResult> ListInsertBeforeAsync(SixnetCacheServer server, SixnetListInsertBeforeParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListInsertBeforeResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListInsertBeforeResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             int newLength = 0;
             bool hasInsertValue = false;
-            ListInsertBeforeResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetListInsertBeforeResult response;
+            lock (database)
             {
-                if (entry.Value is not List<string> list)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<ListInsertBeforeResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    if (entry.Value is not List<string> list)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListInsertBeforeResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    var index = list.FindIndex(c => c == parameter.PivotValue);
+                    if (index >= 0)
+                    {
+                        list.Insert(index, parameter.InsertValue);
+                        entry.SetValue(list);
+                        hasInsertValue = true;
+                    }
+                    newLength = list.Count;
                 }
-                var index = list.FindIndex(c => c == options.PivotValue);
-                if (index >= 0)
-                {
-                    list.Insert(index, options.InsertValue);
-                    entry.SetValue(list);
-                    hasInsertValue = true;
-                }
-                newLength = list.Count;
             }
-            response = new ListInsertBeforeResponse()
+            response = new SixnetListInsertBeforeResult()
             {
                 Success = hasInsertValue,
                 NewListLength = newLength,
                 CacheServer = server,
                 Database = database
             };
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1431,44 +1480,47 @@ namespace Sixnet.Cache.Provider.Memory
         /// is performed.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list insert after response</returns>
-        public async Task<ListInsertAfterResponse> ListInsertAfterAsync(CacheServer server, ListInsertAfterOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list insert after result</returns>
+        public Task<SixnetListInsertAfterResult> ListInsertAfterAsync(SixnetCacheServer server, SixnetListInsertAfterParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListInsertAfterResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetListInsertAfterResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             var newLength = 0;
             var hasInsertValue = false;
-            ListInsertAfterResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetListInsertAfterResult response;
+            lock (database)
             {
-                var list = entry.Value as List<string>;
-                if (list == null)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<ListInsertAfterResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    var list = entry.Value as List<string>;
+                    if (list == null)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetListInsertAfterResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    var index = list.FindIndex(c => c == parameter.PivotValue);
+                    if (index >= 0)
+                    {
+                        list.Insert(index + 1, parameter.InsertValue);
+                        entry.SetValue(list);
+                        hasInsertValue = true;
+                    }
+                    newLength = list.Count;
                 }
-                var index = list.FindIndex(c => c == options.PivotValue);
-                if (index >= 0)
-                {
-                    list.Insert(index + 1, options.InsertValue);
-                    entry.SetValue(list);
-                    hasInsertValue = true;
-                }
-                newLength = list.Count;
             }
-            response = new ListInsertAfterResponse()
+            response = new SixnetListInsertAfterResult()
             {
                 NewListLength = newLength,
                 Success = hasInsertValue,
                 CacheServer = server,
                 Database = database
             };
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1482,38 +1534,38 @@ namespace Sixnet.Cache.Provider.Memory
         /// means the last element, -2 means the penultimate and so forth.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return list get by index response</returns>
-        public async Task<ListGetByIndexResponse> ListGetByIndexAsync(CacheServer server, ListGetByIndexOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return list get by index result</returns>
+        public async Task<SixnetListGetByIndexResult> ListGetByIndexAsync(SixnetCacheServer server, SixnetListGetByIndexParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ListGetByIndexResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetListGetByIndexResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             var value = "";
-            ListGetByIndexResponse response;
+            SixnetListGetByIndexResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not List<string> list)
                 {
-                    response = CacheResponse.FailResponse<ListGetByIndexResponse>(CacheCodes.ValueIsNotList, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetListGetByIndexResult>(SixnetCacheCodes.ValueIsNotList, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                var index = options.Index;
+                var index = parameter.Index;
                 if (index < 0)
                 {
                     index = list.Count - Math.Abs(index);
                 }
                 if (index < 0 || index >= list.Count)
                 {
-                    response = CacheResponse.FailResponse<ListGetByIndexResponse>(CacheCodes.OffsetError, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetListGetByIndexResult>(SixnetCacheCodes.OffsetError, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 value = list[index];
             }
-            response = CacheResponse.SuccessResponse<ListGetByIndexResponse>();
+            response = SixnetCacheResult.SuccessResponse<SixnetListGetByIndexResult>();
             response.Value = value;
             response.CacheServer = server;
             response.Database = database;
@@ -1532,29 +1584,29 @@ namespace Sixnet.Cache.Provider.Memory
         /// Returns all values in the hash stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash values response</returns>
-        public async Task<HashValuesResponse> HashValuesAsync(CacheServer server, HashValuesOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash values result</returns>
+        public async Task<SixnetHashValuesResult> HashValuesAsync(SixnetCacheServer server, SixnetHashValuesParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<HashValuesResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetHashValuesResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             List<dynamic> values = null;
-            HashValuesResponse response;
+            SixnetHashValuesResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
                 {
-                    response = CacheResponse.FailResponse<HashValuesResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetHashValuesResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 values = dict.Values.ToList();
             }
             values ??= new List<dynamic>(0);
-            response = CacheResponse.SuccessResponse<HashValuesResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetHashValuesResult>(server, database);
             response.Values = values;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -1568,40 +1620,43 @@ namespace Sixnet.Cache.Provider.Memory
         ///  holding a hash is created. If field already exists in the hash, it is overwritten.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash set response</returns>
-        public async Task<HashSetResponse> HashSetAsync(CacheServer server, HashSetOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash set result</returns>
+        public Task<SixnetHashSetResult> HashSetAsync(SixnetCacheServer server, SixnetHashSetParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<HashSetResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetHashSetResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            HashSetResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetHashSetResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<HashSetResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetHashSetResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    foreach (var item in parameter.Items)
+                    {
+                        dict[item.Key] = item.Value;
+                    }
                 }
-                foreach (var item in options.Items)
+                else
                 {
-                    dict[item.Key] = item.Value;
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        var value = new ConcurrentDictionary<string, dynamic>(parameter.Items);
+                        entry.SetValue(value);
+                        SetExpiration(entry, parameter.Expiration);
+                    }
                 }
             }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
-                {
-                    var value = new ConcurrentDictionary<string, dynamic>(options.Items);
-                    entry.SetValue(value);
-                    SetExpiration(entry, options.Expiration);
-                }
-            }
-            response = CacheResponse.SuccessResponse<HashSetResponse>(server, database);
-            return await Task.FromResult(response).ConfigureAwait(false);
+            response = SixnetCacheResult.SuccessResponse<SixnetHashSetResult>(server, database);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1612,28 +1667,28 @@ namespace Sixnet.Cache.Provider.Memory
         /// Returns the number of fields contained in the hash stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash length response</returns>
-        public async Task<HashLengthResponse> HashLengthAsync(CacheServer server, HashLengthOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash length result</returns>
+        public async Task<SixnetHashLengthResult> HashLengthAsync(SixnetCacheServer server, SixnetHashLengthParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<HashLengthResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetHashLengthResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             int length = 0;
-            HashLengthResponse response;
+            SixnetHashLengthResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
                 {
-                    response = CacheResponse.FailResponse<HashLengthResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetHashLengthResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 length = dict.Keys.Count;
             }
-            response = CacheResponse.SuccessResponse<HashLengthResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetHashLengthResult>(server, database);
             response.Length = length;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -1646,29 +1701,29 @@ namespace Sixnet.Cache.Provider.Memory
         /// Returns all field names in the hash stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash keys response</returns>
-        public async Task<HashKeysResponse> HashKeysAsync(CacheServer server, HashKeysOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash keys result</returns>
+        public async Task<SixnetHashKeysResult> HashKeysAsync(SixnetCacheServer server, SixnetHashKeysParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<HashKeysResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetHashKeysResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            HashKeysResponse response;
+            SixnetHashKeysResult response;
             List<string> keys = null;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
                 {
-                    response = CacheResponse.FailResponse<HashKeysResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetHashKeysResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 keys = dict.Keys.ToList();
             }
             keys ??= new List<string>(0);
-            response = CacheResponse.SuccessResponse<HashKeysResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetHashKeysResult>(server, database);
             response.HashKeys = keys;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -1684,48 +1739,51 @@ namespace Sixnet.Cache.Provider.Memory
         /// to 0 before the operation is performed.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash increment response</returns>
-        public async Task<HashIncrementResponse> HashIncrementAsync(CacheServer server, HashIncrementOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash increment result</returns>
+        public Task<SixnetHashIncrementResult> HashIncrementAsync(SixnetCacheServer server, SixnetHashIncrementParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<HashIncrementResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetHashIncrementResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            var newValue = options.IncrementValue;
-            HashIncrementResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            var newValue = parameter.IncrementValue;
+            SixnetHashIncrementResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<HashIncrementResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                if (dict.TryGetValue(options.HashField, out var value))
-                {
-                    dict[options.HashField] = newValue = value + options.IncrementValue;
+                    if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetHashIncrementResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    if (dict.TryGetValue(parameter.HashField, out var value))
+                    {
+                        dict[parameter.HashField] = newValue = value + parameter.IncrementValue;
+                    }
+                    else
+                    {
+                        dict[parameter.HashField] = parameter.IncrementValue;
+                    }
                 }
                 else
                 {
-                    dict[options.HashField] = options.IncrementValue;
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        var value = new ConcurrentDictionary<string, dynamic>();
+                        value[parameter.HashField] = parameter.IncrementValue;
+                        entry.SetValue(value);
+                        SetExpiration(entry, parameter.Expiration);
+                    }
                 }
             }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
-                {
-                    var value = new ConcurrentDictionary<string, dynamic>();
-                    value[options.HashField] = options.IncrementValue;
-                    entry.SetValue(value);
-                    SetExpiration(entry, options.Expiration);
-                }
-            }
-            response = CacheResponse.SuccessResponse<HashIncrementResponse>(server, database);
-            response.HashField = options.HashField;
+            response = SixnetCacheResult.SuccessResponse<SixnetHashIncrementResult>(server, database);
+            response.HashField = parameter.HashField;
             response.NewValue = newValue;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1736,28 +1794,28 @@ namespace Sixnet.Cache.Provider.Memory
         /// Returns the value associated with field in the hash stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash get response</returns>
-        public async Task<HashGetResponse> HashGetAsync(CacheServer server, HashGetOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash get result</returns>
+        public async Task<SixnetHashGetResult> HashGetAsync(SixnetCacheServer server, SixnetHashGetParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<HashGetResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetHashGetResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             dynamic value = null;
-            HashGetResponse response;
+            SixnetHashGetResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
                 {
-                    response = CacheResponse.FailResponse<HashGetResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetHashGetResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                dict.TryGetValue(options.HashField, out value);
+                dict.TryGetValue(parameter.HashField, out value);
             }
-            response = CacheResponse.SuccessResponse<HashGetResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetHashGetResult>(server, database);
             response.Value = value;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -1770,28 +1828,28 @@ namespace Sixnet.Cache.Provider.Memory
         /// Returns all fields and values of the hash stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash get all response</returns>
-        public async Task<HashGetAllResponse> HashGetAllAsync(CacheServer server, HashGetAllOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash get all result</returns>
+        public async Task<SixnetHashGetAllResult> HashGetAllAsync(SixnetCacheServer server, SixnetHashGetAllParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<HashGetAllResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetHashGetAllResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             ConcurrentDictionary<string, dynamic> values = null;
-            HashGetAllResponse response;
+            SixnetHashGetAllResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
                 {
-                    response = CacheResponse.FailResponse<HashGetAllResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetHashGetAllResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false); ;
                 }
                 values = new ConcurrentDictionary<string, dynamic>(dict);
             }
-            response = CacheResponse.SuccessResponse<HashGetAllResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetHashGetAllResult>(server, database);
             response.HashValues = values?.ToDictionary(c => c.Key, c => c.Value) ?? new Dictionary<string, dynamic>(0);
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -1804,28 +1862,28 @@ namespace Sixnet.Cache.Provider.Memory
         /// Returns if field is an existing field in the hash stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash exists response</returns>
-        public async Task<HashExistsResponse> HashExistAsync(CacheServer server, HashExistsOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash exists result</returns>
+        public async Task<SixnetHashExistsResult> HashExistAsync(SixnetCacheServer server, SixnetHashExistsParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<HashExistsResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetHashExistsResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             var existKey = false;
-            HashExistsResponse response;
+            SixnetHashExistsResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
                 {
-                    response = CacheResponse.FailResponse<HashExistsResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetHashExistsResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                existKey = dict.ContainsKey(options.HashField);
+                existKey = dict.ContainsKey(parameter.HashField);
             }
-            response = CacheResponse.SuccessResponse<HashExistsResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetHashExistsResult>(server, database);
             response.HasField = existKey;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -1839,37 +1897,40 @@ namespace Sixnet.Cache.Provider.Memory
         /// are ignored. Non-existing keys are treated as empty hashes and this options returns 0
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash delete response</returns>
-        public async Task<HashDeleteResponse> HashDeleteAsync(CacheServer server, HashDeleteOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash delete result</returns>
+        public Task<SixnetHashDeleteResult> HashDeleteAsync(SixnetCacheServer server, SixnetHashDeleteParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<HashDeleteResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetHashDeleteResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            HashDeleteResponse response;
+            SixnetHashDeleteResult response;
             var remove = false;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<HashDeleteResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                foreach (var field in options.HashFields)
-                {
-                    remove |= dict.TryRemove(field, out var value);
+                    if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetHashDeleteResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    foreach (var field in parameter.HashFields)
+                    {
+                        remove |= dict.TryRemove(field, out var value);
+                    }
                 }
             }
-            response = new HashDeleteResponse()
+            response = new SixnetHashDeleteResult()
             {
                 Success = remove,
                 CacheServer = server,
                 Database = database
             };
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1882,49 +1943,52 @@ namespace Sixnet.Cache.Provider.Memory
         ///  set to 0 before performing the operation.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash decrement response</returns>
-        public async Task<HashDecrementResponse> HashDecrementAsync(CacheServer server, HashDecrementOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash decrement result</returns>
+        public Task<SixnetHashDecrementResult> HashDecrementAsync(SixnetCacheServer server, SixnetHashDecrementParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                CacheResponse.FailResponse<HashDecrementResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetHashDecrementResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            var newValue = options.DecrementValue;
-            HashDecrementResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            var newValue = parameter.DecrementValue;
+            SixnetHashDecrementResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<HashDecrementResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                if (dict.TryGetValue(options.HashField, out var value))
-                {
-                    dict[options.HashField] = newValue = value - options.DecrementValue;
+                    if (entry.Value is not ConcurrentDictionary<string, dynamic> dict)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetHashDecrementResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    if (dict.TryGetValue(parameter.HashField, out var value))
+                    {
+                        dict[parameter.HashField] = newValue = value - parameter.DecrementValue;
+                    }
+                    else
+                    {
+                        dict[parameter.HashField] = parameter.DecrementValue;
+                    }
+                    entry.SetValue(dict);
                 }
                 else
                 {
-                    dict[options.HashField] = options.DecrementValue;
-                }
-                entry.SetValue(dict);
-            }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
-                {
-                    var value = new ConcurrentDictionary<string, dynamic>();
-                    value[options.HashField] = options.DecrementValue;
-                    entry.SetValue(value);
-                    SetExpiration(entry, options.Expiration);
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        var value = new ConcurrentDictionary<string, dynamic>();
+                        value[parameter.HashField] = parameter.DecrementValue;
+                        entry.SetValue(value);
+                        SetExpiration(entry, parameter.Expiration);
+                    }
                 }
             }
-            response = CacheResponse.SuccessResponse<HashDecrementResponse>(server, database);
-            response.HashField = options.HashField;
+            response = SixnetCacheResult.SuccessResponse<SixnetHashDecrementResult>(server, database);
+            response.HashField = parameter.HashField;
             response.NewValue = newValue;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -1935,40 +1999,40 @@ namespace Sixnet.Cache.Provider.Memory
         /// The HSCAN options is used to incrementally iterate over a hash
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return hash scan response</returns>
-        public async Task<HashScanResponse> HashScanAsync(CacheServer server, HashScanOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return hash scan result</returns>
+        public async Task<SixnetHashScanResult> HashScanAsync(SixnetCacheServer server, SixnetHashScanParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                CacheResponse.FailResponse<HashScanResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                SixnetCacheResult.FailResponse<SixnetHashScanResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             var values = new Dictionary<string, dynamic>();
-            HashScanResponse response;
-            if (options.PageSize > 0 && database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetHashScanResult response;
+            if (parameter.PageSize > 0 && database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 var dict = entry.Value as ConcurrentDictionary<string, dynamic>;
                 if (dict == null)
                 {
-                    response = CacheResponse.FailResponse<HashScanResponse>(CacheCodes.ValueIsNotDict, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetHashScanResult>(SixnetCacheCodes.ValueIsNotDict, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                var pageSize = options.PageSize;
+                var pageSize = parameter.PageSize;
                 foreach (var item in dict)
                 {
                     bool accordWith = false;
-                    switch (options.PatternType)
+                    switch (parameter.PatternType)
                     {
-                        case KeyMatchPattern.StartWith:
-                            accordWith = item.Key.StartsWith(options.Pattern);
+                        case SixnetKeyMatchPattern.StartWith:
+                            accordWith = item.Key.StartsWith(parameter.Pattern);
                             break;
-                        case KeyMatchPattern.EndWith:
-                            accordWith = item.Key.EndsWith(options.Pattern);
+                        case SixnetKeyMatchPattern.EndWith:
+                            accordWith = item.Key.EndsWith(parameter.Pattern);
                             break;
-                        case KeyMatchPattern.Include:
-                            accordWith = item.Key.Contains(options.Pattern);
+                        case SixnetKeyMatchPattern.Include:
+                            accordWith = item.Key.Contains(parameter.Pattern);
                             break;
                     }
                     if (accordWith)
@@ -1981,7 +2045,7 @@ namespace Sixnet.Cache.Provider.Memory
                     }
                 }
             }
-            response = CacheResponse.SuccessResponse<HashScanResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetHashScanResult>(server, database);
             response.HashValues = values;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -1999,36 +2063,39 @@ namespace Sixnet.Cache.Provider.Memory
         /// are not a member of this set are ignored.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return set remove response</returns>
-        public async Task<SetRemoveResponse> SetRemoveAsync(CacheServer server, SetRemoveOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return set remove result</returns>
+        public Task<SixnetSetRemoveResult> SetRemoveAsync(SixnetCacheServer server, SixnetSetRemoveParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SetRemoveResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSetRemoveResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             var removeCount = 0;
-            SetRemoveResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null && !options.RemoveMembers.IsNullOrEmpty())
+            SixnetSetRemoveResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, byte> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null && !parameter.Members.IsNullOrEmpty())
                 {
-                    response = CacheResponse.FailResponse<SetRemoveResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                foreach (var member in options.RemoveMembers)
-                {
-                    if (dict.TryRemove(member, out var value))
+                    if (entry.Value is not ConcurrentDictionary<string, byte> dict)
                     {
-                        removeCount++;
+                        response = SixnetCacheResult.FailResponse<SixnetSetRemoveResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    foreach (var member in parameter.Members)
+                    {
+                        if (dict.TryRemove(member, out var value))
+                        {
+                            removeCount++;
+                        }
                     }
                 }
             }
-            response = CacheResponse.SuccessResponse<SetRemoveResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSetRemoveResult>(server, database);
             response.RemoveCount = removeCount;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -2042,28 +2109,28 @@ namespace Sixnet.Cache.Provider.Memory
         /// absolute value of the specified count.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return set random members response</returns>
-        public async Task<SetRandomMembersResponse> SetRandomMembersAsync(CacheServer server, SetRandomMembersOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return set random members result</returns>
+        public async Task<SixnetSetRandomMembersResult> SetRandomMembersAsync(SixnetCacheServer server, SixnetSetRandomMembersParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SetRandomMembersResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSetRandomMembersResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             var members = new List<string>();
-            SetRandomMembersResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null && options.Count != 0)
+            SixnetSetRandomMembersResult response;
+            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null && parameter.Count != 0)
             {
                 if (entry.Value is not ConcurrentDictionary<string, byte> dict)
                 {
-                    response = CacheResponse.FailResponse<SetRandomMembersResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetSetRandomMembersResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                var allowSame = options.Count < 0;
-                var count = Math.Abs(options.Count);
-                var keys = dict.Keys;
+                var allowSame = parameter.Count < 0;
+                var count = Math.Abs(parameter.Count);
+                var keys = dict.Keys.ToList();
                 if (keys.Count <= count)
                 {
                     members.AddRange(keys);
@@ -2073,18 +2140,18 @@ namespace Sixnet.Cache.Provider.Memory
 
                     for (var c = 0; c < count; c++)
                     {
-                        var ranIndex = RandomNumberHelper.GetRandomNumber(keys.Count - 1);
+                        var ranIndex = SixnetRandomNumberHelper.GetRandomNumber(keys.Count - 1);
                         var ranMember = keys.ElementAt(ranIndex);
                         members.Add(ranMember);
                     }
                 }
                 else
                 {
-                    var shuffle = new ShuffleNet<string>(keys);
+                    var shuffle = new SixnetShuffleNet<string>(keys);
                     members.AddRange(shuffle.TakeNextValues(count));
                 }
             }
-            response = CacheResponse.SuccessResponse<SetRandomMembersResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSetRandomMembersResult>(server, database);
             response.Members = members;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -2097,33 +2164,33 @@ namespace Sixnet.Cache.Provider.Memory
         /// Return a random element from the set value stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
+        /// <param name="parameter">Parameter</param>
         /// <returns>Return set random member</returns>
-        public async Task<SetRandomMemberResponse> SetRandomMemberAsync(CacheServer server, SetRandomMemberOptions options)
+        public async Task<SixnetSetRandomMemberResult> SetRandomMemberAsync(SixnetCacheServer server, SixnetSetRandomMemberParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SetRandomMemberResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSetRandomMemberResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             var member = string.Empty;
-            SetRandomMemberResponse response;
+            SixnetSetRandomMemberResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, byte> dict)
                 {
-                    response = CacheResponse.FailResponse<SetRandomMemberResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetSetRandomMemberResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                var keys = dict.Keys;
+                var keys = dict.Keys.ToList();
                 if (!keys.IsNullOrEmpty())
                 {
-                    var ranIndex = RandomNumberHelper.GetRandomNumber(keys.Count - 1);
+                    var ranIndex = SixnetRandomNumberHelper.GetRandomNumber(keys.Count - 1);
                     member = keys.ElementAt(ranIndex);
                 }
             }
-            response = CacheResponse.SuccessResponse<SetRandomMemberResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSetRandomMemberResult>(server, database);
             response.Member = member;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -2136,36 +2203,39 @@ namespace Sixnet.Cache.Provider.Memory
         /// Removes and returns a random element from the set value stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return set pop response</returns>
-        public async Task<SetPopResponse> SetPopAsync(CacheServer server, SetPopOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return set pop result</returns>
+        public Task<SixnetSetPopResult> SetPopAsync(SixnetCacheServer server, SixnetSetPopParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SetPopResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSetPopResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             var member = string.Empty;
-            SetPopResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetSetPopResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, byte> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<SetPopResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                var keys = dict.Keys;
-                if (!keys.IsNullOrEmpty())
-                {
-                    var ranIndex = RandomNumberHelper.GetRandomNumber(keys.Count - 1);
-                    member = keys.ElementAt(ranIndex);
-                    dict.TryRemove(member, out var value);
+                    if (entry.Value is not ConcurrentDictionary<string, byte> dict)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetSetPopResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    var keys = dict.Keys;
+                    if (!keys.IsNullOrEmpty())
+                    {
+                        var ranIndex = SixnetRandomNumberHelper.GetRandomNumber(keys.Count - 1);
+                        member = keys.ElementAt(ranIndex);
+                        dict.TryRemove(member, out var value);
+                    }
                 }
             }
-            response = CacheResponse.SuccessResponse<SetPopResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSetPopResult>(server, database);
             response.PopValue = member;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -2179,63 +2249,66 @@ namespace Sixnet.Cache.Provider.Memory
         /// the destination set, it is only removed from the source set.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return set move response</returns>
-        public async Task<SetMoveResponse> SetMoveAsync(CacheServer server, SetMoveOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return set move result</returns>
+        public Task<SixnetSetMoveResult> SetMoveAsync(SixnetCacheServer server, SixnetSetMoveParameter parameter)
         {
-            var cacheKey = options?.SourceKey?.GetActualKey();
-            var desKey = options?.DestinationKey?.GetActualKey();
+            var cacheKey = parameter?.SourceKey?.GetActualKey();
+            var desKey = parameter?.DestinationKey?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey) || string.IsNullOrWhiteSpace(desKey))
             {
-                return CacheResponse.FailResponse<SetMoveResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSetMoveResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             var isRemove = false;
-            SetMoveResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetSetMoveResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, byte> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<SetMoveResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                database.Store.TryGetEntry(desKey, out var desEntry);
-                ConcurrentDictionary<string, byte> desDict = null;
-                if (desEntry != null)
-                {
-                    desDict = desEntry.Value as ConcurrentDictionary<string, byte>;
-                    if (desDict == null)
+                    if (entry.Value is not ConcurrentDictionary<string, byte> dict)
                     {
-                        response = CacheResponse.FailResponse<SetMoveResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
-                        return await Task.FromResult(response).ConfigureAwait(false);
+                        response = SixnetCacheResult.FailResponse<SixnetSetMoveResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
+                        return Task.FromResult(response);
                     }
-                }
-                if (dict.TryRemove(options.MoveMember, out var value))
-                {
-                    isRemove = true;
-                    if (desDict != null)
+                    database.Store.TryGetEntry(desKey, out var desEntry);
+                    ConcurrentDictionary<string, byte> desDict = null;
+                    if (desEntry != null)
                     {
-                        desDict[options.MoveMember] = 0;
-                    }
-                    else
-                    {
-                        using (desEntry = database.Store.CreateEntry(desKey))
+                        desDict = desEntry.Value as ConcurrentDictionary<string, byte>;
+                        if (desDict == null)
                         {
-                            desDict = new ConcurrentDictionary<string, byte>();
-                            desDict.TryAdd(options.MoveMember, 0);
-                            desEntry.SetValue(desDict);
-                            SetExpiration(desEntry, options.Expiration);
+                            response = SixnetCacheResult.FailResponse<SixnetSetMoveResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
+                            return Task.FromResult(response);
+                        }
+                    }
+                    if (dict.TryRemove(parameter.MoveMember, out var value))
+                    {
+                        isRemove = true;
+                        if (desDict != null)
+                        {
+                            desDict[parameter.MoveMember] = 0;
+                        }
+                        else
+                        {
+                            using (desEntry = database.Store.CreateEntry(desKey))
+                            {
+                                desDict = new ConcurrentDictionary<string, byte>();
+                                desDict.TryAdd(parameter.MoveMember, 0);
+                                desEntry.SetValue(desDict);
+                                SetExpiration(desEntry, parameter.Expiration);
+                            }
                         }
                     }
                 }
             }
-            response = new SetMoveResponse()
+            response = new SixnetSetMoveResult()
             {
                 Success = isRemove,
                 CacheServer = server,
                 Database = database
             };
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -2246,30 +2319,30 @@ namespace Sixnet.Cache.Provider.Memory
         /// Returns all the members of the set value stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return set members response</returns>
-        public async Task<SetMembersResponse> SetMembersAsync(CacheServer server, SetMembersOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return set members result</returns>
+        public async Task<SixnetSetMembersResult> SetMembersAsync(SixnetCacheServer server, SixnetSetMembersParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SetMembersResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSetMembersResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             List<string> members = null;
-            SetMembersResponse response;
+            SixnetSetMembersResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, byte> dict)
                 {
-                    response = CacheResponse.FailResponse<SetMembersResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetSetMembersResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 members = new List<string>(dict.Count);
                 members.AddRange(dict.Keys);
             }
             members ??= new List<string>(0);
-            response = CacheResponse.SuccessResponse<SetMembersResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSetMembersResult>(server, database);
             response.Members = members;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -2282,28 +2355,28 @@ namespace Sixnet.Cache.Provider.Memory
         /// Returns the set cardinality (number of elements) of the set stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return set length response</returns>
-        public async Task<SetLengthResponse> SetLengthAsync(CacheServer server, SetLengthOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return set length result</returns>
+        public async Task<SixnetSetLengthResult> SetLengthAsync(SixnetCacheServer server, SixnetSetLengthParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SetLengthResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSetLengthResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             var length = 0;
-            SetLengthResponse response;
+            SixnetSetLengthResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, byte> dict)
                 {
-                    response = CacheResponse.FailResponse<SetLengthResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetSetLengthResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
                 length = dict.Count;
             }
-            response = CacheResponse.SuccessResponse<SetLengthResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSetLengthResult>(server, database);
             response.Length = length;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -2316,28 +2389,28 @@ namespace Sixnet.Cache.Provider.Memory
         /// Returns if member is a member of the set stored at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return set contains response</returns>
-        public async Task<SetContainsResponse> SetContainsAsync(CacheServer server, SetContainsOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return set contains result</returns>
+        public async Task<SixnetSetContainsResult> SetContainsAsync(SixnetCacheServer server, SixnetSetContainsParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SetContainsResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSetContainsResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             var existMember = false;
-            SetContainsResponse response;
+            SixnetSetContainsResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, byte> dict)
                 {
-                    response = CacheResponse.FailResponse<SetContainsResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetSetContainsResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                existMember = dict.ContainsKey(options.Member);
+                existMember = dict.ContainsKey(parameter.Member);
             }
-            response = CacheResponse.SuccessResponse<SetContainsResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSetContainsResult>(server, database);
             response.ContainsValue = existMember;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -2351,17 +2424,17 @@ namespace Sixnet.Cache.Provider.Memory
         /// the given sets.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return set combine response</returns>
-        public async Task<SetCombineResponse> SetCombineAsync(CacheServer server, SetCombineOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return set combine result</returns>
+        public async Task<SixnetSetCombineResult> SetCombineAsync(SixnetCacheServer server, SixnetSetCombineParameter parameter)
         {
-            if (options?.Keys.IsNullOrEmpty() ?? true)
+            if (parameter?.Keys.IsNullOrEmpty() ?? true)
             {
-                return CacheResponse.FailResponse<SetCombineResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSetCombineResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             List<IEnumerable<string>> allKeyValues = new List<IEnumerable<string>>();
-            foreach (var key in options.Keys)
+            foreach (var key in parameter.Keys)
             {
                 var cacheKey = key?.GetActualKey() ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(cacheKey))
@@ -2394,21 +2467,21 @@ namespace Sixnet.Cache.Provider.Memory
                 {
                     members = keyValue;
                 }
-                switch (options.CombineOperation)
+                switch (parameter.CombineOperation)
                 {
-                    case CombineOperation.Union:
+                    case SixnetCombineOperation.Union:
                         members = members.Union(keyValue);
                         break;
-                    case CombineOperation.Intersect:
+                    case SixnetCombineOperation.Intersect:
                         members = members.Intersect(keyValue);
                         break;
-                    case CombineOperation.Difference:
+                    case SixnetCombineOperation.Difference:
                         members = members.Except(keyValue);
                         break;
                 }
             }
             members ??= Array.Empty<string>();
-            var response = CacheResponse.SuccessResponse<SetCombineResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetSetCombineResult>(server, database);
             response.CombineValues = members.ToList();
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -2422,19 +2495,19 @@ namespace Sixnet.Cache.Provider.Memory
         ///  it is stored in destination. If destination already exists, it is overwritten.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return set combine and store response</returns>
-        public async Task<SetCombineAndStoreResponse> SetCombineAndStoreAsync(CacheServer server, SetCombineAndStoreOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return set combine and store result</returns>
+        public Task<SixnetSetCombineAndStoreResult> SetCombineAndStoreAsync(SixnetCacheServer server, SixnetSetCombineAndStoreParameter parameter)
         {
-            var desCacheKey = options.DestinationKey?.GetActualKey() ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(desCacheKey) || (options?.SourceKeys.IsNullOrEmpty() ?? true))
+            var desCacheKey = parameter.DestinationKey?.GetActualKey() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(desCacheKey) || (parameter?.SourceKeys.IsNullOrEmpty() ?? true))
             {
-                return CacheResponse.FailResponse<SetCombineAndStoreResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSetCombineAndStoreResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             List<string> members = null;
-            SetCombineAndStoreResponse response;
-            foreach (var key in options.SourceKeys)
+            SixnetSetCombineAndStoreResult response;
+            foreach (var key in parameter.SourceKeys)
             {
                 var cacheKey = key?.GetActualKey() ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(cacheKey))
@@ -2445,8 +2518,8 @@ namespace Sixnet.Cache.Provider.Memory
                 {
                     if (nowEntry.Value is not ConcurrentDictionary<string, byte> nowDict)
                     {
-                        response = CacheResponse.FailResponse<SetCombineAndStoreResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
-                        return await Task.FromResult(response).ConfigureAwait(false);
+                        response = SixnetCacheResult.FailResponse<SixnetSetCombineAndStoreResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
+                        return Task.FromResult(response);
                     }
                     if (nowDict.IsNullOrEmpty())
                     {
@@ -2459,15 +2532,15 @@ namespace Sixnet.Cache.Provider.Memory
                     }
                     else
                     {
-                        switch (options.CombineOperation)
+                        switch (parameter.CombineOperation)
                         {
-                            case CombineOperation.Union:
+                            case SixnetCombineOperation.Union:
                                 members = members.Union(nowDict.Keys).ToList();
                                 break;
-                            case CombineOperation.Intersect:
+                            case SixnetCombineOperation.Intersect:
                                 members = members.Intersect(nowDict.Keys).ToList();
                                 break;
-                            case CombineOperation.Difference:
+                            case SixnetCombineOperation.Difference:
                                 members = members.Except(nowDict.Keys).ToList();
                                 break;
                         }
@@ -2475,35 +2548,38 @@ namespace Sixnet.Cache.Provider.Memory
                 }
             }
             members ??= new List<string>(0);
-            database.Store.TryGetEntry(desCacheKey, out var desEntry);
-            if (desEntry != null)
+            lock (database)
             {
-                if (desEntry.Value is not ConcurrentDictionary<string, byte> desDict)
+                database.Store.TryGetEntry(desCacheKey, out var desEntry);
+                if (desEntry != null)
                 {
-                    response = CacheResponse.FailResponse<SetCombineAndStoreResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                foreach (var mem in members)
-                {
-                    desDict[mem] = 0;
-                }
-            }
-            else
-            {
-                using (desEntry = database.Store.CreateEntry(desCacheKey))
-                {
-                    ConcurrentDictionary<string, byte> desDict = new ConcurrentDictionary<string, byte>();
-                    members.ForEach(m =>
+                    if (desEntry.Value is not ConcurrentDictionary<string, byte> desDict)
                     {
-                        desDict.TryAdd(m, 0);
-                    });
-                    desEntry.SetValue(desDict);
-                    SetExpiration(desEntry, options.Expiration);
+                        response = SixnetCacheResult.FailResponse<SixnetSetCombineAndStoreResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    foreach (var mem in members)
+                    {
+                        desDict[mem] = 0;
+                    }
+                }
+                else
+                {
+                    using (desEntry = database.Store.CreateEntry(desCacheKey))
+                    {
+                        ConcurrentDictionary<string, byte> desDict = new ConcurrentDictionary<string, byte>();
+                        members.ForEach(m =>
+                        {
+                            desDict.TryAdd(m, 0);
+                        });
+                        desEntry.SetValue(desDict);
+                        SetExpiration(desEntry, parameter.Expiration);
+                    }
                 }
             }
-            response = CacheResponse.SuccessResponse<SetCombineAndStoreResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSetCombineAndStoreResult>(server, database);
             response.Count = members.Count;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -2516,49 +2592,52 @@ namespace Sixnet.Cache.Provider.Memory
         /// created before adding the specified members.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return set add response</returns>
-        public async Task<SetAddResponse> SetAddAsync(CacheServer server, SetAddOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return set add result</returns>
+        public Task<SixnetSetAddResult> SetAddAsync(SixnetCacheServer server, SixnetSetAddParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SetAddResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSetAddResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            SetAddResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetSetAddResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, byte> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<SetAddResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                foreach (var member in options.Members)
-                {
-                    dict[member] = 0;
-                }
-            }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
-                {
-                    ConcurrentDictionary<string, byte> desDict = new ConcurrentDictionary<string, byte>();
-                    foreach (var member in options.Members)
+                    if (entry.Value is not ConcurrentDictionary<string, byte> dict)
                     {
-                        desDict[member] = 0;
+                        response = SixnetCacheResult.FailResponse<SixnetSetAddResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
+                        return Task.FromResult(response);
                     }
-                    entry.SetValue(desDict);
-                    SetExpiration(entry, options.Expiration);
+                    foreach (var member in parameter.Members)
+                    {
+                        dict[member] = 0;
+                    }
+                }
+                else
+                {
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        ConcurrentDictionary<string, byte> desDict = new ConcurrentDictionary<string, byte>();
+                        foreach (var member in parameter.Members)
+                        {
+                            desDict[member] = 0;
+                        }
+                        entry.SetValue(desDict);
+                        SetExpiration(entry, parameter.Expiration);
+                    }
                 }
             }
-            response = new SetAddResponse()
+            response = new SixnetSetAddResult()
             {
                 Success = true,
                 CacheServer = server,
                 Database = database
             };
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -2574,31 +2653,31 @@ namespace Sixnet.Cache.Provider.Memory
         /// in the sorted set, or key does not exist, nil is returned.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set score response</returns>
-        public async Task<SortedSetScoreResponse> SortedSetScoreAsync(CacheServer server, SortedSetScoreOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set score result</returns>
+        public async Task<SixnetSortedSetScoreResult> SortedSetScoreAsync(SixnetCacheServer server, SixnetSortedSetScoreParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetScoreResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSortedSetScoreResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             double? score = null;
-            SortedSetScoreResponse response;
+            SixnetSortedSetScoreResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, double> dict)
                 {
-                    response = CacheResponse.FailResponse<SortedSetScoreResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetSortedSetScoreResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                if (dict.TryGetValue(options.Member, out var memberScore))
+                if (dict.TryGetValue(parameter.Member, out var memberScore))
                 {
                     score = memberScore;
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetScoreResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetScoreResult>(server, database);
             response.Score = score;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -2613,62 +2692,65 @@ namespace Sixnet.Cache.Provider.Memory
         /// set stored at key between the lexicographical range specified by min and max.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set remove range by value response</returns>
-        public async Task<SortedSetRemoveRangeByValueResponse> SortedSetRemoveRangeByValueAsync(CacheServer server, SortedSetRemoveRangeByValueOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set remove range by value result</returns>
+        public Task<SixnetSortedSetRemoveRangeByValueResult> SortedSetRemoveRangeByValueAsync(SixnetCacheServer server, SixnetSortedSetRemoveRangeByValueParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetRemoveRangeByValueResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSortedSetRemoveRangeByValueResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             var removeCount = 0;
-            SortedSetRemoveRangeByValueResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetSortedSetRemoveRangeByValueResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, double> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<SortedSetRemoveRangeByValueResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                var min = options.MinValue;
-                var max = options.MaxValue;
-                if (string.Compare(min, max) > 0)
-                {
-                    min = max;
-                    max = options.MinValue;
-                }
-                var removeValues = dict.Where(c =>
-                {
-                    return string.Compare(c.Key, min) >= 0 && string.Compare(c.Key, max) <= 0;
-                });
-                foreach (var removeItem in removeValues)
-                {
-                    switch (options.Exclude)
+                    if (entry.Value is not ConcurrentDictionary<string, double> dict)
                     {
-                        case BoundaryExclude.Both:
-                            if (removeItem.Key == min || removeItem.Key == max)
-                                continue;
-                            break;
-                        case BoundaryExclude.Start:
-                            if (removeItem.Key == min)
-                                continue;
-                            break;
-                        case BoundaryExclude.Stop:
-                            if (removeItem.Key == max)
-                                continue;
-                            break;
+                        response = SixnetCacheResult.FailResponse<SixnetSortedSetRemoveRangeByValueResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                        return Task.FromResult(response);
                     }
-                    if (dict.TryRemove(removeItem.Key, out var value))
+                    var min = parameter.MinValue;
+                    var max = parameter.MaxValue;
+                    if (string.Compare(min, max) > 0)
                     {
-                        removeCount++;
+                        min = max;
+                        max = parameter.MinValue;
+                    }
+                    var removeValues = dict.Where(c =>
+                    {
+                        return string.Compare(c.Key, min) >= 0 && string.Compare(c.Key, max) <= 0;
+                    });
+                    foreach (var removeItem in removeValues)
+                    {
+                        switch (parameter.Exclude)
+                        {
+                            case SixnetBoundaryExclude.Both:
+                                if (removeItem.Key == min || removeItem.Key == max)
+                                    continue;
+                                break;
+                            case SixnetBoundaryExclude.Start:
+                                if (removeItem.Key == min)
+                                    continue;
+                                break;
+                            case SixnetBoundaryExclude.Stop:
+                                if (removeItem.Key == max)
+                                    continue;
+                                break;
+                        }
+                        if (dict.TryRemove(removeItem.Key, out var value))
+                        {
+                            removeCount++;
+                        }
                     }
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetRemoveRangeByValueResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetRemoveRangeByValueResult>(server, database);
             response.RemoveCount = removeCount;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -2680,59 +2762,62 @@ namespace Sixnet.Cache.Provider.Memory
         ///  and max (inclusive by default).
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set remove range by score response</returns>
-        public async Task<SortedSetRemoveRangeByScoreResponse> SortedSetRemoveRangeByScoreAsync(CacheServer server, SortedSetRemoveRangeByScoreOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set remove range by score result</returns>
+        public Task<SixnetSortedSetRemoveRangeByScoreResult> SortedSetRemoveRangeByScoreAsync(SixnetCacheServer server, SixnetSortedSetRemoveRangeByScoreParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetRemoveRangeByScoreResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSortedSetRemoveRangeByScoreResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             var removeCount = 0;
-            SortedSetRemoveRangeByScoreResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetSortedSetRemoveRangeByScoreResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, double> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<SortedSetRemoveRangeByScoreResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                var min = options.Start;
-                var max = options.Stop;
-                if (min > max)
-                {
-                    min = max;
-                    max = options.Start;
-                }
-                var removeValues = dict.Where(c => c.Value >= min && c.Value <= max);
-                foreach (var removeItem in removeValues)
-                {
-                    switch (options.Exclude)
+                    if (entry.Value is not ConcurrentDictionary<string, double> dict)
                     {
-                        case BoundaryExclude.Both:
-                            if (removeItem.Value == min || removeItem.Value == max)
-                                continue;
-                            break;
-                        case BoundaryExclude.Start:
-                            if (removeItem.Value == min)
-                                continue;
-                            break;
-                        case BoundaryExclude.Stop:
-                            if (removeItem.Value == max)
-                                continue;
-                            break;
+                        response = SixnetCacheResult.FailResponse<SixnetSortedSetRemoveRangeByScoreResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                        return Task.FromResult(response);
                     }
-                    if (dict.TryRemove(removeItem.Key, out var value))
+                    var min = parameter.Start;
+                    var max = parameter.Stop;
+                    if (min > max)
                     {
-                        removeCount++;
+                        min = max;
+                        max = parameter.Start;
+                    }
+                    var removeValues = dict.Where(c => c.Value >= min && c.Value <= max);
+                    foreach (var removeItem in removeValues)
+                    {
+                        switch (parameter.Exclude)
+                        {
+                            case SixnetBoundaryExclude.Both:
+                                if (removeItem.Value == min || removeItem.Value == max)
+                                    continue;
+                                break;
+                            case SixnetBoundaryExclude.Start:
+                                if (removeItem.Value == min)
+                                    continue;
+                                break;
+                            case SixnetBoundaryExclude.Stop:
+                                if (removeItem.Value == max)
+                                    continue;
+                                break;
+                        }
+                        if (dict.TryRemove(removeItem.Key, out var value))
+                        {
+                            removeCount++;
+                        }
                     }
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetRemoveRangeByScoreResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetRemoveRangeByScoreResult>(server, database);
             response.RemoveCount = removeCount;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -2748,58 +2833,61 @@ namespace Sixnet.Cache.Provider.Memory
         /// and so forth.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set remove range by rank response</returns>
-        public async Task<SortedSetRemoveRangeByRankResponse> SortedSetRemoveRangeByRankAsync(CacheServer server, SortedSetRemoveRangeByRankOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set remove range by rank result</returns>
+        public Task<SixnetSortedSetRemoveRangeByRankResult> SortedSetRemoveRangeByRankAsync(SixnetCacheServer server, SixnetSortedSetRemoveRangeByRankParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetRemoveRangeByRankResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSortedSetRemoveRangeByRankResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             int removeCount = 0;
-            SortedSetRemoveRangeByRankResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetSortedSetRemoveRangeByRankResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, double> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<SortedSetRemoveRangeByRankResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                var min = options.Start;
-                var max = options.Stop;
-                var dataCount = dict.Count;
-                if (min < 0)
-                {
-                    min = dataCount - Math.Abs(min);
-                }
-                if (max < 0)
-                {
-                    max = dataCount - Math.Abs(max);
-                }
-                if (min > max)
-                {
-                    min = max;
-                    max = options.Start;
-                }
-                if (min < dataCount && max < dataCount)
-                {
-                    int skipCount = min;
-                    int takeCount = max - min + 1;
-                    var removeItems = dict.OrderBy(c => c.Value).Skip(skipCount).Take(takeCount);
-                    foreach (var rmi in removeItems)
+                    if (entry.Value is not ConcurrentDictionary<string, double> dict)
                     {
-                        if (dict.TryRemove(rmi.Key, out var value))
+                        response = SixnetCacheResult.FailResponse<SixnetSortedSetRemoveRangeByRankResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    var min = parameter.Start;
+                    var max = parameter.Stop;
+                    var dataCount = dict.Count;
+                    if (min < 0)
+                    {
+                        min = dataCount - Math.Abs(min);
+                    }
+                    if (max < 0)
+                    {
+                        max = dataCount - Math.Abs(max);
+                    }
+                    if (min > max)
+                    {
+                        min = max;
+                        max = parameter.Start;
+                    }
+                    if (min < dataCount && max < dataCount)
+                    {
+                        int skipCount = min;
+                        int takeCount = max - min + 1;
+                        var removeItems = dict.OrderBy(c => c.Value).Skip(skipCount).Take(takeCount);
+                        foreach (var rmi in removeItems)
                         {
-                            removeCount++;
+                            if (dict.TryRemove(rmi.Key, out var value))
+                            {
+                                removeCount++;
+                            }
                         }
                     }
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetRemoveRangeByRankResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetRemoveRangeByRankResult>(server, database);
             response.RemoveCount = removeCount;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -2811,36 +2899,39 @@ namespace Sixnet.Cache.Provider.Memory
         /// members are ignored.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set remove response</returns>
-        public async Task<SortedSetRemoveResponse> SortedSetRemoveAsync(CacheServer server, SortedSetRemoveOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set remove result</returns>
+        public Task<SixnetSortedSetRemoveResult> SortedSetRemoveAsync(SixnetCacheServer server, SixnetSortedSetRemoveParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetRemoveResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSortedSetRemoveResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             var removeCount = 0;
-            SortedSetRemoveResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null && !options.RemoveMembers.IsNullOrEmpty())
+            SixnetSortedSetRemoveResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, double> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null && !parameter.RemoveMembers.IsNullOrEmpty())
                 {
-                    response = CacheResponse.FailResponse<SortedSetRemoveResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                foreach (var rmem in options.RemoveMembers)
-                {
-                    if (dict.TryRemove(rmem, out var value))
+                    if (entry.Value is not ConcurrentDictionary<string, double> dict)
                     {
-                        removeCount++;
+                        response = SixnetCacheResult.FailResponse<SixnetSortedSetRemoveResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    foreach (var rmem in parameter.RemoveMembers)
+                    {
+                        if (dict.TryRemove(rmem, out var value))
+                        {
+                            removeCount++;
+                        }
                     }
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetRemoveResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetRemoveResult>(server, database);
             response.RemoveCount = removeCount;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -2853,30 +2944,30 @@ namespace Sixnet.Cache.Provider.Memory
         /// that the member with the lowest score has rank 0.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set rank response</returns>
-        public async Task<SortedSetRankResponse> SortedSetRankAsync(CacheServer server, SortedSetRankOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set rank result</returns>
+        public async Task<SixnetSortedSetRankResult> SortedSetRankAsync(SixnetCacheServer server, SixnetSortedSetRankParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetRankResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSortedSetRankResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             long? rank = null;
-            SortedSetRankResponse response;
+            SixnetSortedSetRankResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, double> dict)
                 {
-                    response = CacheResponse.FailResponse<SortedSetRankResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetSortedSetRankResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                if (!dict.IsNullOrEmpty() && dict.ContainsKey(options.Member))
+                if (!dict.IsNullOrEmpty() && dict.ContainsKey(parameter.Member))
                 {
                     rank = -1;
                     IOrderedEnumerable<KeyValuePair<string, double>> ranks = null;
-                    if (options.Order == CacheOrder.Ascending)
+                    if (parameter.Order == SixnetCacheOrder.Ascending)
                     {
                         ranks = dict.OrderBy(c => c.Value);
                     }
@@ -2887,14 +2978,14 @@ namespace Sixnet.Cache.Provider.Memory
                     foreach (var item in ranks)
                     {
                         rank++;
-                        if (item.Key == options.Member)
+                        if (item.Key == parameter.Member)
                         {
                             break;
                         }
                     }
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetRankResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetRankResult>(server, database);
             response.Rank = rank;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -2909,44 +3000,44 @@ namespace Sixnet.Cache.Provider.Memory
         /// sorted set at key with a value between min and max.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set range by value response</returns>
-        public async Task<SortedSetRangeByValueResponse> SortedSetRangeByValueAsync(CacheServer server, SortedSetRangeByValueOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set range by value result</returns>
+        public async Task<SixnetSortedSetRangeByValueResult> SortedSetRangeByValueAsync(SixnetCacheServer server, SixnetSortedSetRangeByValueParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetRangeByValueResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSortedSetRangeByValueResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             List<string> members = null;
-            SortedSetRangeByValueResponse response;
+            SixnetSortedSetRangeByValueResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 var dict = entry.Value as ConcurrentDictionary<string, double>;
                 if (dict == null)
                 {
-                    response = CacheResponse.FailResponse<SortedSetRangeByValueResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetSortedSetRangeByValueResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                var min = options.MinValue;
-                var max = options.MaxValue;
+                var min = parameter.MinValue;
+                var max = parameter.MaxValue;
                 if (string.Compare(min, max) > 0)
                 {
                     min = max;
-                    max = options.MinValue;
+                    max = parameter.MinValue;
                 }
                 var values = dict.Where(c =>
                 {
-                    return options.Exclude switch
+                    return parameter.Exclude switch
                     {
-                        BoundaryExclude.Both => string.Compare(c.Key, min) > 0 && string.Compare(c.Key, max) < 0,
-                        BoundaryExclude.Start => string.Compare(c.Key, min) > 0 && string.Compare(c.Key, max) <= 0,
-                        BoundaryExclude.Stop => string.Compare(c.Key, min) >= 0 && string.Compare(c.Key, max) < 0,
+                        SixnetBoundaryExclude.Both => string.Compare(c.Key, min) > 0 && string.Compare(c.Key, max) < 0,
+                        SixnetBoundaryExclude.Start => string.Compare(c.Key, min) > 0 && string.Compare(c.Key, max) <= 0,
+                        SixnetBoundaryExclude.Stop => string.Compare(c.Key, min) >= 0 && string.Compare(c.Key, max) < 0,
                         _ => string.Compare(c.Key, min) >= 0 && string.Compare(c.Key, max) <= 0
                     };
                 });
-                if (options.Order == CacheOrder.Descending)
+                if (parameter.Order == SixnetCacheOrder.Descending)
                 {
                     values = values.OrderByDescending(c => c.Key);
                 }
@@ -2954,17 +3045,17 @@ namespace Sixnet.Cache.Provider.Memory
                 {
                     values = values.OrderBy(c => c.Key);
                 }
-                if (options.Offset > 0)
+                if (parameter.Offset > 0)
                 {
-                    values = values.Skip(options.Offset);
+                    values = values.Skip(parameter.Offset);
                 }
-                if (options.Count >= 0)
+                if (parameter.Count >= 0)
                 {
-                    values = values.Take(options.Count);
+                    values = values.Take(parameter.Count);
                 }
                 members = values.Select(c => c.Key).ToList();
             }
-            response = CacheResponse.SuccessResponse<SortedSetRangeByValueResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetRangeByValueResult>(server, database);
             response.Members = members ?? new List<string>(0);
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -2981,43 +3072,43 @@ namespace Sixnet.Cache.Provider.Memory
         /// methods the values are inclusive.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set range by score with scores response</returns>
-        public async Task<SortedSetRangeByScoreWithScoresResponse> SortedSetRangeByScoreWithScoresAsync(CacheServer server, SortedSetRangeByScoreWithScoresOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set range by score with scores result</returns>
+        public async Task<SixnetSortedSetRangeByScoreWithScoresResult> SortedSetRangeByScoreWithScoresAsync(SixnetCacheServer server, SixnetSortedSetRangeByScoreWithScoresParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetRangeByScoreWithScoresResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSortedSetRangeByScoreWithScoresResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            List<SortedSetMember> members = null;
-            SortedSetRangeByScoreWithScoresResponse response;
+            List<SixnetSortedSetMember> members = null;
+            SixnetSortedSetRangeByScoreWithScoresResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, double> dict)
                 {
-                    response = CacheResponse.FailResponse<SortedSetRangeByScoreWithScoresResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetSortedSetRangeByScoreWithScoresResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                var min = options.Start;
-                var max = options.Stop;
+                var min = parameter.Start;
+                var max = parameter.Stop;
                 if (min > max)
                 {
                     min = max;
-                    max = options.Start;
+                    max = parameter.Start;
                 }
                 var values = dict.Where(c =>
                 {
-                    return options.Exclude switch
+                    return parameter.Exclude switch
                     {
-                        BoundaryExclude.Both => c.Value > min && c.Value < max,
-                        BoundaryExclude.Start => c.Value > min && c.Value <= max,
-                        BoundaryExclude.Stop => c.Value >= min && c.Value < max,
+                        SixnetBoundaryExclude.Both => c.Value > min && c.Value < max,
+                        SixnetBoundaryExclude.Start => c.Value > min && c.Value <= max,
+                        SixnetBoundaryExclude.Stop => c.Value >= min && c.Value < max,
                         _ => c.Value >= min && c.Value <= max,
                     };
                 });
-                if (options.Order == CacheOrder.Descending)
+                if (parameter.Order == SixnetCacheOrder.Descending)
                 {
                     values = values.OrderByDescending(c => c.Value);
                 }
@@ -3025,21 +3116,21 @@ namespace Sixnet.Cache.Provider.Memory
                 {
                     values = values.OrderBy(c => c.Value);
                 }
-                if (options.Offset > 0)
+                if (parameter.Offset > 0)
                 {
-                    values = values.Skip(options.Offset);
+                    values = values.Skip(parameter.Offset);
                 }
-                if (options.Count >= 0)
+                if (parameter.Count >= 0)
                 {
-                    values = values.Take(options.Count);
+                    values = values.Take(parameter.Count);
                 }
-                members = values.Select(c => new SortedSetMember()
+                members = values.Select(c => new SixnetSortedSetMember()
                 {
                     Value = c.Key,
                     Score = c.Value
                 }).ToList();
             }
-            response = CacheResponse.SuccessResponse<SortedSetRangeByScoreWithScoresResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetRangeByScoreWithScoresResult>(server, database);
             response.Members = members;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -3056,31 +3147,31 @@ namespace Sixnet.Cache.Provider.Memory
         /// methods the values are inclusive.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set range by score response</returns>
-        public async Task<SortedSetRangeByScoreResponse> SortedSetRangeByScoreAsync(CacheServer server, SortedSetRangeByScoreOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set range by score result</returns>
+        public async Task<SixnetSortedSetRangeByScoreResult> SortedSetRangeByScoreAsync(SixnetCacheServer server, SixnetSortedSetRangeByScoreParameter parameter)
         {
-            var setResponse = await SortedSetRangeByScoreWithScoresAsync(server, new SortedSetRangeByScoreWithScoresOptions()
+            var setResponse = await SortedSetRangeByScoreWithScoresAsync(server, new SixnetSortedSetRangeByScoreWithScoresParameter()
             {
-                CacheObject = options.CacheObject,
-                CommandFlags = options.CommandFlags,
-                Exclude = options.Exclude,
-                Key = options.Key,
-                Order = options.Order,
-                Offset = options.Offset,
-                Count = options.Count,
-                Start = options.Start,
-                Stop = options.Stop
+                CacheObject = parameter.CacheObject,
+                CommandFlags = parameter.CommandFlags,
+                Exclude = parameter.Exclude,
+                Key = parameter.Key,
+                Order = parameter.Order,
+                Offset = parameter.Offset,
+                Count = parameter.Count,
+                Start = parameter.Start,
+                Stop = parameter.Stop
             }).ConfigureAwait(false);
-            SortedSetRangeByScoreResponse response;
+            SixnetSortedSetRangeByScoreResult response;
             if (setResponse?.Success ?? false)
             {
-                response = CacheResponse.SuccessResponse<SortedSetRangeByScoreResponse>(server, setResponse?.Database);
+                response = SixnetCacheResult.SuccessResponse<SixnetSortedSetRangeByScoreResult>(server, setResponse?.Database);
                 response.Members = setResponse?.Members?.Select(c => c.Value).ToList() ?? new List<string>(0);
             }
             else
             {
-                response = CacheResponse.FailResponse<SortedSetRangeByScoreResponse>(setResponse.Code, setResponse.Message);
+                response = SixnetCacheResult.FailResponse<SixnetSortedSetRangeByScoreResult>(setResponse.Code, setResponse.Message);
             }
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -3099,27 +3190,27 @@ namespace Sixnet.Cache.Provider.Memory
         /// element and so on.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set range by rank with scores response</returns>
-        public async Task<SortedSetRangeByRankWithScoresResponse> SortedSetRangeByRankWithScoresAsync(CacheServer server, SortedSetRangeByRankWithScoresOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set range by rank with scores result</returns>
+        public async Task<SixnetSortedSetRangeByRankWithScoresResult> SortedSetRangeByRankWithScoresAsync(SixnetCacheServer server, SixnetSortedSetRangeByRankWithScoresParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetRangeByRankWithScoresResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetSortedSetRangeByRankWithScoresResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            List<SortedSetMember> members = null;
-            SortedSetRangeByRankWithScoresResponse response;
+            List<SixnetSortedSetMember> members = null;
+            SixnetSortedSetRangeByRankWithScoresResult response;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
                 if (entry.Value is not ConcurrentDictionary<string, double> dict)
                 {
-                    response = CacheResponse.FailResponse<SortedSetRangeByRankWithScoresResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                    response = SixnetCacheResult.FailResponse<SixnetSortedSetRangeByRankWithScoresResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
                     return await Task.FromResult(response).ConfigureAwait(false);
                 }
-                var min = options.Start;
-                var max = options.Stop;
+                var min = parameter.Start;
+                var max = parameter.Stop;
                 var dataCount = dict.Count;
                 if (min < 0)
                 {
@@ -3132,14 +3223,14 @@ namespace Sixnet.Cache.Provider.Memory
                 if (min > max)
                 {
                     min = max;
-                    max = options.Start;
+                    max = parameter.Start;
                 }
                 if (min < dataCount)
                 {
                     int skipCount = min;
                     int takeCount = max - min + 1;
                     IEnumerable<KeyValuePair<string, double>> valueDict = dict;
-                    if (options.Order == CacheOrder.Descending)
+                    if (parameter.Order == SixnetCacheOrder.Descending)
                     {
                         valueDict = dict.OrderByDescending(c => c.Value);
                     }
@@ -3148,15 +3239,15 @@ namespace Sixnet.Cache.Provider.Memory
                         valueDict = dict.OrderBy(c => c.Value);
                     }
                     var items = valueDict.Skip(skipCount).Take(takeCount < 0 ? int.MaxValue : takeCount);
-                    members = items.Select(c => new SortedSetMember()
+                    members = items.Select(c => new SixnetSortedSetMember()
                     {
                         Score = c.Value,
                         Value = c.Key
                     }).ToList();
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetRangeByRankWithScoresResponse>(server, database);
-            response.Members = members ?? new List<SortedSetMember>(0);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetRangeByRankWithScoresResult>(server, database);
+            response.Members = members ?? new List<SixnetSortedSetMember>(0);
             return await Task.FromResult(response).ConfigureAwait(false);
         }
 
@@ -3174,28 +3265,28 @@ namespace Sixnet.Cache.Provider.Memory
         /// element and so on.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set range by rank response</returns>
-        public async Task<SortedSetRangeByRankResponse> SortedSetRangeByRankAsync(CacheServer server, SortedSetRangeByRankOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set range by rank result</returns>
+        public async Task<SixnetSortedSetRangeByRankResult> SortedSetRangeByRankAsync(SixnetCacheServer server, SixnetSortedSetRangeByRankParameter parameter)
         {
-            var setResponse = await SortedSetRangeByRankWithScoresAsync(server, new SortedSetRangeByRankWithScoresOptions()
+            var setResponse = await SortedSetRangeByRankWithScoresAsync(server, new SixnetSortedSetRangeByRankWithScoresParameter()
             {
-                CacheObject = options.CacheObject,
-                CommandFlags = options.CommandFlags,
-                Key = options.Key,
-                Order = options.Order,
-                Start = options.Start,
-                Stop = options.Stop
+                CacheObject = parameter.CacheObject,
+                CommandFlags = parameter.CommandFlags,
+                Key = parameter.Key,
+                Order = parameter.Order,
+                Start = parameter.Start,
+                Stop = parameter.Stop
             }).ConfigureAwait(false);
-            SortedSetRangeByRankResponse response;
+            SixnetSortedSetRangeByRankResult response;
             if (setResponse?.Success ?? false)
             {
-                response = CacheResponse.SuccessResponse<SortedSetRangeByRankResponse>(server, setResponse.Database);
+                response = SixnetCacheResult.SuccessResponse<SixnetSortedSetRangeByRankResult>(server, setResponse.Database);
                 response.Members = setResponse.Members?.Select(c => c.Value).ToList() ?? new List<string>(0);
             }
             else
             {
-                response = CacheResponse.FailResponse<SortedSetRangeByRankResponse>(setResponse.Code, setResponse.Message);
+                response = SixnetCacheResult.FailResponse<SixnetSortedSetRangeByRankResult>(setResponse.Code, setResponse.Message);
             }
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -3211,28 +3302,28 @@ namespace Sixnet.Cache.Provider.Memory
         /// </summary>
         /// <param name="server">Server</param>
         /// <param name="options">response</param>
-        /// <returns>Return sorted set lenght by value response</returns>
-        public async Task<SortedSetLengthByValueResponse> SortedSetLengthByValueAsync(CacheServer server, SortedSetLengthByValueOptions options)
+        /// <returns>Return sorted set lenght by value result</returns>
+        public async Task<SixnetSortedSetLengthByValueResult> SortedSetLengthByValueAsync(SixnetCacheServer server, SixnetSortedSetLengthByValueParameter parameter)
         {
-            var setResponse = await SortedSetRangeByValueAsync(server, new SortedSetRangeByValueOptions()
+            var setResponse = await SortedSetRangeByValueAsync(server, new SixnetSortedSetRangeByValueParameter()
             {
-                CacheObject = options.CacheObject,
-                CommandFlags = options.CommandFlags,
-                Key = options.Key,
-                MinValue = options.MinValue,
-                MaxValue = options.MaxValue,
+                CacheObject = parameter.CacheObject,
+                CommandFlags = parameter.CommandFlags,
+                Key = parameter.Key,
+                MinValue = parameter.MinValue,
+                MaxValue = parameter.MaxValue,
                 Offset = 0,
                 Count = -1
             }).ConfigureAwait(false);
-            SortedSetLengthByValueResponse response;
+            SixnetSortedSetLengthByValueResult response;
             if (setResponse?.Success ?? false)
             {
-                response = CacheResponse.SuccessResponse<SortedSetLengthByValueResponse>(server, setResponse.Database);
+                response = SixnetCacheResult.SuccessResponse<SixnetSortedSetLengthByValueResult>(server, setResponse.Database);
                 response.Length = setResponse.Members?.Count ?? 0;
             }
             else
             {
-                response = CacheResponse.FailResponse<SortedSetLengthByValueResponse>(setResponse.Code, setResponse.Message);
+                response = SixnetCacheResult.FailResponse<SixnetSortedSetLengthByValueResult>(setResponse.Code, setResponse.Message);
             }
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -3246,27 +3337,27 @@ namespace Sixnet.Cache.Provider.Memory
         /// at key.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set length response</returns>
-        public async Task<SortedSetLengthResponse> SortedSetLengthAsync(CacheServer server, SortedSetLengthOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set length result</returns>
+        public async Task<SixnetSortedSetLengthResult> SortedSetLengthAsync(SixnetCacheServer server, SixnetSortedSetLengthParameter parameter)
         {
-            var setResponse = await SortedSetRangeByScoreAsync(server, new SortedSetRangeByScoreOptions()
+            var setResponse = await SortedSetRangeByScoreAsync(server, new SixnetSortedSetRangeByScoreParameter()
             {
-                CacheObject = options.CacheObject,
-                CommandFlags = options.CommandFlags,
-                Key = options.Key,
+                CacheObject = parameter.CacheObject,
+                CommandFlags = parameter.CommandFlags,
+                Key = parameter.Key,
                 Offset = 0,
                 Count = -1,
             }).ConfigureAwait(false);
-            SortedSetLengthResponse response;
+            SixnetSortedSetLengthResult response;
             if (setResponse?.Success ?? false)
             {
-                response = CacheResponse.SuccessResponse<SortedSetLengthResponse>(server, setResponse.Database);
+                response = SixnetCacheResult.SuccessResponse<SixnetSortedSetLengthResult>(server, setResponse.Database);
                 response.Length = setResponse.Members?.Count ?? 0;
             }
             else
             {
-                response = CacheResponse.FailResponse<SortedSetLengthResponse>(setResponse.Code, setResponse.Message);
+                response = SixnetCacheResult.FailResponse<SixnetSortedSetLengthResult>(setResponse.Code, setResponse.Message);
             }
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -3281,34 +3372,37 @@ namespace Sixnet.Cache.Provider.Memory
         /// score (as if its previous score was 0.0).
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set increment response</returns>
-        public async Task<SortedSetIncrementResponse> SortedSetIncrementAsync(CacheServer server, SortedSetIncrementOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set increment result</returns>
+        public Task<SixnetSortedSetIncrementResult> SortedSetIncrementAsync(SixnetCacheServer server, SixnetSortedSetIncrementParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetIncrementResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSortedSetIncrementResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             double score = 0;
-            SortedSetIncrementResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetSortedSetIncrementResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, double> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<SortedSetIncrementResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                if (dict.TryGetValue(options.Member, out var memberScore))
-                {
-                    score = memberScore + options.IncrementScore;
-                    dict[options.Member] = score;
+                    if (entry.Value is not ConcurrentDictionary<string, double> dict)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetSortedSetIncrementResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    if (dict.TryGetValue(parameter.Member, out var memberScore))
+                    {
+                        score = memberScore + parameter.IncrementScore;
+                        dict[parameter.Member] = score;
+                    }
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetIncrementResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetIncrementResult>(server, database);
             response.NewScore = score;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -3321,34 +3415,37 @@ namespace Sixnet.Cache.Provider.Memory
         /// score (as if its previous score was 0.0).
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set decrement response</returns>
-        public async Task<SortedSetDecrementResponse> SortedSetDecrementAsync(CacheServer server, SortedSetDecrementOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set decrement result</returns>
+        public Task<SixnetSortedSetDecrementResult> SortedSetDecrementAsync(SixnetCacheServer server, SixnetSortedSetDecrementParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetDecrementResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSortedSetDecrementResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
-            SortedSetDecrementResponse response;
+            SixnetSortedSetDecrementResult response;
             double score = 0;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, double> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<SortedSetDecrementResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                if (dict.TryGetValue(options.Member, out var memberScore))
-                {
-                    score = memberScore - options.DecrementScore;
-                    dict[options.Member] = score;
+                    if (entry.Value is not ConcurrentDictionary<string, double> dict)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetSortedSetDecrementResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    if (dict.TryGetValue(parameter.Member, out var memberScore))
+                    {
+                        score = memberScore - parameter.DecrementScore;
+                        dict[parameter.Member] = score;
+                    }
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetDecrementResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetDecrementResult>(server, database);
             response.NewScore = score;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -3361,22 +3458,22 @@ namespace Sixnet.Cache.Provider.Memory
         /// aggregation (defaults to sum)
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set combine and store response</returns>
-        public async Task<SortedSetCombineAndStoreResponse> SortedSetCombineAndStoreAsync(CacheServer server, SortedSetCombineAndStoreOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set combine and store result</returns>
+        public Task<SixnetSortedSetCombineAndStoreResult> SortedSetCombineAndStoreAsync(SixnetCacheServer server, SixnetSortedSetCombineAndStoreParameter parameter)
         {
-            var desCacheKey = options.DestinationKey?.GetActualKey() ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(desCacheKey) || (options?.SourceKeys.IsNullOrEmpty() ?? true))
+            var desCacheKey = parameter.DestinationKey?.GetActualKey() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(desCacheKey) || (parameter?.SourceKeys.IsNullOrEmpty() ?? true))
             {
-                return CacheResponse.FailResponse<SortedSetCombineAndStoreResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSortedSetCombineAndStoreResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             HashSet<string> members = null;
             var allMembers = new Dictionary<string, List<double>>();
-            SortedSetCombineAndStoreResponse response;
-            for (int i = 0; i < options.SourceKeys.Count; i++)
+            SixnetSortedSetCombineAndStoreResult response;
+            for (int i = 0; i < parameter.SourceKeys.Count; i++)
             {
-                var key = options.SourceKeys[i];
+                var key = parameter.SourceKeys[i];
                 var cacheKey = key?.GetActualKey() ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(cacheKey))
                 {
@@ -3387,8 +3484,8 @@ namespace Sixnet.Cache.Provider.Memory
                     var nowDict = nowEntry.Value as ConcurrentDictionary<string, double>;
                     if (nowDict == null)
                     {
-                        response = CacheResponse.FailResponse<SortedSetCombineAndStoreResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
-                        return await Task.FromResult(response).ConfigureAwait(false);
+                        response = SixnetCacheResult.FailResponse<SixnetSortedSetCombineAndStoreResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
+                        return Task.FromResult(response);
                     }
                     if (nowDict.IsNullOrEmpty())
                     {
@@ -3400,23 +3497,23 @@ namespace Sixnet.Cache.Provider.Memory
                     }
                     else
                     {
-                        switch (options.CombineOperation)
+                        switch (parameter.CombineOperation)
                         {
-                            case CombineOperation.Union:
+                            case SixnetCombineOperation.Union:
                                 members.UnionWith(nowDict.Keys);
                                 break;
-                            case CombineOperation.Intersect:
+                            case SixnetCombineOperation.Intersect:
                                 members.IntersectWith(nowDict.Keys);
                                 break;
-                            case CombineOperation.Difference:
+                            case SixnetCombineOperation.Difference:
                                 members.ExceptWith(nowDict.Keys);
                                 break;
                         }
                     }
                     double weight = 1;
-                    if (options?.Weights?.Length >= i + 1)
+                    if (parameter?.Weights?.Length >= i + 1)
                     {
-                        weight = options.Weights[i];
+                        weight = parameter.Weights[i];
                     }
                     foreach (var item in nowDict)
                     {
@@ -3437,36 +3534,39 @@ namespace Sixnet.Cache.Provider.Memory
                 double memberScore = 0;
                 if (allMembers.TryGetValue(member, out var scores) && !scores.IsNullOrEmpty())
                 {
-                    memberScore = options.Aggregate switch
+                    memberScore = parameter.Aggregate switch
                     {
-                        SetAggregate.Max => scores.Max(),
-                        SetAggregate.Min => scores.Min(),
-                        SetAggregate.Sum => scores.Sum(),
+                        SixnetSetAggregate.Max => scores.Max(),
+                        SixnetSetAggregate.Min => scores.Min(),
+                        SixnetSetAggregate.Sum => scores.Sum(),
                         _ => 0
                     };
                 }
                 resultItems.Add(member, memberScore);
             }
-            if (database.Store.TryGetEntry(desCacheKey, out var desEntry) && desEntry != null)
+            lock (database)
             {
-                if (desEntry.Value is not ConcurrentDictionary<string, double> desDict)
+                if (database.Store.TryGetEntry(desCacheKey, out var desEntry) && desEntry != null)
                 {
-                    response = CacheResponse.FailResponse<SortedSetCombineAndStoreResponse>(CacheCodes.ValueIsNotSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
+                    if (desEntry.Value is not ConcurrentDictionary<string, double> desDict)
+                    {
+                        response = SixnetCacheResult.FailResponse<SixnetSortedSetCombineAndStoreResult>(SixnetCacheCodes.ValueIsNotSet, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    desEntry.Value = resultItems;
                 }
-                desEntry.Value = resultItems;
-            }
-            else
-            {
-                using (desEntry = database.Store.CreateEntry(desCacheKey))
+                else
                 {
-                    desEntry.SetValue(resultItems);
-                    SetExpiration(desEntry, options.Expiration);
+                    using (desEntry = database.Store.CreateEntry(desCacheKey))
+                    {
+                        desEntry.SetValue(resultItems);
+                        SetExpiration(desEntry, parameter.Expiration);
+                    }
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetCombineAndStoreResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetCombineAndStoreResult>(server, database);
             response.NewSetLength = resultItems.Count;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -3480,52 +3580,55 @@ namespace Sixnet.Cache.Provider.Memory
         /// ordering.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sorted set add response</returns>
-        public async Task<SortedSetAddResponse> SortedSetAddAsync(CacheServer server, SortedSetAddOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sorted set add result</returns>
+        public Task<SixnetSortedSetAddResult> SortedSetAddAsync(SixnetCacheServer server, SixnetSortedSetAddParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<SortedSetAddResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSortedSetAddResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server));
             }
-            if (options.Members.IsNullOrEmpty())
+            if (parameter.Members.IsNullOrEmpty())
             {
-                return CacheResponse.FailResponse<SortedSetAddResponse>(CacheCodes.ValuesIsNullOrEmpty, server: server);
+                return Task.FromResult(SixnetCacheResult.FailResponse<SixnetSortedSetAddResult>(SixnetCacheCodes.ValuesIsNullOrEmpty, server: server));
             }
             var database = GetDatabase(server);
             long length = 0;
-            SortedSetAddResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetSortedSetAddResult response;
+            lock (database)
             {
-                if (entry.Value is not ConcurrentDictionary<string, double> dict)
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    response = CacheResponse.FailResponse<SortedSetAddResponse>(CacheCodes.ValueIsNotSortedSet, server: server, database: database);
-                    return await Task.FromResult(response).ConfigureAwait(false);
-                }
-                foreach (var mem in options.Members)
-                {
-                    dict[mem.Value] = mem.Score;
-                }
-                length = dict.Count;
-            }
-            else
-            {
-                using (entry = database.Store.CreateEntry(cacheKey))
-                {
-                    var newDict = new ConcurrentDictionary<string, double>();
-                    options.Members.ForEach(c =>
+                    if (entry.Value is not ConcurrentDictionary<string, double> dict)
                     {
-                        newDict.TryAdd(c.Value, c.Score);
-                    });
-                    length = newDict.Count;
-                    entry.SetValue(newDict);
-                    SetExpiration(entry, options.Expiration);
+                        response = SixnetCacheResult.FailResponse<SixnetSortedSetAddResult>(SixnetCacheCodes.ValueIsNotSortedSet, server: server, database: database);
+                        return Task.FromResult(response);
+                    }
+                    foreach (var mem in parameter.Members)
+                    {
+                        dict[mem.Value] = mem.Score;
+                    }
+                    length = dict.Count;
+                }
+                else
+                {
+                    using (entry = database.Store.CreateEntry(cacheKey))
+                    {
+                        var newDict = new ConcurrentDictionary<string, double>();
+                        parameter.Members.ForEach(c =>
+                        {
+                            newDict.TryAdd(c.Value, c.Score);
+                        });
+                        length = newDict.Count;
+                        entry.SetValue(newDict);
+                        SetExpiration(entry, parameter.Expiration);
+                    }
                 }
             }
-            response = CacheResponse.SuccessResponse<SortedSetAddResponse>(server, database);
+            response = SixnetCacheResult.SuccessResponse<SixnetSortedSetAddResult>(server, database);
             response.Length = length;
-            return await Task.FromResult(response).ConfigureAwait(false);
+            return Task.FromResult(response);
         }
 
         #endregion
@@ -3547,26 +3650,26 @@ namespace Sixnet.Cache.Provider.Memory
         /// fields using -> notation (again, refer to redis documentation).
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sort response</returns>
-        public async Task<SortResponse> SortAsync(CacheServer server, SortOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sort result</returns>
+        public async Task<SixnetSortResult> SortAsync(SixnetCacheServer server, SixnetSortParameter parameter)
         {
-            var keyTypeResponse = await KeyTypeAsync(server, new TypeOptions()
+            var keyTypeResponse = await KeyTypeAsync(server, new SixnetTypeParameter()
             {
-                CacheObject = options.CacheObject,
-                CommandFlags = options.CommandFlags,
-                Key = options.Key
+                CacheObject = parameter.CacheObject,
+                CommandFlags = parameter.CommandFlags,
+                Key = parameter.Key
             }).ConfigureAwait(false);
-            SortResponse response;
+            SixnetSortResult response;
             if (keyTypeResponse?.Success ?? false)
             {
                 Func<IEnumerable<string>, IEnumerable<string>> filterValueFuc = (originalValues) =>
                 {
-                    if (originalValues.IsNullOrEmpty() || originalValues.Count() <= options.Offset)
+                    if (originalValues.IsNullOrEmpty() || originalValues.Count() <= parameter.Offset)
                     {
                         return Array.Empty<string>();
                     }
-                    if (options.Order == CacheOrder.Descending)
+                    if (parameter.Order == SixnetCacheOrder.Descending)
                     {
                         originalValues = originalValues.OrderByDescending(c => c);
                     }
@@ -3574,13 +3677,13 @@ namespace Sixnet.Cache.Provider.Memory
                     {
                         originalValues = originalValues.OrderBy(c => c);
                     }
-                    if (options.Offset > 0)
+                    if (parameter.Offset > 0)
                     {
-                        originalValues = originalValues.Skip(options.Offset);
+                        originalValues = originalValues.Skip(parameter.Offset);
                     }
-                    if (options.Count > 0)
+                    if (parameter.Count > 0)
                     {
-                        originalValues = originalValues.Take(options.Count);
+                        originalValues = originalValues.Take(parameter.Count);
                     }
                     return originalValues;
                 };
@@ -3588,17 +3691,17 @@ namespace Sixnet.Cache.Provider.Memory
                 IEnumerable<string> values = null;
                 switch (keyTypeResponse.KeyType)
                 {
-                    case CacheKeyType.List:
-                        var listResponse = await ListRangeAsync(server, new ListRangeOptions()
+                    case SixnetCacheKeyType.List:
+                        var listResponse = await ListRangeAsync(server, new SixnetListRangeParameter()
                         {
-                            CacheObject = options.CacheObject,
-                            CommandFlags = options.CommandFlags,
-                            Key = options.Key,
+                            CacheObject = parameter.CacheObject,
+                            CommandFlags = parameter.CommandFlags,
+                            Key = parameter.Key,
                             Start = 0,
                             Stop = -1
                         }).ConfigureAwait(false);
                         values = filterValueFuc(listResponse?.Values);
-                        response = new SortResponse()
+                        response = new SixnetSortResult()
                         {
                             Success = true,
                             Values = values?.ToList() ?? new List<string>(0),
@@ -3606,15 +3709,15 @@ namespace Sixnet.Cache.Provider.Memory
                             Database = listResponse.Database
                         };
                         break;
-                    case CacheKeyType.Set:
-                        var setResponse = await SetMembersAsync(server, new SetMembersOptions()
+                    case SixnetCacheKeyType.Set:
+                        var setResponse = await SetMembersAsync(server, new SixnetSetMembersParameter()
                         {
-                            CacheObject = options.CacheObject,
-                            CommandFlags = options.CommandFlags,
-                            Key = options.Key
+                            CacheObject = parameter.CacheObject,
+                            CommandFlags = parameter.CommandFlags,
+                            Key = parameter.Key
                         }).ConfigureAwait(false);
                         values = filterValueFuc(setResponse?.Members);
-                        response = new SortResponse()
+                        response = new SixnetSortResult()
                         {
                             Success = true,
                             Values = values?.ToList() ?? new List<string>(0),
@@ -3622,34 +3725,34 @@ namespace Sixnet.Cache.Provider.Memory
                             Database = setResponse.Database
                         };
                         break;
-                    case CacheKeyType.SortedSet:
-                        var sortedSetResponse = await SortedSetRangeByRankWithScoresAsync(server, new SortedSetRangeByRankWithScoresOptions()
+                    case SixnetCacheKeyType.SortedSet:
+                        var sortedSetResponse = await SortedSetRangeByRankWithScoresAsync(server, new SixnetSortedSetRangeByRankWithScoresParameter()
                         {
-                            CacheObject = options.CacheObject,
-                            CommandFlags = options.CommandFlags,
-                            Key = options.Key,
-                            Order = options.Order,
+                            CacheObject = parameter.CacheObject,
+                            CommandFlags = parameter.CommandFlags,
+                            Key = parameter.Key,
+                            Order = parameter.Order,
                             Start = 0,
                             Stop = -1
                         }).ConfigureAwait(false);
-                        IEnumerable<SortedSetMember> sortedSetMembers = sortedSetResponse?.Members ?? new List<SortedSetMember>(0);
-                        if (sortedSetMembers.GetCount() <= options.Offset)
+                        IEnumerable<SixnetSortedSetMember> sortedSetMembers = sortedSetResponse?.Members ?? new List<SixnetSortedSetMember>(0);
+                        if (sortedSetMembers.GetCount() <= parameter.Offset)
                         {
                             values = Array.Empty<string>();
                         }
                         else
                         {
-                            if (options.Offset > 0)
+                            if (parameter.Offset > 0)
                             {
-                                sortedSetMembers = sortedSetMembers.Skip(options.Offset);
+                                sortedSetMembers = sortedSetMembers.Skip(parameter.Offset);
                             }
-                            if (options.Count > 0)
+                            if (parameter.Count > 0)
                             {
-                                sortedSetMembers = sortedSetMembers.Take(options.Count);
+                                sortedSetMembers = sortedSetMembers.Take(parameter.Count);
                             }
                             values = sortedSetMembers.Select(c => c.Value).ToList();
                         }
-                        response = new SortResponse()
+                        response = new SixnetSortResult()
                         {
                             Success = true,
                             Values = values?.ToList() ?? new List<string>(0),
@@ -3663,7 +3766,7 @@ namespace Sixnet.Cache.Provider.Memory
             }
             else
             {
-                response = CacheResponse.FailResponse<SortResponse>(keyTypeResponse?.Code, keyTypeResponse?.Message, server: server, database: keyTypeResponse?.Database);
+                response = SixnetCacheResult.FailResponse<SixnetSortResult>(keyTypeResponse?.Code, keyTypeResponse?.Message, server: server, database: keyTypeResponse?.Database);
             }
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -3683,47 +3786,47 @@ namespace Sixnet.Cache.Provider.Memory
         /// fields using -> notation (again, refer to redis documentation).
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return sort and store response</returns>
-        public async Task<SortAndStoreResponse> SortAndStoreAsync(CacheServer server, SortAndStoreOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return sort and store result</returns>
+        public async Task<SixnetSortAndStoreResult> SortAndStoreAsync(SixnetCacheServer server, SixnetSortAndStoreParameter parameter)
         {
-            if (string.IsNullOrWhiteSpace(options?.SourceKey))
+            if (string.IsNullOrWhiteSpace(parameter?.SourceKey))
             {
-                throw new ArgumentNullException($"{nameof(SortAndStoreOptions)}.{nameof(SortAndStoreOptions.SourceKey)}");
+                throw new ArgumentNullException($"{nameof(SixnetSortAndStoreParameter)}.{nameof(SixnetSortAndStoreParameter.SourceKey)}");
             }
-            if (string.IsNullOrWhiteSpace(options?.DestinationKey))
+            if (string.IsNullOrWhiteSpace(parameter?.DestinationKey))
             {
-                throw new ArgumentNullException($"{nameof(SortAndStoreOptions)}.{nameof(SortAndStoreOptions.DestinationKey)}");
+                throw new ArgumentNullException($"{nameof(SixnetSortAndStoreParameter)}.{nameof(SixnetSortAndStoreParameter.DestinationKey)}");
             }
-            var sortResponse = await SortAsync(server, new SortOptions()
+            var sortResponse = await SortAsync(server, new SixnetSortParameter()
             {
-                CacheObject = options.CacheObject,
-                CommandFlags = options.CommandFlags,
-                SortType = options.SortType,
-                Count = options.Count,
-                By = options.By,
-                Gets = options.Gets,
-                Key = options.SourceKey,
-                Offset = options.Offset,
-                Order = options.Order
+                CacheObject = parameter.CacheObject,
+                CommandFlags = parameter.CommandFlags,
+                SortType = parameter.SortType,
+                Count = parameter.Count,
+                By = parameter.By,
+                Gets = parameter.Gets,
+                Key = parameter.SourceKey,
+                Offset = parameter.Offset,
+                Order = parameter.Order
             }).ConfigureAwait(false);
-            SortAndStoreResponse response;
+            SixnetSortAndStoreResult response;
             if (sortResponse?.Success ?? false)
             {
                 var values = sortResponse?.Values;
-                await ListLeftPushAsync(server, new ListLeftPushOptions()
+                await ListLeftPushAsync(server, new SixnetListLeftPushParameter()
                 {
-                    CacheObject = options.CacheObject,
-                    CommandFlags = options.CommandFlags,
-                    Expiration = options.Expiration,
-                    Key = options.DestinationKey,
+                    CacheObject = parameter.CacheObject,
+                    CommandFlags = parameter.CommandFlags,
+                    Expiration = parameter.Expiration,
+                    Key = parameter.DestinationKey,
                     Values = values
                 }).ConfigureAwait(false);
-                response = CacheResponse.SuccessResponse<SortAndStoreResponse>(server, sortResponse.Database);
+                response = SixnetCacheResult.SuccessResponse<SixnetSortAndStoreResult>(server, sortResponse.Database);
             }
             else
             {
-                response = CacheResponse.FailResponse<SortAndStoreResponse>(sortResponse.Code, sortResponse.Message);
+                response = SixnetCacheResult.FailResponse<SixnetSortAndStoreResult>(sortResponse.Code, sortResponse.Message);
             }
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -3741,42 +3844,42 @@ namespace Sixnet.Cache.Provider.Memory
         /// different types that can be returned are: string, list, set, zset and hash.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key type response</returns>
-        public async Task<TypeResponse> KeyTypeAsync(CacheServer server, TypeOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key type result</returns>
+        public async Task<SixnetTypeResult> KeyTypeAsync(SixnetCacheServer server, SixnetTypeParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<TypeResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetTypeResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            TypeResponse response = null;
+            SixnetTypeResult response = null;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
-                CacheKeyType cacheKeyType = CacheKeyType.String;
+                SixnetCacheKeyType cacheKeyType = SixnetCacheKeyType.String;
                 if (entry.Value is List<string>)
                 {
-                    cacheKeyType = CacheKeyType.List;
+                    cacheKeyType = SixnetCacheKeyType.List;
                 }
                 else if (entry.Value is ConcurrentDictionary<string, dynamic>)
                 {
-                    cacheKeyType = CacheKeyType.Hash;
+                    cacheKeyType = SixnetCacheKeyType.Hash;
                 }
                 else if (entry.Value is ConcurrentDictionary<string, byte>)
                 {
-                    cacheKeyType = CacheKeyType.Set;
+                    cacheKeyType = SixnetCacheKeyType.Set;
                 }
                 else if (entry.Value is ConcurrentDictionary<string, double>)
                 {
-                    cacheKeyType = CacheKeyType.SortedSet;
+                    cacheKeyType = SixnetCacheKeyType.SortedSet;
                 }
-                response = CacheResponse.SuccessResponse<TypeResponse>(server, database);
+                response = SixnetCacheResult.SuccessResponse<SixnetTypeResult>(server, database);
                 response.KeyType = cacheKeyType;
             }
             else
             {
-                response = CacheResponse.FailResponse<TypeResponse>(CacheCodes.KeyIsNotExist, server: server, database: database);
+                response = SixnetCacheResult.FailResponse<SixnetTypeResult>(SixnetCacheCodes.KeyIsNotExist, server: server, database: database);
             }
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -3791,26 +3894,26 @@ namespace Sixnet.Cache.Provider.Memory
         /// to be part of the dataset.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key time to live response</returns>
-        public async Task<TimeToLiveResponse> KeyTimeToLiveAsync(CacheServer server, TimeToLiveOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key time to live result</returns>
+        public async Task<SixnetTimeToLiveResult> KeyTimeToLiveAsync(SixnetCacheServer server, SixnetTimeToLiveParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<TimeToLiveResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetTimeToLiveResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            TimeToLiveResponse response = null;
+            SixnetTimeToLiveResult response = null;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
-                response = CacheResponse.SuccessResponse<TimeToLiveResponse>();
+                response = SixnetCacheResult.SuccessResponse<SixnetTimeToLiveResult>();
                 var expiration = GetExpiration(entry);
                 response.TimeToLiveSeconds = (long)(expiration.Item2?.TotalSeconds ?? 0);
             }
             else
             {
-                response = CacheResponse.FailResponse<TimeToLiveResponse>(CacheCodes.KeyIsNotExist);
+                response = SixnetCacheResult.FailResponse<SixnetTimeToLiveResult>(SixnetCacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
@@ -3827,22 +3930,25 @@ namespace Sixnet.Cache.Provider.Memory
         /// any expire, otherwise the specified expire time(in milliseconds) is set.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key restore response</returns>
-        public async Task<RestoreResponse> KeyRestoreAsync(CacheServer server, RestoreOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key restore result</returns>
+        public async Task<SixnetRestoreResult> KeyRestoreAsync(SixnetCacheServer server, SixnetRestoreParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<RestoreResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetRestoreResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            using (var entry = database.Store.CreateEntry(cacheKey))
+            lock (database)
             {
-                entry.SetValue(GetEncoding().GetString(options.Value));
-                SetExpiration(entry, options.Expiration);
+                using (var entry = database.Store.CreateEntry(cacheKey))
+                {
+                    entry.SetValue(GetEncoding().GetString(parameter.Value));
+                    SetExpiration(entry, parameter.Expiration);
+                }
             }
-            return await Task.FromResult(CacheResponse.SuccessResponse<RestoreResponse>(server, database)).ConfigureAwait(false);
+            return await Task.FromResult(SixnetCacheResult.SuccessResponse<SixnetRestoreResult>(server, database)).ConfigureAwait(false);
         }
 
         #endregion
@@ -3854,35 +3960,38 @@ namespace Sixnet.Cache.Provider.Memory
         /// are the same, or when key does not exist.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key rename response</returns>
-        public async Task<RenameResponse> KeyRenameAsync(CacheServer server, RenameOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key rename result</returns>
+        public async Task<SixnetRenameResult> KeyRenameAsync(SixnetCacheServer server, SixnetRenameParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
-            string newCacheKey = options?.NewKey?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
+            string newCacheKey = parameter?.NewKey?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey) || string.IsNullOrWhiteSpace(newCacheKey))
             {
-                return CacheResponse.FailResponse<RenameResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetRenameResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            RenameResponse response = null;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetRenameResult response = null;
+            lock (database)
             {
-                using (var newEntry = database.Store.CreateEntry(newCacheKey))
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    newEntry.SetValue(entry.Value);
-                    newEntry.AbsoluteExpiration = entry.AbsoluteExpiration;
-                    newEntry.AbsoluteExpirationRelativeToNow = entry.AbsoluteExpirationRelativeToNow;
-                    newEntry.Priority = entry.Priority;
-                    newEntry.Size = entry.Size;
-                    newEntry.SlidingExpiration = entry.SlidingExpiration;
+                    using (var newEntry = database.Store.CreateEntry(newCacheKey))
+                    {
+                        newEntry.SetValue(entry.Value);
+                        newEntry.AbsoluteExpiration = entry.AbsoluteExpiration;
+                        newEntry.AbsoluteExpirationRelativeToNow = entry.AbsoluteExpirationRelativeToNow;
+                        newEntry.Priority = entry.Priority;
+                        newEntry.Size = entry.Size;
+                        newEntry.SlidingExpiration = entry.SlidingExpiration;
+                    }
+                    database.Store.Remove(cacheKey);
+                    response = SixnetCacheResult.SuccessResponse<SixnetRenameResult>();
                 }
-                database.Store.Remove(cacheKey);
-                response = CacheResponse.SuccessResponse<RenameResponse>();
-            }
-            else
-            {
-                response = CacheResponse.FailResponse<RenameResponse>(CacheCodes.KeyIsNotExist);
+                else
+                {
+                    response = SixnetCacheResult.FailResponse<SixnetRenameResult>(SixnetCacheCodes.KeyIsNotExist);
+                }
             }
             response.CacheServer = server;
             response.Database = database;
@@ -3897,12 +4006,12 @@ namespace Sixnet.Cache.Provider.Memory
         /// Return a random key from the currently selected database.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key random response</returns>
-        public async Task<RandomResponse> KeyRandomAsync(CacheServer server, RandomOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key random result</returns>
+        public async Task<SixnetRandomResult> KeyRandomAsync(SixnetCacheServer server, SixnetRandomParameter parameter)
         {
             var database = GetDatabase(server);
-            var response = CacheResponse.SuccessResponse<RandomResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetRandomResult>(server, database);
             response.Key = database.Store.GetRandomKey();
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -3916,28 +4025,31 @@ namespace Sixnet.Cache.Provider.Memory
         /// an expire set) to persistent (a key that will never expire as no timeout is associated).
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key persist response</returns>
-        public async Task<PersistResponse> KeyPersistAsync(CacheServer server, PersistOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key persist result</returns>
+        public async Task<SixnetPersistResult> KeyPersistAsync(SixnetCacheServer server, SixnetPersistParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<PersistResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetPersistResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            PersistResponse response = null;
-            if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
+            SixnetPersistResult response = null;
+            lock (database)
             {
-                using (var newEntry = database.Store.CreateEntry(cacheKey))
+                if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
                 {
-                    newEntry.SetValue(entry.Value);
+                    using (var newEntry = database.Store.CreateEntry(cacheKey))
+                    {
+                        newEntry.SetValue(entry.Value);
+                    }
+                    response = SixnetCacheResult.SuccessResponse<SixnetPersistResult>();
                 }
-                response = CacheResponse.SuccessResponse<PersistResponse>();
-            }
-            else
-            {
-                response = CacheResponse.FailResponse<PersistResponse>(CacheCodes.KeyIsNotExist);
+                else
+                {
+                    response = SixnetCacheResult.FailResponse<SixnetPersistResult>(SixnetCacheCodes.KeyIsNotExist);
+                }
             }
             response.CacheServer = server;
             response.Database = database;
@@ -3955,34 +4067,37 @@ namespace Sixnet.Cache.Provider.Memory
         /// a locking primitive because of this.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key move response</returns>
-        public async Task<MoveResponse> KeyMoveAsync(CacheServer server, MoveOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key move result</returns>
+        public async Task<SixnetMoveResult> KeyMoveAsync(SixnetCacheServer server, SixnetMoveParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<MoveResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetMoveResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
-            var desDatabase = GetDatabase(options.DatabaseName);
+            var desDatabase = GetDatabase(parameter.DatabaseName);
             if (desDatabase == null)
             {
-                return CacheResponse.FailResponse<MoveResponse>("", "Destination database not find", server: server);
+                return SixnetCacheResult.FailResponse<SixnetMoveResult>("", "Destination database not find", server: server);
             }
             var database = GetDatabase(server);
-            MoveResponse response;
-            if (database.Store.TryGetEntry(cacheKey, out var entry))
+            SixnetMoveResult response;
+            lock (database)
             {
-                using (var desEntry = desDatabase.Store.CreateEntry(cacheKey))
+                if (database.Store.TryGetEntry(cacheKey, out var entry))
                 {
-                    desEntry.Value = entry.Value;
-                    SetExpiration(desEntry, GetCacheExpiration(entry));
+                    using (var desEntry = desDatabase.Store.CreateEntry(cacheKey))
+                    {
+                        desEntry.Value = entry.Value;
+                        SetExpiration(desEntry, GetCacheExpiration(entry));
+                    }
+                    response = SixnetCacheResult.SuccessResponse<SixnetMoveResult>(server, database);
                 }
-                response = CacheResponse.SuccessResponse<MoveResponse>(server, database);
-            }
-            else
-            {
-                response = CacheResponse.FailResponse<MoveResponse>("", $"Not find key:{cacheKey}", server, database);
+                else
+                {
+                    response = SixnetCacheResult.FailResponse<SixnetMoveResult>("", $"Not find key:{cacheKey}", server, database);
+                }
             }
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -3997,11 +4112,11 @@ namespace Sixnet.Cache.Provider.Memory
         /// and is guaranteed to exist in the target instance.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key migrate response</returns>
-        public async Task<MigrateKeyResponse> KeyMigrateAsync(CacheServer server, MigrateKeyOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key migrate result</returns>
+        public async Task<SixnetMigrateKeyResult> KeyMigrateAsync(SixnetCacheServer server, SixnetMigrateKeyParameter parameter)
         {
-            return await Task.FromResult(CacheResponse.FailResponse<MigrateKeyResponse>(CacheCodes.OperationIsNotSupported, server: server)).ConfigureAwait(false);
+            return await Task.FromResult(SixnetCacheResult.FailResponse<SixnetMigrateKeyResult>(SixnetCacheCodes.OperationIsNotSupported, server: server)).ConfigureAwait(false);
         }
 
         #endregion
@@ -4014,25 +4129,25 @@ namespace Sixnet.Cache.Provider.Memory
         /// terminology.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key expire response</returns>
-        public async Task<ExpireResponse> KeyExpireAsync(CacheServer server, ExpireOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key expire result</returns>
+        public async Task<SixnetExpireResult> KeyExpireAsync(SixnetCacheServer server, SixnetExpireParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<ExpireResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetExpireResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            ExpireResponse response = null;
+            SixnetExpireResult response = null;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
-                SetExpiration(entry, options.Expiration);
-                response = CacheResponse.SuccessResponse<ExpireResponse>();
+                SetExpiration(entry, parameter.Expiration);
+                response = SixnetCacheResult.SuccessResponse<SixnetExpireResult>();
             }
             else
             {
-                response = CacheResponse.FailResponse<ExpireResponse>(CacheCodes.KeyIsNotExist);
+                response = SixnetCacheResult.FailResponse<SixnetExpireResult>(SixnetCacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
@@ -4046,28 +4161,28 @@ namespace Sixnet.Cache.Provider.Memory
         /// <summary>
         /// Serialize the value stored at key in a format and return it to
         /// the user. The returned value can be synthesized back into a Redis key using the
-        /// RESTORE options.
+        /// RESTORE parameter.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key dump response</returns>
-        public async Task<DumpResponse> KeyDumpAsync(CacheServer server, DumpOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key dump result</returns>
+        public async Task<SixnetDumpResult> KeyDumpAsync(SixnetCacheServer server, SixnetDumpParameter parameter)
         {
-            var cacheKey = options?.Key?.GetActualKey();
+            var cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<DumpResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetDumpResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            DumpResponse response = null;
+            SixnetDumpResult response = null;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
-                response = CacheResponse.SuccessResponse<DumpResponse>();
+                response = SixnetCacheResult.SuccessResponse<SixnetDumpResult>();
                 response.ByteValues = GetEncoding().GetBytes(entry.Value?.ToString() ?? string.Empty);
             }
             else
             {
-                response = CacheResponse.FailResponse<DumpResponse>(CacheCodes.KeyIsNotExist);
+                response = SixnetCacheResult.FailResponse<SixnetDumpResult>(SixnetCacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
@@ -4082,17 +4197,17 @@ namespace Sixnet.Cache.Provider.Memory
         /// Removes the specified keys. A key is ignored if it does not exist.
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return key delete response</returns>
-        public async Task<DeleteResponse> KeyDeleteAsync(CacheServer server, DeleteOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return key delete result</returns>
+        public async Task<SixnetDeleteResult> KeyDeleteAsync(SixnetCacheServer server, SixnetDeleteParameter parameter)
         {
-            if (options.Keys?.IsNullOrEmpty() ?? true)
+            if (parameter.Keys?.IsNullOrEmpty() ?? true)
             {
-                return CacheResponse.FailResponse<DeleteResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetDeleteResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             long deleteCount = 0;
-            foreach (var key in options.Keys)
+            foreach (var key in parameter.Keys)
             {
                 var cacheKey = key?.GetActualKey() ?? string.Empty;
                 if (database.Store.TryGetEntry(cacheKey, out var entry))
@@ -4101,7 +4216,7 @@ namespace Sixnet.Cache.Provider.Memory
                     database.Store.Remove(cacheKey);
                 }
             }
-            var response = CacheResponse.SuccessResponse<DeleteResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetDeleteResult>(server, database);
             response.DeleteCount = deleteCount;
             return await Task.FromResult(response).ConfigureAwait(false);
         }
@@ -4114,17 +4229,17 @@ namespace Sixnet.Cache.Provider.Memory
         /// Key exists
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return exists response</returns>
-        public async Task<ExistResponse> KeyExistAsync(CacheServer server, ExistOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return exists result</returns>
+        public async Task<SixnetExistResult> KeyExistAsync(SixnetCacheServer server, SixnetExistParameter parameter)
         {
-            if (options.Keys?.IsNullOrEmpty() ?? true)
+            if (parameter.Keys?.IsNullOrEmpty() ?? true)
             {
-                return CacheResponse.FailResponse<ExistResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetExistResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
             long count = 0;
-            foreach (var key in options.Keys)
+            foreach (var key in parameter.Keys)
             {
                 var cacheKey = key?.GetActualKey() ?? string.Empty;
                 if (database.Store.TryGetEntry(key?.GetActualKey(), out var entry))
@@ -4132,9 +4247,31 @@ namespace Sixnet.Cache.Provider.Memory
                     count++;
                 }
             }
-            var response = CacheResponse.SuccessResponse<ExistResponse>(server, database);
+            var response = SixnetCacheResult.SuccessResponse<SixnetExistResult>(server, database);
             response.KeyCount = count;
             return await Task.FromResult(response).ConfigureAwait(false);
+        }
+
+        #endregion
+
+        #region KeyScan
+
+        /// <summary>
+        /// Key scan
+        /// </summary>
+        /// <param name="server">server</param>
+        /// <param name="parameter">parameter</param>
+        /// <returns></returns>
+        public Task<SixnetScanResult> KeyScanAsync(SixnetCacheServer server, SixnetScanParameter parameter)
+        {
+            var database = GetDatabase(server);
+            var keyPattern = new Regex(parameter.Pattern);
+            var resultKeys = database.Store.GetAllKeys()?.Where(c => keyPattern.IsMatch(c)).ToList();
+            return Task.FromResult(new SixnetScanResult()
+            {
+                Cursor = 0,
+                Keys = resultKeys?.Select(c => { SixnetCacheKey key = ConstantCacheKey.Create(c); return key; }).ToList()
+            });
         }
 
         #endregion
@@ -4149,12 +4286,12 @@ namespace Sixnet.Cache.Provider.Memory
         /// Get all database
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return get all database response</returns>
-        public async Task<GetAllDataBaseResponse> GetAllDataBaseAsync(CacheServer server, GetAllDataBaseOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return get all database result</returns>
+        public async Task<SixnetGetAllDataBaseResult> GetAllDataBaseAsync(SixnetCacheServer server, SixnetGetAllDataBaseParameter parameter)
         {
-            var response = CacheResponse.SuccessResponse<GetAllDataBaseResponse>(server);
-            response.Databases = MemoryCacheCollection.Select(c=>c.Value as CacheDatabase).ToList();
+            var response = SixnetCacheResult.SuccessResponse<SixnetGetAllDataBaseResult>(server);
+            response.Databases = MemoryCacheCollection.Select(c => c.Value as SixnetCacheDatabase).ToList();
             return await Task.FromResult(response).ConfigureAwait(false);
         }
 
@@ -4166,35 +4303,35 @@ namespace Sixnet.Cache.Provider.Memory
         /// Query keys
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return get keys response</returns>
-        public async Task<GetKeysResponse> GetKeysAsync(CacheServer server, GetKeysOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return get keys result</returns>
+        public async Task<SixnetGetKeysResult> GetKeysAsync(SixnetCacheServer server, SixnetGetKeysParameter parameter)
         {
             var database = GetDatabase(server);
             var allKeys = database.Store.GetAllKeys();
             Func<string, bool> where = c => true;
             var skip = 0;
             var count = allKeys.Count;
-            if (options.Query != null)
+            if (parameter.Query != null)
             {
-                skip = (options.Query.Page - 1) * options.Query.PageSize;
-                count = options.Query.PageSize;
-                switch (options.Query.Type)
+                skip = (parameter.Query.Page - 1) * parameter.Query.PageSize;
+                count = parameter.Query.PageSize;
+                switch (parameter.Query.Type)
                 {
-                    case KeyMatchPattern.EndWith:
-                        where = c => c.EndsWith(options.Query.MateKey);
+                    case SixnetKeyMatchPattern.EndWith:
+                        where = c => c.EndsWith(parameter.Query.MateKey);
                         break;
-                    case KeyMatchPattern.StartWith:
-                        where = c => c.StartsWith(options.Query.MateKey);
+                    case SixnetKeyMatchPattern.StartWith:
+                        where = c => c.StartsWith(parameter.Query.MateKey);
                         break;
-                    case KeyMatchPattern.Include:
-                        where = c => c.Contains(options.Query.MateKey);
+                    case SixnetKeyMatchPattern.Include:
+                        where = c => c.Contains(parameter.Query.MateKey);
                         break;
                 }
             }
             var keys = allKeys.Where(c => where(c)).Skip(skip).Take(count).Select(c => ConstantCacheKey.Create(c)).ToList();
-            var response = CacheResponse.SuccessResponse<GetKeysResponse>(server, database);
-            response.Keys = new CachePaging<CacheKey>(options.Query?.Page ?? 1, options.Query?.PageSize ?? allKeys.Count, allKeys.Count, keys);
+            var response = SixnetCacheResult.SuccessResponse<SixnetGetKeysResult>(server, database);
+            response.Keys = new SixnetCachePaging<SixnetCacheKey>(parameter.Query?.Page ?? 1, parameter.Query?.PageSize ?? allKeys.Count, allKeys.Count, keys);
             return await Task.FromResult(response).ConfigureAwait(false);
         }
 
@@ -4206,13 +4343,16 @@ namespace Sixnet.Cache.Provider.Memory
         /// Clear database data
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return clear data response</returns>
-        public async Task<ClearDataResponse> ClearDataAsync(CacheServer server, ClearDataOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return clear data result</returns>
+        public async Task<SixnetClearDataResult> ClearDataAsync(SixnetCacheServer server, SixnetClearDataParameter parameter)
         {
             var database = GetDatabase(server);
-            database.Store.Compact(1);
-            return await Task.FromResult(CacheResponse.SuccessResponse<ClearDataResponse>(server, database)).ConfigureAwait(false);
+            lock (database)
+            {
+                database.Store.Compact(1);
+            }
+            return await Task.FromResult(SixnetCacheResult.SuccessResponse<SixnetClearDataResult>(server, database)).ConfigureAwait(false);
         }
 
         #endregion
@@ -4223,44 +4363,44 @@ namespace Sixnet.Cache.Provider.Memory
         /// Get cache item detail
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return get key detail response</returns>
-        public async Task<GetDetailResponse> GetKeyDetailAsync(CacheServer server, GetDetailOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return get key detail result</returns>
+        public async Task<SixnetGetDetailResult> GetKeyDetailAsync(SixnetCacheServer server, SixnetGetDetailParameter parameter)
         {
-            string cacheKey = options?.Key?.GetActualKey();
+            string cacheKey = parameter?.Key?.GetActualKey();
             if (string.IsNullOrWhiteSpace(cacheKey))
             {
-                return CacheResponse.FailResponse<GetDetailResponse>(CacheCodes.KeyIsNullOrEmpty, server: server);
+                return SixnetCacheResult.FailResponse<SixnetGetDetailResult>(SixnetCacheCodes.KeyIsNullOrEmpty, server: server);
             }
             var database = GetDatabase(server);
-            GetDetailResponse response = null;
+            SixnetGetDetailResult response = null;
             if (database.Store.TryGetEntry(cacheKey, out var entry) && entry != null)
             {
-                var cacheKeyType = CacheKeyType.String;
+                var cacheKeyType = SixnetCacheKeyType.String;
                 if (entry.Value is List<string>)
                 {
-                    cacheKeyType = CacheKeyType.List;
+                    cacheKeyType = SixnetCacheKeyType.List;
                 }
                 else if (entry.Value is ConcurrentDictionary<string, dynamic>)
                 {
-                    cacheKeyType = CacheKeyType.Hash;
+                    cacheKeyType = SixnetCacheKeyType.Hash;
                 }
                 else if (entry.Value is ConcurrentDictionary<string, byte>)
                 {
-                    cacheKeyType = CacheKeyType.Set;
+                    cacheKeyType = SixnetCacheKeyType.Set;
                 }
                 else if (entry.Value is ConcurrentDictionary<string, double>)
                 {
-                    cacheKeyType = CacheKeyType.SortedSet;
+                    cacheKeyType = SixnetCacheKeyType.SortedSet;
                 }
-                response = CacheResponse.SuccessResponse<GetDetailResponse>();
-                response.CacheEntry = new CacheEntry()
+                response = SixnetCacheResult.SuccessResponse<SixnetGetDetailResult>();
+                response.CacheEntry = new SixnetCacheEntry()
                 {
-                    Key = options.Key,
+                    Key = parameter.Key,
                     Value = entry.Value,
                     Type = cacheKeyType,
-                    When = CacheSetWhen.Always,
-                    Expiration = new CacheExpiration()
+                    When = SixnetCacheSetWhen.Always,
+                    Expiration = new SixnetCacheExpiration()
                     {
                         AbsoluteExpiration = entry.AbsoluteExpiration,
                         AbsoluteExpirationRelativeToNow = entry.AbsoluteExpirationRelativeToNow,
@@ -4270,7 +4410,7 @@ namespace Sixnet.Cache.Provider.Memory
             }
             else
             {
-                response = CacheResponse.FailResponse<GetDetailResponse>(CacheCodes.KeyIsNotExist);
+                response = SixnetCacheResult.FailResponse<SixnetGetDetailResult>(SixnetCacheCodes.KeyIsNotExist);
             }
             response.CacheServer = server;
             response.Database = database;
@@ -4285,11 +4425,11 @@ namespace Sixnet.Cache.Provider.Memory
         /// Get server config
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return get server config response</returns>
-        public async Task<GetServerConfigurationResponse> GetServerConfigurationAsync(CacheServer server, GetServerConfigurationOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return get server config result</returns>
+        public async Task<SixnetGetServerConfigurationResult> GetServerConfigurationAsync(SixnetCacheServer server, SixnetGetServerConfigurationParameter parameter)
         {
-            return await Task.FromResult(CacheResponse.FailResponse<GetServerConfigurationResponse>(CacheCodes.OperationIsNotSupported)).ConfigureAwait(false);
+            return await Task.FromResult(SixnetCacheResult.FailResponse<SixnetGetServerConfigurationResult>(SixnetCacheCodes.OperationIsNotSupported)).ConfigureAwait(false);
         }
 
         #endregion
@@ -4300,11 +4440,11 @@ namespace Sixnet.Cache.Provider.Memory
         /// Save server config
         /// </summary>
         /// <param name="server">Server</param>
-        /// <param name="options">Options</param>
-        /// <returns>Return save server config response</returns>
-        public async Task<SaveServerConfigurationResponse> SaveServerConfigurationAsync(CacheServer server, SaveServerConfigurationOptions options)
+        /// <param name="parameter">Parameter</param>
+        /// <returns>Return save server config result</returns>
+        public async Task<SixnetSaveServerConfigurationResult> SaveServerConfigurationAsync(SixnetCacheServer server, SixnetSaveServerConfigurationParameter parameter)
         {
-            return await Task.FromResult(CacheResponse.FailResponse<SaveServerConfigurationResponse>(CacheCodes.OperationIsNotSupported)).ConfigureAwait(false);
+            return await Task.FromResult(SixnetCacheResult.FailResponse<SixnetSaveServerConfigurationResult>(SixnetCacheCodes.OperationIsNotSupported)).ConfigureAwait(false);
         }
 
         #endregion
@@ -4318,7 +4458,7 @@ namespace Sixnet.Cache.Provider.Memory
         /// </summary>
         /// <param name="cacheEntry">Cache entry</param>
         /// <param name="expiration">Expiration</param>
-        static void SetExpiration(ICacheEntry cacheEntry, CacheExpiration expiration)
+        static void SetExpiration(ICacheEntry cacheEntry, SixnetCacheExpiration expiration)
         {
             if (expiration == null || cacheEntry == null)
             {
@@ -4375,10 +4515,10 @@ namespace Sixnet.Cache.Provider.Memory
             return new Tuple<bool, TimeSpan?>(slidingExpiration, value);
         }
 
-        static CacheExpiration GetCacheExpiration(ICacheEntry cacheEntry)
+        static SixnetCacheExpiration GetCacheExpiration(ICacheEntry cacheEntry)
         {
             var expirationOptions = GetExpiration(cacheEntry);
-            var expiration = new CacheExpiration()
+            var expiration = new SixnetCacheExpiration()
             {
                 SlidingExpiration = expirationOptions.Item1
             };
@@ -4399,7 +4539,7 @@ namespace Sixnet.Cache.Provider.Memory
         /// <returns></returns>
         static Encoding GetEncoding()
         {
-            return CacheManager.Configuration.DefaultEncoding ?? Encoding.UTF8;
+            return SixnetCacher.Encoding ?? Encoding.UTF8;
         }
 
         static IEnumerable<T> WrapResponse<T>(params T[] responses)
@@ -4421,7 +4561,7 @@ namespace Sixnet.Cache.Provider.Memory
             return database;
         }
 
-        static MemoryCacheDatabase GetDatabase(CacheServer server)
+        static MemoryCacheDatabase GetDatabase(SixnetCacheServer server)
         {
             return GetDatabase(server?.Database);
         }

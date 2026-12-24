@@ -1,146 +1,93 @@
-using System;
-using System.Collections.Generic;
+﻿// "Company © 2025. All rights reserved."
+
 using System.ComponentModel;
-using System.Linq;
+
 using AutoMapper.Internal;
 using AutoMapper.Internal.Mappers;
-namespace AutoMapper.Configuration
+namespace AutoMapper.Configuration;
+[EditorBrowsable(EditorBrowsableState.Never)]
+public class ConfigurationValidator(IGlobalConfiguration config)
 {
-    using Validator = Action<ValidationContext>;
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public class ConfigurationValidator
+    IGlobalConfigurationExpression Expression => ((MapperConfiguration)config).ConfigurationExpression;
+    public void AssertConfigurationExpressionIsValid(TypeMap[] typeMaps)
     {
-        private readonly IGlobalConfiguration _config;
-        private readonly IGlobalConfigurationExpression _expression;
-        private readonly Validator[] _validators;
-
-        public ConfigurationValidator(IGlobalConfiguration config, IGlobalConfigurationExpression expression)
+        var duplicateTypeMapConfigs = Expression.Profiles.Append((Profile)Expression)
+            .SelectMany(p => p.TypeMapConfigs, (profile, typeMap) => (profile, typeMap))
+            .GroupBy(x => x.typeMap.Types)
+            .Where(g => g.Count() > 1)
+            .Select(g => (TypePair: g.Key, ProfileNames: g.Select(tmc => tmc.profile.ProfileName).ToArray()))
+            .Select(g => new DuplicateTypeMapConfigurationException.TypeMapConfigErrors(g.TypePair, g.ProfileNames))
+            .ToArray();
+        if (duplicateTypeMapConfigs.Length != 0)
         {
-            _validators = expression.GetValidators();
-            _config = config;
-            _expression = expression;
+            throw new DuplicateTypeMapConfigurationException(duplicateTypeMapConfigs);
         }
-
-        private void Validate(ValidationContext context)
+        AssertConfigurationIsValid(typeMaps);
+    }
+    public void AssertConfigurationIsValid(TypeMap[] typeMaps)
+    {
+        List<Exception> configExceptions = [];
+        var badTypeMaps =
+            (from typeMap in typeMaps
+             where typeMap.ShouldCheckForValid
+             let unmappedPropertyNames = typeMap.GetUnmappedPropertyNames()
+             let canConstruct = typeMap.PassesCtorValidation
+             where unmappedPropertyNames.Length > 0 || !canConstruct
+             select new AutoMapperConfigurationException.TypeMapConfigErrors(typeMap, unmappedPropertyNames, canConstruct)).ToArray();
+        if (badTypeMaps.Length > 0)
         {
-            foreach (var validator in _validators)
-            {
-                validator(context);
-            }
+            configExceptions.Add(new AutoMapperConfigurationException(badTypeMaps));
         }
-
-        public void AssertConfigurationExpressionIsValid(IEnumerable<TypeMap> typeMaps)
+        HashSet<TypeMap> typeMapsChecked = [];
+        foreach (var typeMap in typeMaps)
         {
-            if (!_expression.AllowAdditiveTypeMapCreation)
-            {
-                var duplicateTypeMapConfigs = _expression.Profiles.Concat(new[] { (Profile)_expression })
-                    .SelectMany(p => p.TypeMapConfigs, (profile, typeMap) => new { profile, typeMap })
-                    .GroupBy(x => x.typeMap.Types)
-                    .Where(g => g.Count() > 1)
-                    .Select(g => new { TypePair = g.Key, ProfileNames = g.Select(tmc => tmc.profile.ProfileName).ToArray() })
-                    .Select(g => new DuplicateTypeMapConfigurationException.TypeMapConfigErrors(g.TypePair, g.ProfileNames))
-                    .ToArray();
-                if (duplicateTypeMapConfigs.Any())
-                {
-                    throw new DuplicateTypeMapConfigurationException(duplicateTypeMapConfigs);
-                }
-            }
-            AssertConfigurationIsValid(typeMaps);
+            DryRunTypeMap(typeMap.Types, typeMap, null);
         }
-
-        public void AssertConfigurationIsValid(IEnumerable<TypeMap> typeMaps)
+        if (configExceptions.Count > 1)
         {
-            var maps = typeMaps as TypeMap[] ?? typeMaps.ToArray();
-            var badTypeMaps =
-                (from typeMap in maps
-                    where typeMap.ShouldCheckForValid
-                    let unmappedPropertyNames = typeMap.GetUnmappedPropertyNames()
-                    let canConstruct = typeMap.PassesCtorValidation
-                    where unmappedPropertyNames.Length > 0 || !canConstruct
-                    select new AutoMapperConfigurationException.TypeMapConfigErrors(typeMap, unmappedPropertyNames, canConstruct)
-                    ).ToArray();
-
-            if (badTypeMaps.Any())
-            {
-                throw new AutoMapperConfigurationException(badTypeMaps);
-            }
-
-            var typeMapsChecked = new List<TypeMap>();
-            var configExceptions = new List<Exception>();
-
-            foreach (var typeMap in maps)
-            {
-                try
-                {
-                    DryRunTypeMap(typeMapsChecked, typeMap.Types, typeMap, null);
-                }
-                catch (Exception e)
-                {
-                    configExceptions.Add(e);
-                }
-            }
-
-            if (configExceptions.Count > 1)
-            {
-                throw new AggregateException(configExceptions);
-            }
-            if (configExceptions.Count > 0)
-            {
-                throw configExceptions[0];
-            }
+            throw new AggregateException(configExceptions);
         }
-
-        private void DryRunTypeMap(ICollection<TypeMap> typeMapsChecked, TypePair types, TypeMap typeMap, MemberMap memberMap)
+        if (configExceptions.Count > 0)
         {
-            if(typeMap == null)
+            throw configExceptions[0];
+        }
+        void DryRunTypeMap(TypePair types, TypeMap typeMap, MemberMap memberMap)
+        {
+            if (typeMap == null)
             {
-                if (types.SourceType.ContainsGenericParameters || types.DestinationType.ContainsGenericParameters)
+                if (types.ContainsGenericParameters)
                 {
                     return;
                 }
-                typeMap = _config.ResolveTypeMap(types.SourceType, types.DestinationType);
+                typeMap = config.ResolveTypeMap(types.SourceType, types.DestinationType);
             }
             if (typeMap != null)
             {
-                if (typeMapsChecked.Contains(typeMap))
+                if (typeMapsChecked.Add(typeMap) && Validate(new(types, memberMap, configExceptions, typeMap)) && typeMap.ShouldCheckForValid)
                 {
-                    return;
+                    CheckPropertyMaps(typeMap);
                 }
-                typeMapsChecked.Add(typeMap);
-
-                var context = new ValidationContext(types, memberMap, typeMap);
-                Validate(context);
-
-                if(!typeMap.ShouldCheckForValid)
-                {
-                    return;
-                }
-
-                CheckPropertyMaps(typeMapsChecked, typeMap);
-                typeMap.IsValid = true;
             }
             else
             {
-                var mapperToUse = _config.FindMapper(types);
+                var mapperToUse = config.FindMapper(types);
                 if (mapperToUse == null)
                 {
-                    throw new AutoMapperConfigurationException(memberMap.TypeMap.Types) { MemberMap = memberMap };
+                    configExceptions.Add(new AutoMapperConfigurationException(memberMap.TypeMap.Types) { MemberMap = memberMap });
+                    return;
                 }
-                var context = new ValidationContext(types, memberMap, mapperToUse);
-                Validate(context);
-                if(mapperToUse is IObjectMapperInfo mapperInfo)
+                if (Validate(new(types, memberMap, configExceptions, ObjectMapper: mapperToUse)) && mapperToUse.GetAssociatedTypes(types) is TypePair newTypes &&
+                    newTypes != types)
                 {
-                    var newTypePair = mapperInfo.GetAssociatedTypes(types);
-                    DryRunTypeMap(typeMapsChecked, newTypePair, null, memberMap);
+                    DryRunTypeMap(newTypes, null, memberMap);
                 }
             }
         }
-
-        private void CheckPropertyMaps(ICollection<TypeMap> typeMapsChecked, TypeMap typeMap)
+        void CheckPropertyMaps(TypeMap typeMap)
         {
             foreach (var memberMap in typeMap.MemberMaps)
             {
-                if(memberMap.Ignored || memberMap.ValueConverterConfig != null || memberMap.ValueResolverConfig != null)
+                if (memberMap.Ignored || (memberMap is PropertyMap && typeMap.ConstructorParameterMatches(memberMap.DestinationName)))
                 {
                     continue;
                 }
@@ -148,34 +95,27 @@ namespace AutoMapper.Configuration
                 // when we don't know what the source type is, bail
                 if (sourceType.IsGenericParameter || sourceType == typeof(object))
                 {
-                    return;
+                    continue;
                 }
-                var destinationType = memberMap.DestinationType;
-                DryRunTypeMap(typeMapsChecked, new TypePair(sourceType, destinationType), null, memberMap);
+                DryRunTypeMap(new(sourceType, memberMap.DestinationType), null, memberMap);
             }
         }
-    }
-    public readonly struct ValidationContext
-    {
-        public readonly IObjectMapper ObjectMapper { get; }
-        public readonly MemberMap MemberMap { get; }
-        public readonly TypeMap TypeMap { get; }
-        public readonly TypePair Types { get; }
-
-        public ValidationContext(TypePair types, MemberMap memberMap, IObjectMapper objectMapper) : this(types, memberMap, objectMapper, null)
+        bool Validate(ValidationContext context)
         {
-        }
-
-        public ValidationContext(TypePair types, MemberMap memberMap, TypeMap typeMap) : this(types, memberMap, null, typeMap)
-        {
-        }
-
-        private ValidationContext(TypePair types, MemberMap memberMap, IObjectMapper objectMapper, TypeMap typeMap)
-        {
-            ObjectMapper = objectMapper;
-            TypeMap = typeMap;
-            Types = types;
-            MemberMap = memberMap;
+            try
+            {
+                foreach (var validator in Expression.Validators)
+                {
+                    validator(context);
+                }
+            }
+            catch (Exception e)
+            {
+                configExceptions.Add(e);
+                return false;
+            }
+            return true;
         }
     }
 }
+public readonly record struct ValidationContext(TypePair Types, MemberMap MemberMap, List<Exception> Exceptions, TypeMap TypeMap = null, IObjectMapper ObjectMapper = null);

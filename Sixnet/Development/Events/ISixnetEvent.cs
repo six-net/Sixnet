@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿// "Company © 2025. All rights reserved."
 
 namespace Sixnet.Development.Events
 {
@@ -17,6 +15,6 @@ namespace Sixnet.Development.Events
         /// <summary>
         /// Gets or sets the created date
         /// </summary>
-        DateTimeOffset CreatedDate { get; set; }
+        DateTimeOffset CreateDate { get; set; }
     }
 }

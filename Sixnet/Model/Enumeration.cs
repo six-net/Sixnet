@@ -1,4 +1,4 @@
-﻿using System;
+﻿// "Company © 2025. All rights reserved."
 
 namespace Sixnet.Model
 {
@@ -8,7 +8,7 @@ namespace Sixnet.Model
     /// Constellation
     /// </summary>
     [Serializable]
-    public enum Constellation
+    public enum SixnetConstellation
     {
         Aquarius = 120218,
         Pisces = 219320,
@@ -22,20 +22,6 @@ namespace Sixnet.Model
         Scorpio = 10241122,
         Sagittarius = 11231221,
         Capricom = 12220119
-    }
-
-    #endregion
-
-    #region ObjectCloneMethod
-
-    /// <summary>
-    /// Defines object clone method
-    /// </summary>
-    [Serializable]
-    public enum ObjectCloneMethod
-    {
-        Binary = 2,
-        Json = 4
     }
 
     #endregion

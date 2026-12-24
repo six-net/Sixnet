@@ -1,7 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿// "Company © 2025. All rights reserved."
+
 using Microsoft.Extensions.Localization;
+
 using Sixnet.Exceptions;
 
 namespace Sixnet.Localization
@@ -12,7 +12,10 @@ namespace Sixnet.Localization
 
         public SixnetStringLocalizerFactory(IStringLocalizerFactory factory)
         {
-            ThrowHelper.ThrowArgNullIf(factory == null, nameof(factory));
+            if (factory == null)
+            {
+                throw new ArgumentNullException($"{nameof(factory)} is null");
+            }
             _factory = factory;
         }
 

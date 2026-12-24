@@ -1,180 +1,26 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq.Expressions;
+﻿// "Company © 2025. All rights reserved."
+
 using Sixnet.Development.Data;
 using Sixnet.Development.Data.Database;
 using Sixnet.Development.Data.Field;
+using Sixnet.Development.Entity;
 using Sixnet.Model.Paging;
 
 namespace Sixnet.Development.Queryable
 {
+    #region Base queryable
+
     /// <summary>
     /// Defines queryable contract
     /// </summary>
-    public partial interface ISixnetQueryable : ICondition
+    public partial interface ISixnetQueryable : ISixnetCondition
     {
         #region Properties
 
         /// <summary>
-        /// Get the queryable id
+        /// Get the queryable info
         /// </summary>
-        Guid Id { get; }
-
-        /// <summary>
-        /// Gets all conditions
-        /// </summary>
-        IEnumerable<ICondition> Conditions { get; }
-
-        /// <summary>
-        /// Gets all criterion
-        /// </summary>
-        IEnumerable<Criterion> Criteria { get; }
-
-        /// <summary>
-        /// Gets all sorts
-        /// </summary>
-        IEnumerable<SortEntry> Sorts { get; }
-
-        /// <summary>
-        /// Get the selected fields
-        /// </summary>
-        IEnumerable<IDataField> SelectedFields { get; }
-
-        /// <summary>
-        /// Get the unselected fields
-        /// </summary>
-        IEnumerable<IDataField> UnselectedFields { get; }
-
-        /// <summary>
-        /// Gets the group fields
-        /// </summary>
-        IEnumerable<IDataField> GroupFields { get; }
-
-        /// <summary>
-        /// Gets the script
-        /// </summary>
-        string Script { get; }
-
-        /// <summary>
-        /// Gets the script type
-        /// </summary>
-        DataScriptType ScriptType { get; }
-
-        /// <summary>
-        /// Gets the query text parameter
-        /// </summary>
-        IEnumerable<KeyValuePair<string, object>> ScriptParameters { get; }
-
-        /// <summary>
-        /// Gets the query command type
-        /// </summary>
-        QueryableExecutionMode ExecutionMode { get; }
-
-        /// <summary>
-        /// Gets or sets the skip data count
-        /// </summary>
-        int SkipCount { get; }
-
-        /// <summary>
-        /// Gets or sets the take data count
-        /// </summary>
-        int TakeCount { get; }
-
-        /// <summary>
-        /// Indicates whether has subquery
-        /// </summary>
-        bool HasSubquery { get; }
-
-        /// <summary>
-        /// Indicates whether has recurve
-        /// </summary>
-        bool HasRecurve { get; }
-
-        /// <summary>
-        /// Indicates whether has join
-        /// </summary>
-        bool HasJoin { get; }
-
-        /// <summary>
-        /// Indicates whether has combine
-        /// </summary>
-        bool HasCombine { get; }
-
-        /// <summary>
-        /// Indicates whether has field formatter
-        /// </summary>
-        bool HasFieldFormatter { get; }
-
-        /// <summary>
-        /// Indicates whether is a complex query
-        /// Has subquery,recurve,join,field converter
-        /// </summary>
-        bool IsComplex { get; }
-
-        /// <summary>
-        /// Gets the tree info
-        /// </summary>
-        TreeInfo TreeInfo { get; }
-
-        /// <summary>
-        /// Gets the join entries
-        /// </summary>
-        IEnumerable<JoinEntry> Joins { get; }
-
-        /// <summary>
-        /// Gets the combine entries
-        /// </summary>
-        IEnumerable<CombineEntry> Combines { get; }
-
-        /// <summary>
-        /// Gets or sets the data isolation level
-        /// </summary>
-        DataIsolationLevel? IsolationLevel { get; }
-
-        /// <summary>
-        /// Whether include archived data
-        /// </summary>
-        bool IncludeArchivedData { get; }
-
-        /// <summary>
-        /// Whether unisolated data
-        /// </summary>
-        bool UnisolatedData { get; }
-
-        /// <summary>
-        /// Gets the from type
-        /// </summary>
-        QueryableFromType FromType { get; }
-
-        /// <summary>
-        /// Gets the target queryable
-        /// </summary>
-        ISixnetQueryable TargetQueryable { get; }
-
-        /// <summary>
-        /// Gets the query output type
-        /// </summary>
-        QueryableOutputType OutputType { get; }
-
-        /// <summary>
-        /// Whether is a group queryable
-        /// </summary>
-        bool IsGroupQueryable { get; }
-
-        /// <summary>
-        /// Gets or sets the queryable
-        /// </summary>
-        ISixnetQueryable HavingQueryable { get; }
-
-        /// <summary>
-        /// Gets the split table behavior
-        /// </summary>
-        SplitTableBehavior SplitTableBehavior { get; }
-
-        /// <summary>
-        /// Whether is distinct
-        /// </summary>
-        bool IsDistincted { get; }
+        SixnetQueryableInfo Info { get; }
 
         #endregion
 
@@ -187,7 +33,7 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="condition">Group condition</param>
         /// <returns></returns>
-        ISixnetQueryable Where(ICondition condition);
+        ISixnetQueryable Where(ISixnetCondition condition);
 
         /// <summary>
         /// Append group condition
@@ -195,37 +41,19 @@ namespace Sixnet.Development.Queryable
         /// <param name="predicate">Predicate</param>
         /// <param name="condition">Group condition</param>
         /// <returns></returns>
-        ISixnetQueryable WhereIf(bool predicate, ICondition condition);
+        ISixnetQueryable WhereIf(bool predicate, ISixnetCondition condition);
 
         #endregion
 
         #region Sort
 
         /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        ISixnetQueryable OrderBy(IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        ISixnetQueryable OrderBy(string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
         /// Order by field
         /// </summary>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable OrderBy(IDataField field, bool desc = false);
+        ISixnetQueryable OrderBy(ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
@@ -233,27 +61,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable OrderBy(IEnumerable<IDataField> fields, bool desc = false);
-
-        /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        ISixnetQueryable OrderByIf(bool predicate, IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        ISixnetQueryable OrderByIf(bool predicate, string fieldName, bool desc = false, Type targetType = null);
+        ISixnetQueryable OrderBy(IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
         /// Order by field
@@ -262,7 +70,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable OrderByIf(bool predicate, IDataField field, bool desc = false);
+        ISixnetQueryable OrderByIf(bool predicate, ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
@@ -271,218 +79,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable OrderByIf(bool predicate, IEnumerable<IDataField> fields, bool desc = false);
-
-        #endregion
-
-        #region Join
-
-        #region Inner join
-
-        /// <summary>
-        /// Inner join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> InnerJoin<TFirst>(Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Inner join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="firstQueryable">First queryable</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> InnerJoin<TFirst>(ISixnetQueryable<TFirst> firstQueryable, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Inner join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> InnerJoinIf<TFirst>(bool predicate, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Inner join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="firstQueryable">First queryable</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> InnerJoinIf<TFirst>(bool predicate, ISixnetQueryable<TFirst> firstQueryable, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        #endregion
-
-        #region Left join
-
-        /// <summary>
-        /// Left join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> LeftJoin<TFirst>(Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Left join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="secondQueryable">First queryable</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> LeftJoin<TFirst>(ISixnetQueryable<TFirst> firstQueryable, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Left join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> LeftJoinIf<TFirst>(bool predicate, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Left join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="firstQueryable">First queryable</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> LeftJoinIf<TFirst>(bool predicate, ISixnetQueryable<TFirst> firstQueryable, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        #endregion
-
-        #region Right join
-
-        /// <summary>
-        /// Right join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> RightJoin<TFirst>(Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Right join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="firstQueryable">First queryable</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> RightJoin<TFirst>(ISixnetQueryable<TFirst> firstQueryable, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Right join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> RightJoinIf<TFirst>(bool predicate, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Right join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="firstQueryable">First queryable</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> RightJoinIf<TFirst>(bool predicate, ISixnetQueryable<TFirst> firstQueryable, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        #endregion
-
-        #region Full join
-
-        /// <summary>
-        /// Full join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> FullJoin<TFirst>(Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Full join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="firstQueryable">First queryable</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> FullJoin<TFirst>(ISixnetQueryable<TFirst> firstQueryable, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Full join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> FullJoinIf<TFirst>(bool predicate, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        /// <summary>
-        /// Full join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="firstQueryable">First queryable</param>
-        /// <param name="joinExpression">Join expression</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> FullJoinIf<TFirst>(bool predicate, ISixnetQueryable<TFirst> firstQueryable, Expression<Func<TFirst, bool>> joinExpression = null);
-
-        #endregion
-
-        #region Cross join
-
-        /// <summary>
-        /// Cross join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> CrossJoin<TFirst>();
-
-        /// <summary>
-        /// Cross join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="firstQueryable">First queryable</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> CrossJoin<TFirst>(ISixnetQueryable<TFirst> firstQueryable);
-
-        /// <summary>
-        /// Cross join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="predicate">Predicate</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> CrossJoinIf<TFirst>(bool predicate);
-
-        /// <summary>
-        /// Cross join
-        /// </summary>
-        /// <typeparam name="TFirst">TFirst</typeparam>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="firstQueryable">First queryable</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst> CrossJoinIf<TFirst>(bool predicate, ISixnetQueryable<TFirst> firstQueryable);
-
-        #endregion
-
-        #region Add join
-
-        /// <summary>
-        /// Add join
-        /// </summary>
-        /// <param name="joinEntries">Join entries</param>
-        /// <returns></returns>
-        ISixnetQueryable Join(params JoinEntry[] joinEntries);
-
-        #endregion
+        ISixnetQueryable OrderByIf(bool predicate, IEnumerable<ISixnetField> fields, bool desc = false);
 
         #endregion
 
@@ -493,36 +90,15 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable Select(params IDataField[] fields);
+        ISixnetQueryable Select(params ISixnetField[] fields);
 
         /// <summary>
-        /// Select fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        ISixnetQueryable Select(params string[] fieldNames);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable Unselect(params IDataField[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        ISixnetQueryable Unselect(params string[] fieldNames);
-
-        /// <summary>
-        /// Get the selected fields
+        /// Get selected fields
         /// </summary>
         /// <param name="modelType">Model type</param>
-        /// <param name="includeNecessaryFields">Whether include necessary fields</param>
+        /// <param name="includeNecessary">Whether include necessary fields</param>
         /// <returns></returns>
-        IEnumerable<IDataField> GetSelectedFields(Type modelType, bool includeNecessaryFields);
+        IEnumerable<ISixnetField> GetSelectedFields(Type modelType, bool includeNecessary);
 
         #endregion
 
@@ -531,20 +107,11 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Tree matching
         /// </summary>
-        /// <param name="dataFieldName">Data field name</param>
-        /// <param name="parentFieldName">Parent field name</param>
-        /// <param name="direction">Matching direction</param>
-        /// <returns></returns>
-        ISixnetQueryable TreeMatching(string dataFieldName, string parentFieldName, TreeMatchingDirection direction = TreeMatchingDirection.Down);
-
-        /// <summary>
-        /// Tree matching
-        /// </summary>
         /// <param name="dataField">Data field</param>
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        ISixnetQueryable TreeMatching(IDataField dataField, IDataField parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        ISixnetQueryable Tree(ISixnetField dataField, ISixnetField parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         #endregion
 
@@ -557,7 +124,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="scriptType">Script type</param>
         /// <param name="parameters">Parameters</param>
         /// <returns></returns>
-        ISixnetQueryable SetScript(string script, DataScriptType scriptType = DataScriptType.Text, object parameters = null);
+        ISixnetQueryable SetScript(string script, SixnetDataScriptType scriptType = SixnetDataScriptType.Text, object parameters = null);
 
         #endregion
 
@@ -721,7 +288,7 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable GroupBy(params IDataField[] fields);
+        ISixnetQueryable GroupBy(params ISixnetField[] fields);
 
         #endregion
 
@@ -753,6 +320,37 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         ISixnetQueryable From(ISixnetQueryable targetQueryable);
 
+        /// <summary>
+        /// From specify table
+        /// </summary>
+        /// <param name="tableNames">Table names</param>
+        /// <returns></returns>
+        ISixnetQueryable From(params string[] tableNames);
+
+        /// <summary>
+        /// As a data source
+        /// </summary>
+        /// <returns></returns>
+        ISixnetQueryable AsSource();
+
+        /// <summary>
+        /// As a data source
+        /// </summary>
+        /// <returns></returns>
+        ISixnetQueryable<TSource> AsSource<TSource>();
+
+        /// <summary>
+        /// As a temp table
+        /// </summary>
+        /// <returns></returns>
+        ISixnetQueryable AsTempTable();
+
+        /// <summary>
+        /// As a temp table
+        /// </summary>
+        /// <returns></returns>
+        ISixnetQueryable<TTable> AsTempTable<TTable>();
+
         #endregion
 
         #region Split table
@@ -777,25 +375,14 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="splitValues">Split values</param>
         /// <returns></returns>
-        ISixnetQueryable SplitTable(IEnumerable<dynamic> splitValues, SplitTableNameSelectionPattern selectionPattern = SplitTableNameSelectionPattern.Precision);
+        ISixnetQueryable SplitTable(IEnumerable<dynamic> splitValues, SixnetSplitTableNameSelectionPattern selectionPattern = SixnetSplitTableNameSelectionPattern.Precision);
 
         /// <summary>
         /// Use split table
         /// </summary>
         /// <param name="splitTableNameFilter">Split table name filter</param>
         /// <returns></returns>
-        ISixnetQueryable SplitTable(Func<IEnumerable<string>, IEnumerable<string>> splitTableNameFilter);
-
-        #endregion
-
-        #region Output
-
-        /// <summary>
-        /// Set output
-        /// </summary>
-        /// <param name="outputType">Output type</param>
-        /// <returns></returns>
-        ISixnetQueryable Output(QueryableOutputType outputType);
+        ISixnetQueryable SplitTable(Func<IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>> splitTableNameFilter);
 
         #endregion
 
@@ -857,9 +444,21 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         bool GreaterThanOrEqual(object value);
 
+        /// <summary>
+        /// Has data
+        /// </summary>
+        /// <returns></returns>
+        bool Exists();
+
+        /// <summary>
+        /// Not has data
+        /// </summary>
+        /// <returns></returns>
+        bool NotExists();
+
         #endregion
 
-        #region Archived
+        #region Filter
 
         /// <summary>
         /// Include archived
@@ -867,15 +466,84 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         ISixnetQueryable IncludeArchived();
 
-        #endregion
-
-        #region Isolation
-
         /// <summary>
-        /// Unisolated
+        /// Ignore data isolation
         /// </summary>
         /// <returns></returns>
-        ISixnetQueryable Unisolated();
+        ISixnetQueryable IgnoreIsolation();
+
+        /// <summary>
+        /// Include historical data
+        /// </summary>
+        /// <returns></returns>
+        ISixnetQueryable IncludeHistorical();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        ISixnetQueryable IgnoreFilter<TFilter>();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        ISixnetQueryable IgnoreFilter(Type filterType);
+
+        /// <summary>
+        /// Include archived
+        /// </summary>
+        /// <returns></returns>
+        ISixnetQueryable IncludeArchivedIf(bool predicate);
+
+        /// <summary>
+        /// Ignore data isolation
+        /// </summary>
+        /// <returns></returns>
+        ISixnetQueryable IgnoreIsolationIf(bool predicate);
+
+        /// <summary>
+        /// Include historical data
+        /// </summary>
+        /// <returns></returns>
+        ISixnetQueryable IncludeHistoricalIf(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        ISixnetQueryable IgnoreFilterIf<TFilter>(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        ISixnetQueryable IgnoreFilterIf(bool predicate, Type filterType);
+
+        /// <summary>
+        /// Has ignored filter
+        /// </summary>
+        /// <param name="fieldRole">Field role</param>
+        /// <returns></returns>
+        bool HasIgnoredFilter(SixnetFieldRole fieldRole);
+
+        /// <summary>
+        /// Has ignored type filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        bool HasIgnoredFilter<TFilter>();
+
+        /// <summary>
+        /// Has ignored type filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        bool HasIgnoredFilter(Type filterType);
 
         #endregion
 
@@ -889,7 +557,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="fieldsAssignment">Fields assignment</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Affected data number</returns>
-        int Update(FieldsAssignment fieldsAssignment, Action<DataOperationOptions> configure = null);
+        int Update(SixnetFieldsAssignment fieldsAssignment, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -900,7 +568,7 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="configure">Confirure options </param>
         /// <returns>Affected data number</returns>
-        int Delete(Action<DataOperationOptions> configure = null);
+        int Delete(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -912,7 +580,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="queryable">Queryable</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Data</returns>
-        T First<T>(Action<DataOperationOptions> configure = null);
+        T First<T>(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -923,7 +591,7 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="configure">Confirure options </param>
         /// <returns>Data list</returns>
-        List<T> ToList<T>(Action<DataOperationOptions> configure = null);
+        List<T> ToList<T>(Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get data list
@@ -934,7 +602,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TFirst, TSecond, TReturn>(Func<TFirst, TSecond, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TFirst, TSecond, TReturn>(Func<TFirst, TSecond, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get data list
@@ -946,7 +614,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TFirst, TSecond, TThird, TReturn>(Func<TFirst, TSecond, TThird, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TFirst, TSecond, TThird, TReturn>(Func<TFirst, TSecond, TThird, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get data list
@@ -959,7 +627,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TFirst, TSecond, TThird, TFourth, TReturn>(Func<TFirst, TSecond, TThird, TFourth, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TFirst, TSecond, TThird, TFourth, TReturn>(Func<TFirst, TSecond, TThird, TFourth, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get data list
@@ -973,7 +641,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TFirst, TSecond, TThird, TFourth, TFifth, TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TFirst, TSecond, TThird, TFourth, TFifth, TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get data list
@@ -988,7 +656,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get data list
@@ -1004,7 +672,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1016,7 +684,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="pagingFilter">Paging filter</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Paging data</returns>
-        PagingInfo<T> ToPaging<T>(PagingFilter pagingFilter, Action<DataOperationOptions> configure = null);
+        SixnetPagingInfo<T> ToPaging<T>(SixnetPagingFilter pagingFilter, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get paging
@@ -1025,7 +693,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="pageSize">Page size</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Paging data</returns>
-        PagingInfo<T> ToPaging<T>(int page, int pageSize, Action<DataOperationOptions> configure = null);
+        SixnetPagingInfo<T> ToPaging<T>(int page, int pageSize, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1036,7 +704,7 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="configure">Confirure options </param>
         /// <returns>Whether has data</returns>
-        bool Any(Action<DataOperationOptions> configure = null);
+        bool Any(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1047,7 +715,7 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="configure">Confirure options </param>
         /// <returns>Data num</returns>
-        int Count(Action<DataOperationOptions> configure = null);
+        int Count(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1059,7 +727,7 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TValue">Value type</typeparam>
         /// <param name="configure">Confirure options </param>
         /// <returns>Max value</returns>
-        TValue Max<TValue>(Action<DataOperationOptions> configure = null);
+        TValue Max<TValue>(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1071,7 +739,7 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TValue">Value type</typeparam>
         /// <param name="configure">Confirure options </param>
         /// <returns>Min value</returns>
-        TValue Min<TValue>(Action<DataOperationOptions> configure = null);
+        TValue Min<TValue>(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1083,7 +751,7 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TValue">Value type</typeparam>
         /// <param name="configure">Confirure options </param>
         /// <returns>Sum value</returns>
-        TValue Sum<TValue>(Action<DataOperationOptions> configure = null);
+        TValue Sum<TValue>(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1095,7 +763,7 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TValue">Value type</typeparam>
         /// <param name="configure">Confirure options </param>
         /// <returns>Average value</returns>
-        TValue Avg<TValue>(Action<DataOperationOptions> configure = null);
+        TValue Avg<TValue>(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1107,7 +775,7 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TValue">Value type</typeparam>
         /// <param name="configure">Confirure options </param>
         /// <returns>Value</returns>
-        TValue Scalar<TValue>(Action<DataOperationOptions> configure = null);
+        TValue Scalar<TValue>(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1123,15 +791,43 @@ namespace Sixnet.Development.Queryable
 
         #endregion
 
+        #region Read only
+
+        /// <summary>
+        /// Mark as read only
+        /// </summary>
+        /// <returns></returns>
+        ISixnetQueryable ReadOnly();
+
+        #endregion
+
         #endregion
     }
+
+    #endregion
+
+    #region Model queryable
 
     /// <summary>
     /// Defines model queryable
     /// </summary>
     public partial interface ISixnetModelQueryable<TModel> : ISixnetQueryable
     {
-        #region Data access
+        #region From
+
+        /// <summary>
+        /// As a data source
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TModel> AsSource();
+
+        /// <summary>
+        /// As a temp table
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TModel> AsTempTable();
+
+        #endregion
 
         #region First
 
@@ -1141,7 +837,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="queryable">Queryable</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Data</returns>
-        TModel First(Action<DataOperationOptions> configure = null);
+        TModel First(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1152,7 +848,7 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="configure">Confirure options </param>
         /// <returns>Data list</returns>
-        List<TModel> ToList(Action<DataOperationOptions> configure = null);
+        List<TModel> ToList(Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -1164,7 +860,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="pagingFilter">Paging filter</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Paging data</returns>
-        PagingInfo<TModel> ToPaging(PagingFilter pagingFilter, Action<DataOperationOptions> configure = null);
+        SixnetPagingInfo<TModel> ToPaging(SixnetPagingFilter pagingFilter, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get paging
@@ -1173,7 +869,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="pageSize">Page size</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Paging data</returns>
-        PagingInfo<TModel> ToPaging(int page, int pageSize, Action<DataOperationOptions> configure = null);
+        SixnetPagingInfo<TModel> ToPaging(int page, int pageSize, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion 
 
@@ -1185,12 +881,66 @@ namespace Sixnet.Development.Queryable
         /// <param name="fieldsAssignmentExpression">Fields assignment expression</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Affected data number</returns>
-        int Update(Expression<Func<TModel, bool>> fieldsAssignmentExpression, Action<DataOperationOptions> configure = null);
+        int Update(Expression<Func<TModel, bool>> fieldsAssignmentExpression, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
+
+        #region Max
+
+        /// <summary>
+        /// Get max value
+        /// </summary>
+        /// <typeparam name="TValue">Value type</typeparam>
+        /// <param name="field">Field </param>
+        /// <param name="configure">Confirure options </param>
+        /// <returns>Max value</returns>
+        TValue Max<TValue>(Expression<Func<TModel, TValue>> field, Action<SixnetDataOperationOptions> configure = null);
+
+        #endregion
+
+        #region Min
+
+        /// <summary>
+        /// Get min value
+        /// </summary>
+        /// <typeparam name="TValue">Value type</typeparam>
+        /// <param name="field">Field </param>
+        /// <param name="configure">Confirure options </param>
+        /// <returns>Min value</returns>
+        TValue Min<TValue>(Expression<Func<TModel, TValue>> field, Action<SixnetDataOperationOptions> configure = null);
+
+        #endregion
+
+        #region Sum
+
+        /// <summary>
+        /// Get sum value
+        /// </summary>
+        /// <typeparam name="TValue">Value type</typeparam>
+        /// <param name="field">Field </param>
+        /// <param name="configure">Confirure options </param>
+        /// <returns>Sum value</returns>
+        TValue Sum<TValue>(Expression<Func<TModel, TValue>> field, Action<SixnetDataOperationOptions> configure = null);
+
+        #endregion
+
+        #region Avg
+
+        /// <summary>
+        /// Get average value
+        /// </summary>
+        /// <typeparam name="TValue">Value type</typeparam>
+        /// <param name="field">Field </param>
+        /// <param name="configure">Confirure options </param>
+        /// <returns>Average value</returns>
+        TValue Avg<TValue>(Expression<Func<TModel, TValue>> field, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
     }
+
+    #endregion
+
+    #region One
 
     /// <summary>
     /// Defines queryable contract
@@ -1198,9 +948,22 @@ namespace Sixnet.Development.Queryable
     /// <typeparam name="TFirst">TFirst</typeparam>
     public partial interface ISixnetQueryable<TFirst> : ISixnetModelQueryable<TFirst>
     {
-        #region Methods
-
         #region Condition
+
+        /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> Where(ISixnetCondition condition);
+
+        /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> WhereIf(bool predicate, ISixnetCondition condition);
 
         /// <summary>
         /// Append condition
@@ -1208,7 +971,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst> Where(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst> Where(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -1217,37 +980,19 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
         #region Sort
 
         /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst> OrderBy(IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst> OrderBy(string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
         /// Order by field
         /// </summary>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> OrderBy(IDataField field, bool desc = false);
+        new ISixnetQueryable<TFirst> OrderBy(ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
@@ -1255,27 +1000,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> OrderBy(IEnumerable<IDataField> fields, bool desc = false);
-
-        /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst> OrderByIf(bool predicate, IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst> OrderByIf(bool predicate, string fieldName, bool desc = false, Type targetType = null);
+        new ISixnetQueryable<TFirst> OrderBy(IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
         /// Order by field
@@ -1284,7 +1009,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> OrderByIf(bool predicate, IDataField field, bool desc = false);
+        new ISixnetQueryable<TFirst> OrderByIf(bool predicate, ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
@@ -1293,24 +1018,24 @@ namespace Sixnet.Development.Queryable
         /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> OrderByIf(bool predicate, IEnumerable<IDataField> fields, bool desc = false);
+        new ISixnetQueryable<TFirst> OrderByIf(bool predicate, IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst> OrderBy(Expression<Func<TFirst, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst> OrderBy(Expression<Func<TFirst, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst> OrderByIf(bool predicate, Expression<Func<TFirst, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst> OrderByIf(bool predicate, Expression<Func<TFirst, object>> fields, bool desc = false);
 
         #endregion
 
@@ -1322,27 +1047,30 @@ namespace Sixnet.Development.Queryable
         /// Inner join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> InnerJoin<TSecond>(Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> InnerJoin<TSecond>(Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="secondQueryable">Second queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> InnerJoin<TSecond>(ISixnetQueryable<TSecond> secondQueryable, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> InnerJoin<TSecond>(ISixnetQueryable secondQueryable, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> InnerJoinIf<TSecond>(bool predicate, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> InnerJoinIf<TSecond>(bool predicate, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
@@ -1350,9 +1078,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="secondQueryable">Second queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> InnerJoinIf<TSecond>(bool predicate, ISixnetQueryable<TSecond> secondQueryable, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> InnerJoinIf<TSecond>(bool predicate, ISixnetQueryable secondQueryable, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -1362,27 +1091,30 @@ namespace Sixnet.Development.Queryable
         /// Left join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> LeftJoin<TSecond>(Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> LeftJoin<TSecond>(Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="secondQueryable">Second queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> LeftJoin<TSecond>(ISixnetQueryable<TSecond> secondQueryable, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> LeftJoin<TSecond>(ISixnetQueryable secondQueryable, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> LeftJoinIf<TSecond>(bool predicate, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> LeftJoinIf<TSecond>(bool predicate, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
@@ -1390,9 +1122,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="secondQueryable">Second queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> LeftJoinIf<TSecond>(bool predicate, ISixnetQueryable<TSecond> secondQueryable, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> LeftJoinIf<TSecond>(bool predicate, ISixnetQueryable secondQueryable, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -1402,27 +1135,30 @@ namespace Sixnet.Development.Queryable
         /// Right join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> RightJoin<TSecond>(Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> RightJoin<TSecond>(Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="secondQueryable">Second queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> RightJoin<TSecond>(ISixnetQueryable<TSecond> secondQueryable, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> RightJoin<TSecond>(ISixnetQueryable secondQueryable, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> RightJoinIf<TSecond>(bool predicate, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> RightJoinIf<TSecond>(bool predicate, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
@@ -1430,9 +1166,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="secondQueryable">Second queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> RightJoinIf<TSecond>(bool predicate, ISixnetQueryable<TSecond> secondQueryable, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> RightJoinIf<TSecond>(bool predicate, ISixnetQueryable secondQueryable, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -1442,27 +1179,30 @@ namespace Sixnet.Development.Queryable
         /// Full join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> FullJoin<TSecond>(Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> FullJoin<TSecond>(Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="secondQueryable">Second queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> FullJoin<TSecond>(ISixnetQueryable<TSecond> secondQueryable, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> FullJoin<TSecond>(ISixnetQueryable secondQueryable, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> FullJoinIf<TSecond>(bool predicate, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> FullJoinIf<TSecond>(bool predicate, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
@@ -1470,9 +1210,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="secondQueryable">Second queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> FullJoinIf<TSecond>(bool predicate, ISixnetQueryable<TSecond> secondQueryable, Expression<Func<TFirst, TSecond, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond> FullJoinIf<TSecond>(bool predicate, ISixnetQueryable secondQueryable, Expression<Func<TFirst, TSecond, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -1482,24 +1223,27 @@ namespace Sixnet.Development.Queryable
         /// Cross join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> CrossJoin<TSecond>();
+        new ISixnetQueryable<TFirst, TSecond> CrossJoin<TSecond>(Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="secondQueryable">Second queryable</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> CrossJoin<TSecond>(ISixnetQueryable<TSecond> secondQueryable);
+        new ISixnetQueryable<TFirst, TSecond> CrossJoin<TSecond>(ISixnetQueryable secondQueryable, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
         /// </summary>
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="predicate">Predicate</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> CrossJoinIf<TSecond>(bool predicate);
+        new ISixnetQueryable<TFirst, TSecond> CrossJoinIf<TSecond>(bool predicate, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
@@ -1507,8 +1251,9 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSecond">TSecond</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="secondQueryable">Second queryable</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> CrossJoinIf<TSecond>(bool predicate, ISixnetQueryable<TSecond> secondQueryable);
+        new ISixnetQueryable<TFirst, TSecond> CrossJoinIf<TSecond>(bool predicate, ISixnetQueryable secondQueryable, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -1517,9 +1262,10 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Add join
         /// </summary>
-        /// <param name="joinEntries">Join entries</param>
+        /// <param name="joinEntry">Join entry</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> Join(params JoinEntry[] joinEntries);
+        new ISixnetQueryable<TFirst> Join(SixnetJoinEntry joinEntry, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -1532,42 +1278,28 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> Select(params IDataField[] fields);
-
-        /// <summary>
-        /// Select fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst> Select(params string[] fieldNames);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst> Unselect(params IDataField[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst> Unselect(params string[] fieldNames);
+        new ISixnetQueryable<TFirst> Select(params ISixnetField[] fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst> Select(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst> Select<TResult>(Expression<Func<TFirst, TResult>> fields);
 
         /// <summary>
-        /// Unselect fields
+        /// Select fields as a data source
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst> Unselect(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TResult>> fields);
 
         #endregion
 
@@ -1576,20 +1308,11 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Tree matching
         /// </summary>
-        /// <param name="dataFieldName">Data field name</param>
-        /// <param name="parentFieldName">Parent field name</param>
-        /// <param name="direction">Matching direction</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst> TreeMatching(string dataFieldName, string parentFieldName, TreeMatchingDirection direction = TreeMatchingDirection.Down);
-
-        /// <summary>
-        /// Tree matching
-        /// </summary>
         /// <param name="dataField">Data field</param>
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> TreeMatching(IDataField dataField, IDataField parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        new ISixnetQueryable<TFirst> Tree(ISixnetField dataField, ISixnetField parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         /// <summary>
         /// Tree match
@@ -1598,7 +1321,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst> TreeMatching(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        ISixnetQueryable<TFirst> Tree(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         #endregion
 
@@ -1745,14 +1468,14 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> GroupBy(params IDataField[] fields);
+        new ISixnetQueryable<TFirst> GroupBy(params ISixnetField[] fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst> GroupBy(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst> GroupBy(Expression<Func<TFirst, object>> fields);
 
         #endregion
 
@@ -1764,7 +1487,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst> Having(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst> Having(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -1773,7 +1496,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
@@ -1785,6 +1508,13 @@ namespace Sixnet.Development.Queryable
         /// <param name="targetQueryable">Target queryable</param>
         /// <returns></returns>
         new ISixnetQueryable<TFirst> From(ISixnetQueryable targetQueryable);
+
+        /// <summary>
+        /// From specify table
+        /// </summary>
+        /// <param name="tableNames">Table names</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> From(params string[] tableNames);
 
         #endregion
 
@@ -1810,29 +1540,18 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="splitValues">Split values</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> SplitTable(IEnumerable<dynamic> splitValues, SplitTableNameSelectionPattern selectionPattern = SplitTableNameSelectionPattern.Precision);
+        new ISixnetQueryable<TFirst> SplitTable(IEnumerable<dynamic> splitValues, SixnetSplitTableNameSelectionPattern selectionPattern = SixnetSplitTableNameSelectionPattern.Precision);
 
         /// <summary>
         /// Use split table
         /// </summary>
         /// <param name="splitTableNameFilter">Split table name filter</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> SplitTable(Func<IEnumerable<string>, IEnumerable<string>> splitTableNameFilter);
+        new ISixnetQueryable<TFirst> SplitTable(Func<IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>> splitTableNameFilter);
 
         #endregion
 
-        #region Output
-
-        /// <summary>
-        /// Set output
-        /// </summary>
-        /// <param name="outputType">Output type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst> Output(QueryableOutputType outputType);
-
-        #endregion
-
-        #region Archived
+        #region Filter
 
         /// <summary>
         /// Include archived
@@ -1840,15 +1559,63 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         new ISixnetQueryable<TFirst> IncludeArchived();
 
-        #endregion
-
-        #region Isolation
-
         /// <summary>
-        /// Unisolated
+        /// Ignore data isolation
         /// </summary>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst> Unisolated();
+        new ISixnetQueryable<TFirst> IgnoreIsolation();
+
+        /// <summary>
+        /// Include historical data
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> IncludeHistorical();
+
+        /// <summary>
+        /// Include historical data
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> IncludeHistoricalIf(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> IgnoreFilter<TFilter>();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> IgnoreFilter(Type filterType);
+
+        /// <summary>
+        /// Include archived
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> IncludeArchivedIf(bool predicate);
+
+        /// <summary>
+        /// Ignore data isolation
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> IgnoreIsolationIf(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> IgnoreFilterIf<TFilter>(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> IgnoreFilterIf(bool predicate, Type filterType);
 
         #endregion
 
@@ -1862,8 +1629,20 @@ namespace Sixnet.Development.Queryable
 
         #endregion
 
+        #region Read only
+
+        /// <summary>
+        /// Mark as read only
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst> ReadOnly();
+
         #endregion
     }
+
+    #endregion
+
+    #region Two
 
     /// <summary>
     /// Defines queryable contract
@@ -1872,17 +1651,30 @@ namespace Sixnet.Development.Queryable
     /// <typeparam name="TSecond">TSecond</typeparam>
     public partial interface ISixnetQueryable<TFirst, TSecond> : ISixnetModelQueryable<TFirst>
     {
-        #region Methods
-
         #region Condition
 
         /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> Where(ISixnetCondition condition);
+
+        /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> WhereIf(bool predicate, ISixnetCondition condition);
+
+        /// <summary>
         /// Append condition
         /// </summary>
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> Where(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond> Where(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -1891,7 +1683,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -1899,7 +1691,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> Where(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond> Where(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -1908,83 +1700,79 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
         #region Sort
 
         /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> OrderBy(IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> OrderBy(string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> OrderByIf(bool predicate, IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> OrderByIf(bool predicate, string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
         /// Order by field
         /// </summary>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> OrderBy(Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond> OrderBy(ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> OrderByIf(bool predicate, Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond> OrderBy(IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
         /// Order by field
         /// </summary>
+        /// <param name="predicate">Predicate</param>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> OrderBy(Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond> OrderByIf(bool predicate, ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> OrderByIf(bool predicate, Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond> OrderByIf(bool predicate, IEnumerable<ISixnetField> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond> OrderBy(Expression<Func<TFirst, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond> OrderByIf(bool predicate, Expression<Func<TFirst, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond> OrderBy(Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
 
         #endregion
 
@@ -1996,27 +1784,30 @@ namespace Sixnet.Development.Queryable
         /// Inner join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> InnerJoin<TThird>(Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> InnerJoin<TThird>(Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="thirdQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> InnerJoin<TThird>(ISixnetQueryable<TThird> thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> InnerJoin<TThird>(ISixnetQueryable thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> InnerJoinIf<TThird>(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> InnerJoinIf<TThird>(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
@@ -2024,9 +1815,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="thirdQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> InnerJoinIf<TThird>(bool predicate, ISixnetQueryable<TThird> thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> InnerJoinIf<TThird>(bool predicate, ISixnetQueryable thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2036,27 +1828,30 @@ namespace Sixnet.Development.Queryable
         /// Left join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> LeftJoin<TThird>(Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> LeftJoin<TThird>(Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="thirdQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> LeftJoin<TThird>(ISixnetQueryable<TThird> thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> LeftJoin<TThird>(ISixnetQueryable thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> LeftJoinIf<TThird>(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> LeftJoinIf<TThird>(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
@@ -2064,9 +1859,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="thirdQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> LeftJoinIf<TThird>(bool predicate, ISixnetQueryable<TThird> thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> LeftJoinIf<TThird>(bool predicate, ISixnetQueryable thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2076,27 +1872,30 @@ namespace Sixnet.Development.Queryable
         /// Right join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> RightJoin<TThird>(Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> RightJoin<TThird>(Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="thirdQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> RightJoin<TThird>(ISixnetQueryable<TThird> thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> RightJoin<TThird>(ISixnetQueryable thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> RightJoinIf<TThird>(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> RightJoinIf<TThird>(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
@@ -2104,9 +1903,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="thirdQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> RightJoinIf<TThird>(bool predicate, ISixnetQueryable<TThird> thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> RightJoinIf<TThird>(bool predicate, ISixnetQueryable thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2116,27 +1916,30 @@ namespace Sixnet.Development.Queryable
         /// Full join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> FullJoin<TThird>(Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> FullJoin<TThird>(Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="thirdQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> FullJoin<TThird>(ISixnetQueryable<TThird> thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> FullJoin<TThird>(ISixnetQueryable thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> FullJoinIf<TThird>(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> FullJoinIf<TThird>(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
@@ -2144,9 +1947,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="thirdQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> FullJoinIf<TThird>(bool predicate, ISixnetQueryable<TThird> thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird> FullJoinIf<TThird>(bool predicate, ISixnetQueryable thirdQueryable, Expression<Func<TFirst, TSecond, TThird, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2156,24 +1960,27 @@ namespace Sixnet.Development.Queryable
         /// Cross join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> CrossJoin<TThird>();
+        new ISixnetQueryable<TFirst, TSecond, TThird> CrossJoin<TThird>(Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="thirdQueryable">Third queryable</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> CrossJoin<TThird>(ISixnetQueryable<TThird> thirdQueryable);
+        new ISixnetQueryable<TFirst, TSecond, TThird> CrossJoin<TThird>(ISixnetQueryable thirdQueryable, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
         /// </summary>
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="predicate">Predicate</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> CrossJoinIf<TThird>(bool predicate);
+        new ISixnetQueryable<TFirst, TSecond, TThird> CrossJoinIf<TThird>(bool predicate, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
@@ -2181,8 +1988,9 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TThird">TThird</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="thirdQueryable">Third queryable</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> CrossJoinIf<TThird>(bool predicate, ISixnetQueryable<TThird> thirdQueryable);
+        new ISixnetQueryable<TFirst, TSecond, TThird> CrossJoinIf<TThird>(bool predicate, ISixnetQueryable thirdQueryable, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2191,9 +1999,10 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Add join
         /// </summary>
-        /// <param name="joinEntries">Join entries</param>
+        /// <param name="joinEntry">Join entry</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> Join(params JoinEntry[] joinEntries);
+        new ISixnetQueryable<TFirst, TSecond> Join(SixnetJoinEntry joinEntry, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2206,49 +2015,49 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> Select(params IDataField[] fields);
-
-        /// <summary>
-        /// Select fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> Select(params string[] fieldNames);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> Unselect(params string[] fieldNames);
+        new ISixnetQueryable<TFirst, TSecond> Select(params ISixnetField[] fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> Select(params Expression<Func<TFirst, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> Unselect(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond> Select<TResult>(Expression<Func<TFirst, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> Select(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond> Select<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
 
         /// <summary>
-        /// Unselect fields
+        /// Select fields as a data source
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> Unselect(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
 
         #endregion
 
@@ -2257,20 +2066,11 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Tree matching
         /// </summary>
-        /// <param name="dataFieldName">Data field name</param>
-        /// <param name="parentFieldName">Parent field name</param>
-        /// <param name="direction">Matching direction</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> TreeMatching(string dataFieldName, string parentFieldName, TreeMatchingDirection direction = TreeMatchingDirection.Down);
-
-        /// <summary>
-        /// Tree matching
-        /// </summary>
         /// <param name="dataField">Data field</param>
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> TreeMatching(IDataField dataField, IDataField parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        new ISixnetQueryable<TFirst, TSecond> Tree(ISixnetField dataField, ISixnetField parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         /// <summary>
         /// Tree match
@@ -2279,7 +2079,16 @@ namespace Sixnet.Development.Queryable
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> TreeMatching(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        ISixnetQueryable<TFirst, TSecond> Tree(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond> Tree(Expression<Func<TFirst, TSecond, object>> dataField, Expression<Func<TFirst, TSecond, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         #endregion
 
@@ -2426,21 +2235,21 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> GroupBy(params IDataField[] fields);
+        new ISixnetQueryable<TFirst, TSecond> GroupBy(params ISixnetField[] fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> GroupBy(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond> GroupBy(Expression<Func<TFirst, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> GroupBy(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond> GroupBy(Expression<Func<TFirst, TSecond, object>> fields);
 
         #endregion
 
@@ -2452,7 +2261,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> Having(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond> Having(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -2461,7 +2270,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -2469,7 +2278,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> Having(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond> Having(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -2478,7 +2287,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
@@ -2490,6 +2299,13 @@ namespace Sixnet.Development.Queryable
         /// <param name="targetQueryable">Target queryable</param>
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond> From(ISixnetQueryable targetQueryable);
+
+        /// <summary>
+        /// From specify table
+        /// </summary>
+        /// <param name="tableNames">Table names</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> From(params string[] tableNames);
 
         #endregion
 
@@ -2515,29 +2331,30 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="splitValues">Split values</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> SplitTable(IEnumerable<dynamic> splitValues, SplitTableNameSelectionPattern selectionPattern = SplitTableNameSelectionPattern.Precision);
+        new ISixnetQueryable<TFirst, TSecond> SplitTable(IEnumerable<dynamic> splitValues, SixnetSplitTableNameSelectionPattern selectionPattern = SixnetSplitTableNameSelectionPattern.Precision);
 
         /// <summary>
         /// Use split table
         /// </summary>
         /// <param name="splitTableNameFilter">Split table name filter</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> SplitTable(Func<IEnumerable<string>, IEnumerable<string>> splitTableNameFilter);
+        new ISixnetQueryable<TFirst, TSecond> SplitTable(Func<IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>> splitTableNameFilter);
 
         #endregion
 
-        #region Output
+        #region Filter
 
         /// <summary>
-        /// Set output
+        /// Include historical data
         /// </summary>
-        /// <param name="outputType">Output type</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> Output(QueryableOutputType outputType);
+        new ISixnetQueryable<TFirst, TSecond> IncludeHistorical();
 
-        #endregion
-
-        #region Archived
+        /// <summary>
+        /// Include historical data
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> IncludeHistoricalIf(bool predicate);
 
         /// <summary>
         /// Include archived
@@ -2545,15 +2362,51 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond> IncludeArchived();
 
-        #endregion
-
-        #region Isolation
-
         /// <summary>
-        /// Unisolated
+        /// Ignore data isolation
         /// </summary>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond> Unisolated();
+        new ISixnetQueryable<TFirst, TSecond> IgnoreIsolation();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> IgnoreFilter<TFilter>();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> IgnoreFilter(Type filterType);
+
+        /// <summary>
+        /// Include archived
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> IncludeArchivedIf(bool predicate);
+
+        /// <summary>
+        /// Ignore data isolation
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> IgnoreIsolationIf(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> IgnoreFilterIf<TFilter>(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> IgnoreFilterIf(bool predicate, Type filterType);
 
         #endregion
 
@@ -2568,7 +2421,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -2584,8 +2437,20 @@ namespace Sixnet.Development.Queryable
 
         #endregion
 
+        #region Read only
+
+        /// <summary>
+        /// Mark as read only
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond> ReadOnly();
+
         #endregion
     }
+
+    #endregion
+
+    #region Three
 
     /// <summary>
     /// Defines queryable contract
@@ -2595,17 +2460,30 @@ namespace Sixnet.Development.Queryable
     /// <typeparam name="TThird">TThird</typeparam>
     public partial interface ISixnetQueryable<TFirst, TSecond, TThird> : ISixnetModelQueryable<TFirst>
     {
-        #region Methods
-
         #region Condition
 
         /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> Where(ISixnetCondition condition);
+
+        /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> WhereIf(bool predicate, ISixnetCondition condition);
+
+        /// <summary>
         /// Append condition
         /// </summary>
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Where(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird> Where(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -2614,7 +2492,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -2622,24 +2500,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Where(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Where(Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird> Where(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -2648,100 +2509,113 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird> Where(Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
         #region Sort
 
         /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> OrderBy(IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> OrderBy(string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> OrderByIf(bool predicate, IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> OrderByIf(bool predicate, string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
         /// Order by field
         /// </summary>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> OrderBy(Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird> OrderBy(ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> OrderByIf(bool predicate, Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird> OrderBy(IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
         /// Order by field
         /// </summary>
+        /// <param name="predicate">Predicate</param>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> OrderBy(Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird> OrderByIf(bool predicate, ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> OrderByIf(bool predicate, Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird> OrderByIf(bool predicate, IEnumerable<ISixnetField> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird> OrderBy(Expression<Func<TFirst, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird> OrderByIf(bool predicate, Expression<Func<TFirst, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by field
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> OrderBy(Expression<Func<TThird, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird> OrderBy(Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> OrderByIf(bool predicate, Expression<Func<TThird, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird> OrderBy(Expression<Func<TFirst, TSecond, TThird, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, object>> fields, bool desc = false);
 
         #endregion
 
@@ -2753,27 +2627,30 @@ namespace Sixnet.Development.Queryable
         /// Inner join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> InnerJoin<TFourth>(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> InnerJoin<TFourth>(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="fourthQueryable">Fourth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> InnerJoin<TFourth>(ISixnetQueryable<TFourth> fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> InnerJoin<TFourth>(ISixnetQueryable fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> InnerJoinIf<TFourth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> InnerJoinIf<TFourth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
@@ -2781,9 +2658,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="fourthQueryable">Fourth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> InnerJoinIf<TFourth>(bool predicate, ISixnetQueryable<TFourth> fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> InnerJoinIf<TFourth>(bool predicate, ISixnetQueryable fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2793,27 +2671,30 @@ namespace Sixnet.Development.Queryable
         /// Left join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> LeftJoin<TFourth>(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> LeftJoin<TFourth>(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="fourthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> LeftJoin<TFourth>(ISixnetQueryable<TFourth> fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> LeftJoin<TFourth>(ISixnetQueryable fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> LeftJoinIf<TFourth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> LeftJoinIf<TFourth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
@@ -2821,9 +2702,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="fourthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> LeftJoinIf<TFourth>(bool predicate, ISixnetQueryable<TFourth> fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> LeftJoinIf<TFourth>(bool predicate, ISixnetQueryable fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2833,27 +2715,30 @@ namespace Sixnet.Development.Queryable
         /// Right join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> RightJoin<TFourth>(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> RightJoin<TFourth>(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="fourthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> RightJoin<TFourth>(ISixnetQueryable<TFourth> fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> RightJoin<TFourth>(ISixnetQueryable fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> RightJoinIf<TFourth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> RightJoinIf<TFourth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
@@ -2861,9 +2746,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="fourthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> RightJoinIf<TFourth>(bool predicate, ISixnetQueryable<TFourth> fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> RightJoinIf<TFourth>(bool predicate, ISixnetQueryable fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2873,27 +2759,30 @@ namespace Sixnet.Development.Queryable
         /// Full join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> FullJoin<TFourth>(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> FullJoin<TFourth>(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="fourthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> FullJoin<TFourth>(ISixnetQueryable<TFourth> fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> FullJoin<TFourth>(ISixnetQueryable fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> FullJoinIf<TFourth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> FullJoinIf<TFourth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
@@ -2901,9 +2790,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="fourthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> FullJoinIf<TFourth>(bool predicate, ISixnetQueryable<TFourth> fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> FullJoinIf<TFourth>(bool predicate, ISixnetQueryable fourthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2914,7 +2804,7 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> CrossJoin<TFourth>();
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> CrossJoin<TFourth>(Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
@@ -2922,7 +2812,7 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="fourthQueryable">Third queryable</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> CrossJoin<TFourth>(ISixnetQueryable<TFourth> fourthQueryable);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> CrossJoin<TFourth>(ISixnetQueryable fourthQueryable, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
@@ -2930,7 +2820,7 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFourth">TFourth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> CrossJoinIf<TFourth>(bool predicate);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> CrossJoinIf<TFourth>(bool predicate, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
@@ -2939,7 +2829,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="predicate">Predicate</param>
         /// <param name="fourthQueryable">Third queryable</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> CrossJoinIf<TFourth>(bool predicate, ISixnetQueryable<TFourth> fourthQueryable);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> CrossJoinIf<TFourth>(bool predicate, ISixnetQueryable fourthQueryable, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2948,9 +2838,10 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Add join
         /// </summary>
-        /// <param name="joinEntries">Join entries</param>
+        /// <param name="joinEntry">Join entry</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> Join(params JoinEntry[] joinEntries);
+        new ISixnetQueryable<TFirst, TSecond, TThird> Join(SixnetJoinEntry joinEntry, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -2963,63 +2854,70 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> Select(params IDataField[] fields);
-
-        /// <summary>
-        /// Select fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> Select(params string[] fieldNames);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> Unselect(params string[] fieldNames);
+        new ISixnetQueryable<TFirst, TSecond, TThird> Select(params ISixnetField[] fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Select(params Expression<Func<TFirst, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Unselect(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird> Select<TResult>(Expression<Func<TFirst, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Select(params Expression<Func<TSecond, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Unselect(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird> Select<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Select(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
 
         /// <summary>
-        /// Unselect fields
+        /// Select fields as a data source
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Unselect(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
 
         #endregion
 
@@ -3032,16 +2930,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> TreeMatching(string dataField, string parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
-
-        /// <summary>
-        /// Tree matching
-        /// </summary>
-        /// <param name="dataField">Data field</param>
-        /// <param name="parentField">Parent field</param>
-        /// <param name="direction">Matching direction</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> TreeMatching(IDataField dataField, IDataField parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        new ISixnetQueryable<TFirst, TSecond, TThird> Tree(ISixnetField dataField, ISixnetField parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         /// <summary>
         /// Tree match
@@ -3050,7 +2939,25 @@ namespace Sixnet.Development.Queryable
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> TreeMatching(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        ISixnetQueryable<TFirst, TSecond, TThird> Tree(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird> Tree(Expression<Func<TFirst, TSecond, object>> dataField, Expression<Func<TFirst, TSecond, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird> Tree(Expression<Func<TFirst, TSecond, TThird, object>> dataField, Expression<Func<TFirst, TSecond, TThird, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         #endregion
 
@@ -3197,28 +3104,28 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> GroupBy(params IDataField[] fields);
+        new ISixnetQueryable<TFirst, TSecond, TThird> GroupBy(params ISixnetField[] fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> GroupBy(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird> GroupBy(Expression<Func<TFirst, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> GroupBy(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird> GroupBy(Expression<Func<TFirst, TSecond, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> GroupBy(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird> GroupBy(Expression<Func<TFirst, TSecond, TThird, object>> fields);
 
         #endregion
 
@@ -3230,7 +3137,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Having(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird> Having(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -3239,7 +3146,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -3247,24 +3154,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Having(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> Having(Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird> Having(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -3273,7 +3163,24 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird> Having(Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
@@ -3285,6 +3192,13 @@ namespace Sixnet.Development.Queryable
         /// <param name="targetQueryable">Target queryable</param>
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond, TThird> From(ISixnetQueryable targetQueryable);
+
+        /// <summary>
+        /// From specify table
+        /// </summary>
+        /// <param name="tableNames">Table names</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> From(params string[] tableNames);
 
         #endregion
 
@@ -3310,29 +3224,30 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="splitValues">Split values</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> SplitTable(IEnumerable<dynamic> splitValues, SplitTableNameSelectionPattern selectionPattern = SplitTableNameSelectionPattern.Precision);
+        new ISixnetQueryable<TFirst, TSecond, TThird> SplitTable(IEnumerable<dynamic> splitValues, SixnetSplitTableNameSelectionPattern selectionPattern = SixnetSplitTableNameSelectionPattern.Precision);
 
         /// <summary>
         /// Use split table
         /// </summary>
         /// <param name="splitTableNameFilter">Split table name filter</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> SplitTable(Func<IEnumerable<string>, IEnumerable<string>> splitTableNameFilter);
+        new ISixnetQueryable<TFirst, TSecond, TThird> SplitTable(Func<IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>> splitTableNameFilter);
 
         #endregion
 
-        #region Output
+        #region Filter
 
         /// <summary>
-        /// Set output
+        /// Include historical data
         /// </summary>
-        /// <param name="outputType">Output type</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> Output(QueryableOutputType outputType);
+        new ISixnetQueryable<TFirst, TSecond, TThird> IncludeHistorical();
 
-        #endregion
-
-        #region Archived
+        /// <summary>
+        /// Include historical data
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> IncludeHistoricalIf(bool predicate);
 
         /// <summary>
         /// Include archived
@@ -3340,15 +3255,51 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond, TThird> IncludeArchived();
 
-        #endregion
-
-        #region Isolation
-
         /// <summary>
-        /// Unisolated
+        /// Ignore data isolation
         /// </summary>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird> Unisolated();
+        new ISixnetQueryable<TFirst, TSecond, TThird> IgnoreIsolation();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> IgnoreFilter<TFilter>();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> IgnoreFilter(Type filterType);
+
+        /// <summary>
+        /// Include archived
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> IncludeArchivedIf(bool predicate);
+
+        /// <summary>
+        /// Ignore data isolation
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> IgnoreIsolationIf(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> IgnoreFilterIf<TFilter>(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> IgnoreFilterIf(bool predicate, Type filterType);
 
         #endregion
 
@@ -3363,7 +3314,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TThird, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TThird, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -3379,8 +3330,20 @@ namespace Sixnet.Development.Queryable
 
         #endregion
 
+        #region Read only
+
+        /// <summary>
+        /// Mark as read only
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird> ReadOnly();
+
         #endregion
     }
+
+    #endregion
+
+    #region Four
 
     /// <summary>
     /// Defines queryable contract
@@ -3391,17 +3354,30 @@ namespace Sixnet.Development.Queryable
     /// <typeparam name="TFourth">TFourth</typeparam>
     public partial interface ISixnetQueryable<TFirst, TSecond, TThird, TFourth> : ISixnetModelQueryable<TFirst>
     {
-        #region Methods
-
         #region Condition
 
         /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Where(ISixnetCondition condition);
+
+        /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> WhereIf(bool predicate, ISixnetCondition condition);
+
+        /// <summary>
         /// Append condition
         /// </summary>
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Where(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Where(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -3410,7 +3386,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -3418,24 +3394,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Where(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Where(Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Where(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -3444,7 +3403,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -3452,7 +3411,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Where(Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -3461,117 +3420,130 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
         #region Sort
 
         /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
         /// Order by field
         /// </summary>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
         /// Order by field
         /// </summary>
+        /// <param name="predicate">Predicate</param>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(Expression<Func<TThird, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(Expression<Func<TFirst, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, Expression<Func<TThird, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, Expression<Func<TFirst, object>> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(Expression<Func<TFourth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, Expression<Func<TFourth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(Expression<Func<TFirst, TSecond, TThird, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderBy(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields, bool desc = false);
 
         #endregion
 
@@ -3583,27 +3555,30 @@ namespace Sixnet.Development.Queryable
         /// Inner join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> InnerJoin<TFifth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> InnerJoin<TFifth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="fifthQueryable">Fifth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> InnerJoin<TFifth>(ISixnetQueryable<TFifth> fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> InnerJoin<TFifth>(ISixnetQueryable fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> InnerJoinIf<TFifth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> InnerJoinIf<TFifth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
@@ -3611,9 +3586,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="fifthQueryable">Fifth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> InnerJoinIf<TFifth>(bool predicate, ISixnetQueryable<TFifth> fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> InnerJoinIf<TFifth>(bool predicate, ISixnetQueryable fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -3623,27 +3599,30 @@ namespace Sixnet.Development.Queryable
         /// Left join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> LeftJoin<TFifth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> LeftJoin<TFifth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="fifthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> LeftJoin<TFifth>(ISixnetQueryable<TFifth> fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> LeftJoin<TFifth>(ISixnetQueryable fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> LeftJoinIf<TFifth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> LeftJoinIf<TFifth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
@@ -3651,9 +3630,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="fifthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> LeftJoinIf<TFifth>(bool predicate, ISixnetQueryable<TFifth> fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> LeftJoinIf<TFifth>(bool predicate, ISixnetQueryable fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -3663,27 +3643,30 @@ namespace Sixnet.Development.Queryable
         /// Right join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> RightJoin<TFifth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> RightJoin<TFifth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="fifthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> RightJoin<TFifth>(ISixnetQueryable<TFifth> fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> RightJoin<TFifth>(ISixnetQueryable fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> RightJoinIf<TFifth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> RightJoinIf<TFifth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
@@ -3691,9 +3674,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="fifthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> RightJoinIf<TFifth>(bool predicate, ISixnetQueryable<TFifth> fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> RightJoinIf<TFifth>(bool predicate, ISixnetQueryable fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -3703,27 +3687,30 @@ namespace Sixnet.Development.Queryable
         /// Full join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> FullJoin<TFifth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> FullJoin<TFifth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="fifthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> FullJoin<TFifth>(ISixnetQueryable<TFifth> fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> FullJoin<TFifth>(ISixnetQueryable fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> FullJoinIf<TFifth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> FullJoinIf<TFifth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
@@ -3731,9 +3718,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="fifthQueryable">Third queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> FullJoinIf<TFifth>(bool predicate, ISixnetQueryable<TFifth> fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> FullJoinIf<TFifth>(bool predicate, ISixnetQueryable fifthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion 
 
@@ -3743,24 +3731,27 @@ namespace Sixnet.Development.Queryable
         /// Cross join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> CrossJoin<TFifth>();
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> CrossJoin<TFifth>(Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="fifthQueryable">Third queryable</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> CrossJoin<TFifth>(ISixnetQueryable<TFifth> fifthQueryable);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> CrossJoin<TFifth>(ISixnetQueryable fifthQueryable, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
         /// </summary>
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="predicate">Predicate</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> CrossJoinIf<TFifth>(bool predicate);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> CrossJoinIf<TFifth>(bool predicate, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
@@ -3768,8 +3759,9 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TFifth">TFifth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="fifthQueryable">Third queryable</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> CrossJoinIf<TFifth>(bool predicate, ISixnetQueryable<TFifth> fifthQueryable);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> CrossJoinIf<TFifth>(bool predicate, ISixnetQueryable fifthQueryable, Action<SixnetJoinEntry> configure = null);
 
         #endregion 
 
@@ -3778,9 +3770,10 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Add join
         /// </summary>
-        /// <param name="joinEntries">Join entries</param>
+        /// <param name="joinEntry">Join entry</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Join(params JoinEntry[] joinEntries);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Join(SixnetJoinEntry joinEntry, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -3793,77 +3786,91 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select(params IDataField[] fields);
-
-        /// <summary>
-        /// Select fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select(params string[] fieldNames);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Unselect(params string[] fieldNames);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select(params ISixnetField[] fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select(params Expression<Func<TFirst, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Unselect(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select<TResult>(Expression<Func<TFirst, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select(params Expression<Func<TSecond, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Unselect(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select(params Expression<Func<TThird, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Unselect(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select(params Expression<Func<TFourth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
 
         /// <summary>
-        /// Unselect fields
+        /// Select fields as a data source
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Unselect(params Expression<Func<TFourth, object>>[] fields);
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
 
         #endregion
 
@@ -3872,20 +3879,11 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Tree matching
         /// </summary>
-        /// <param name="dataFieldName">Data field name</param>
-        /// <param name="parentFieldName">Parent field name</param>
-        /// <param name="direction">Matching direction</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> TreeMatching(string dataFieldName, string parentFieldName, TreeMatchingDirection direction = TreeMatchingDirection.Down);
-
-        /// <summary>
-        /// Tree matching
-        /// </summary>
         /// <param name="dataField">Data field</param>
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> TreeMatching(IDataField dataField, IDataField parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Tree(ISixnetField dataField, ISixnetField parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         /// <summary>
         /// Tree match
@@ -3894,7 +3892,34 @@ namespace Sixnet.Development.Queryable
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> TreeMatching(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Tree(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Tree(Expression<Func<TFirst, TSecond, object>> dataField, Expression<Func<TFirst, TSecond, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Tree(Expression<Func<TFirst, TSecond, TThird, object>> dataField, Expression<Func<TFirst, TSecond, TThird, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Tree(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> dataField, Expression<Func<TFirst, TSecond, TThird, TFourth, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         #endregion
 
@@ -4041,35 +4066,35 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> GroupBy(params IDataField[] fields);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> GroupBy(params ISixnetField[] fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> GroupBy(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> GroupBy(Expression<Func<TFirst, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> GroupBy(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> GroupBy(Expression<Func<TFirst, TSecond, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> GroupBy(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> GroupBy(Expression<Func<TFirst, TSecond, TThird, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> GroupBy(params Expression<Func<TFourth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> GroupBy(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields);
 
         #endregion
 
@@ -4081,7 +4106,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Having(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Having(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -4090,7 +4115,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -4098,24 +4123,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Having(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Having(Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Having(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -4124,7 +4132,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -4132,7 +4140,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Having(Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -4141,7 +4149,24 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
@@ -4153,6 +4178,13 @@ namespace Sixnet.Development.Queryable
         /// <param name="targetQueryable">Target queryable</param>
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> From(ISixnetQueryable targetQueryable);
+
+        /// <summary>
+        /// From specify table
+        /// </summary>
+        /// <param name="tableNames">Table names</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> From(params string[] tableNames);
 
         #endregion
 
@@ -4178,29 +4210,30 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="splitValues">Split values</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> SplitTable(IEnumerable<dynamic> splitValues, SplitTableNameSelectionPattern selectionPattern = SplitTableNameSelectionPattern.Precision);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> SplitTable(IEnumerable<dynamic> splitValues, SixnetSplitTableNameSelectionPattern selectionPattern = SixnetSplitTableNameSelectionPattern.Precision);
 
         /// <summary>
         /// Use split table
         /// </summary>
         /// <param name="splitTableNameFilter">Split table name filter</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> SplitTable(Func<IEnumerable<string>, IEnumerable<string>> splitTableNameFilter);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> SplitTable(Func<IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>> splitTableNameFilter);
 
         #endregion
 
-        #region Output
+        #region Filter
 
         /// <summary>
-        /// Set output
+        /// Include historical data
         /// </summary>
-        /// <param name="outputType">Output type</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Output(QueryableOutputType outputType);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> IncludeHistorical();
 
-        #endregion
-
-        #region Archived
+        /// <summary>
+        /// Include historical data
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> IncludeHistoricalIf(bool predicate);
 
         /// <summary>
         /// Include archived
@@ -4208,15 +4241,51 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> IncludeArchived();
 
-        #endregion
-
-        #region Isolation
-
         /// <summary>
-        /// Unisolated
+        /// Ignore data isolation
         /// </summary>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> Unisolated();
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> IgnoreIsolation();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> IgnoreFilter<TFilter>();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> IgnoreFilter(Type filterType);
+
+        /// <summary>
+        /// Include archived
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> IncludeArchivedIf(bool predicate);
+
+        /// <summary>
+        /// Ignore data isolation
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> IgnoreIsolationIf(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> IgnoreFilterIf<TFilter>(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> IgnoreFilterIf(bool predicate, Type filterType);
 
         #endregion
 
@@ -4231,7 +4300,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TThird, TFourth, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TThird, TFourth, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -4247,8 +4316,20 @@ namespace Sixnet.Development.Queryable
 
         #endregion
 
+        #region Read only
+
+        /// <summary>
+        /// Mark as read only
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth> ReadOnly();
+
         #endregion
     }
+
+    #endregion
+
+    #region Five
 
     /// <summary>
     /// Defines queryable contract
@@ -4260,17 +4341,30 @@ namespace Sixnet.Development.Queryable
     /// <typeparam name="TFifth">TFifth</typeparam>
     public partial interface ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> : ISixnetModelQueryable<TFirst>
     {
-        #region Methods
-
         #region Condition
 
         /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(ISixnetCondition condition);
+
+        /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, ISixnetCondition condition);
+
+        /// <summary>
         /// Append condition
         /// </summary>
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -4279,7 +4373,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -4287,24 +4381,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -4313,7 +4390,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -4321,24 +4398,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -4347,134 +4407,164 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
         #region Sort
 
         /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
         /// Order by field
         /// </summary>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
         /// Order by field
         /// </summary>
+        /// <param name="predicate">Predicate</param>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(Expression<Func<TThird, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(Expression<Func<TFirst, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, Expression<Func<TThird, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, Expression<Func<TFirst, object>> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(Expression<Func<TFourth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, Expression<Func<TFourth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(Expression<Func<TFifth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(Expression<Func<TFirst, TSecond, TThird, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, Expression<Func<TFifth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> fields, bool desc = false);
 
         #endregion
 
@@ -4486,27 +4576,30 @@ namespace Sixnet.Development.Queryable
         /// Inner join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> InnerJoin<TSixth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> InnerJoin<TSixth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="sixthQueryable">Sixth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> InnerJoin<TSixth>(ISixnetQueryable<TSixth> sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> InnerJoin<TSixth>(ISixnetQueryable sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> InnerJoinIf<TSixth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> InnerJoinIf<TSixth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
@@ -4514,9 +4607,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="sixthQueryable">Sixth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> InnerJoinIf<TSixth>(bool predicate, ISixnetQueryable<TSixth> sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> InnerJoinIf<TSixth>(bool predicate, ISixnetQueryable sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -4526,27 +4620,30 @@ namespace Sixnet.Development.Queryable
         /// Left join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> LeftJoin<TSixth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> LeftJoin<TSixth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="sixthQueryable">Sixth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> LeftJoin<TSixth>(ISixnetQueryable<TSixth> sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> LeftJoin<TSixth>(ISixnetQueryable sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> LeftJoinIf<TSixth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> LeftJoinIf<TSixth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
@@ -4554,9 +4651,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="sixthQueryable">Sixth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> LeftJoinIf<TSixth>(bool predicate, ISixnetQueryable<TSixth> sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> LeftJoinIf<TSixth>(bool predicate, ISixnetQueryable sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -4566,27 +4664,30 @@ namespace Sixnet.Development.Queryable
         /// Right join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> RightJoin<TSixth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> RightJoin<TSixth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="sixthQueryable">Sixth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> RightJoin<TSixth>(ISixnetQueryable<TSixth> sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> RightJoin<TSixth>(ISixnetQueryable sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> RightJoinIf<TSixth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> RightJoinIf<TSixth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
@@ -4594,9 +4695,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="sixthQueryable">Sixth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> RightJoinIf<TSixth>(bool predicate, ISixnetQueryable<TSixth> sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> RightJoinIf<TSixth>(bool predicate, ISixnetQueryable sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -4606,27 +4708,30 @@ namespace Sixnet.Development.Queryable
         /// Full join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> FullJoin<TSixth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> FullJoin<TSixth>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="sixthQueryable">Sixth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> FullJoin<TSixth>(ISixnetQueryable<TSixth> sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> FullJoin<TSixth>(ISixnetQueryable sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> FullJoinIf<TSixth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> FullJoinIf<TSixth>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
@@ -4634,9 +4739,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="sixthQueryable">Sixth queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> FullJoinIf<TSixth>(bool predicate, ISixnetQueryable<TSixth> sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> FullJoinIf<TSixth>(bool predicate, ISixnetQueryable sixthQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion 
 
@@ -4646,24 +4752,27 @@ namespace Sixnet.Development.Queryable
         /// Cross join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> CrossJoin<TSixth>();
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> CrossJoin<TSixth>(Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="sixthQueryable">Sixth queryable</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> CrossJoin<TSixth>(ISixnetQueryable<TSixth> sixthQueryable);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> CrossJoin<TSixth>(ISixnetQueryable sixthQueryable, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
         /// </summary>
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="predicate">Predicate</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> CrossJoinIf<TSixth>(bool predicate);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> CrossJoinIf<TSixth>(bool predicate, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
@@ -4671,8 +4780,9 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSixth">TSixth</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="sixthQueryable">Sixth queryable</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> CrossJoinIf<TSixth>(bool predicate, ISixnetQueryable<TSixth> sixthQueryable);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> CrossJoinIf<TSixth>(bool predicate, ISixnetQueryable sixthQueryable, Action<SixnetJoinEntry> configure = null);
 
         #endregion 
 
@@ -4681,9 +4791,10 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Add join
         /// </summary>
-        /// <param name="joinEntries">Join entries</param>
+        /// <param name="joinEntry">Join entry</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Join(params JoinEntry[] joinEntries);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Join(SixnetJoinEntry joinEntry, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -4696,91 +4807,112 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select(params IDataField[] fields);
-
-        /// <summary>
-        /// Select fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select(params string[] fieldNames);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Unselect(params string[] fieldNames);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select(params ISixnetField[] fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select(params Expression<Func<TFirst, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Unselect(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select<TResult>(Expression<Func<TFirst, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select(params Expression<Func<TSecond, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Unselect(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select(params Expression<Func<TThird, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Unselect(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select(params Expression<Func<TFourth, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Unselect(params Expression<Func<TFourth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select(params Expression<Func<TFifth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TResult>> fields);
 
         /// <summary>
-        /// Unselect fields
+        /// Select fields as a data source
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Unselect(params Expression<Func<TFifth, object>>[] fields);
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TResult>> fields);
 
         #endregion
 
@@ -4789,20 +4921,11 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Tree matching
         /// </summary>
-        /// <param name="dataFieldName">Data field name</param>
-        /// <param name="parentFieldName">Parent field name</param>
-        /// <param name="direction">Matching direction</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> TreeMatching(string dataFieldName, string parentFieldName, TreeMatchingDirection direction = TreeMatchingDirection.Down);
-
-        /// <summary>
-        /// Tree matching
-        /// </summary>
         /// <param name="dataField">Data field</param>
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> TreeMatching(IDataField dataField, IDataField parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Tree(ISixnetField dataField, ISixnetField parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         /// <summary>
         /// Tree match
@@ -4811,7 +4934,43 @@ namespace Sixnet.Development.Queryable
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> TreeMatching(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Tree(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Tree(Expression<Func<TFirst, TSecond, object>> dataField, Expression<Func<TFirst, TSecond, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Tree(Expression<Func<TFirst, TSecond, TThird, object>> dataField, Expression<Func<TFirst, TSecond, TThird, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Tree(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> dataField, Expression<Func<TFirst, TSecond, TThird, TFourth, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Tree(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> dataField, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         #endregion
 
@@ -4958,42 +5117,42 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(params IDataField[] fields);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(params ISixnetField[] fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(Expression<Func<TFirst, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(Expression<Func<TFirst, TSecond, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(Expression<Func<TFirst, TSecond, TThird, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(params Expression<Func<TFourth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(params Expression<Func<TFifth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> GroupBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> fields);
 
         #endregion
 
@@ -5005,7 +5164,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Having(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Having(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -5014,7 +5173,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -5022,24 +5181,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Having(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Having(Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Having(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -5048,7 +5190,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -5056,24 +5198,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Having(Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -5082,7 +5207,41 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
@@ -5094,6 +5253,13 @@ namespace Sixnet.Development.Queryable
         /// <param name="targetQueryable">Target queryable</param>
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> From(ISixnetQueryable targetQueryable);
+
+        /// <summary>
+        /// From specify table
+        /// </summary>
+        /// <param name="tableNames">Table names</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> From(params string[] tableNames);
 
         #endregion
 
@@ -5119,29 +5285,30 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="splitValues">Split values</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> SplitTable(IEnumerable<dynamic> splitValues, SplitTableNameSelectionPattern selectionPattern = SplitTableNameSelectionPattern.Precision);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> SplitTable(IEnumerable<dynamic> splitValues, SixnetSplitTableNameSelectionPattern selectionPattern = SixnetSplitTableNameSelectionPattern.Precision);
 
         /// <summary>
         /// Use split table
         /// </summary>
         /// <param name="splitTableNameFilter">Split table name filter</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> SplitTable(Func<IEnumerable<string>, IEnumerable<string>> splitTableNameFilter);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> SplitTable(Func<IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>> splitTableNameFilter);
 
         #endregion
 
-        #region Output
+        #region Filter
 
         /// <summary>
-        /// Set output
+        /// Include historical data
         /// </summary>
-        /// <param name="outputType">Output type</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Output(QueryableOutputType outputType);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> IncludeHistorical();
 
-        #endregion
-
-        #region Archived
+        /// <summary>
+        /// Include historical data
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> IncludeHistoricalIf(bool predicate);
 
         /// <summary>
         /// Include archived
@@ -5149,15 +5316,51 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> IncludeArchived();
 
-        #endregion
-
-        #region Isolation
-
         /// <summary>
-        /// Unisolated
+        /// Ignore data isolation
         /// </summary>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> Unisolated();
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> IgnoreIsolation();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> IgnoreFilter<TFilter>();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> IgnoreFilter(Type filterType);
+
+        /// <summary>
+        /// Include archived
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> IncludeArchivedIf(bool predicate);
+
+        /// <summary>
+        /// Ignore data isolation
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> IgnoreIsolationIf(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> IgnoreFilterIf<TFilter>(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> IgnoreFilterIf(bool predicate, Type filterType);
 
         #endregion
 
@@ -5172,7 +5375,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -5188,8 +5391,20 @@ namespace Sixnet.Development.Queryable
 
         #endregion
 
+        #region Read only
+
+        /// <summary>
+        /// Mark as read only
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth> ReadOnly();
+
         #endregion
     }
+
+    #endregion
+
+    #region Six
 
     /// <summary>
     /// Defines queryable contract
@@ -5202,17 +5417,30 @@ namespace Sixnet.Development.Queryable
     /// <typeparam name="TSixth">TSixth</typeparam>
     public partial interface ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> : ISixnetModelQueryable<TFirst>
     {
-        #region Methods
-
         #region Condition
 
         /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(ISixnetCondition condition);
+
+        /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, ISixnetCondition condition);
+
+        /// <summary>
         /// Append condition
         /// </summary>
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -5221,7 +5449,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -5229,24 +5457,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -5255,7 +5466,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -5263,24 +5474,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -5289,7 +5483,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -5297,7 +5491,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -5306,151 +5500,181 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
         #region Sort
 
         /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
         /// Order by field
         /// </summary>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
         /// Order by field
         /// </summary>
+        /// <param name="predicate">Predicate</param>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TThird, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TFirst, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TThird, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TFirst, object>> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TFourth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TFourth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TFifth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TFirst, TSecond, TThird, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TFifth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, object>> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TSixth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TSixth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, object>> fields, bool desc = false);
 
         #endregion
 
@@ -5462,27 +5686,30 @@ namespace Sixnet.Development.Queryable
         /// Inner join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> InnerJoin<TSeventh>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> InnerJoin<TSeventh>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="seventhQueryable">Seventh queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> InnerJoin<TSeventh>(ISixnetQueryable<TSeventh> seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> InnerJoin<TSeventh>(ISixnetQueryable seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> InnerJoinIf<TSeventh>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> InnerJoinIf<TSeventh>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Inner join
@@ -5490,9 +5717,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="seventhQueryable">Seventh queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> InnerJoinIf<TSeventh>(bool predicate, ISixnetQueryable<TSeventh> seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> InnerJoinIf<TSeventh>(bool predicate, ISixnetQueryable seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -5502,27 +5730,30 @@ namespace Sixnet.Development.Queryable
         /// Left join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> LeftJoin<TSeventh>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> LeftJoin<TSeventh>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="seventhQueryable">Seventh queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> LeftJoin<TSeventh>(ISixnetQueryable<TSeventh> seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> LeftJoin<TSeventh>(ISixnetQueryable seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> LeftJoinIf<TSeventh>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> LeftJoinIf<TSeventh>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Left join
@@ -5530,9 +5761,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="seventhQueryable">Seventh queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> LeftJoinIf<TSeventh>(bool predicate, ISixnetQueryable<TSeventh> seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> LeftJoinIf<TSeventh>(bool predicate, ISixnetQueryable seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -5542,27 +5774,30 @@ namespace Sixnet.Development.Queryable
         /// Right join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> RightJoin<TSeventh>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> RightJoin<TSeventh>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="seventhQueryable">Seventh queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> RightJoin<TSeventh>(ISixnetQueryable<TSeventh> seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> RightJoin<TSeventh>(ISixnetQueryable seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> RightJoinIf<TSeventh>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> RightJoinIf<TSeventh>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Right join
@@ -5570,9 +5805,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="seventhQueryable">Seventh queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> RightJoinIf<TSeventh>(bool predicate, ISixnetQueryable<TSeventh> seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> RightJoinIf<TSeventh>(bool predicate, ISixnetQueryable seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -5582,27 +5818,30 @@ namespace Sixnet.Development.Queryable
         /// Full join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> FullJoin<TSeventh>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> FullJoin<TSeventh>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="seventhQueryable">Seventh queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> FullJoin<TSeventh>(ISixnetQueryable<TSeventh> seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> FullJoin<TSeventh>(ISixnetQueryable seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="predicate">Predicate</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> FullJoinIf<TSeventh>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> FullJoinIf<TSeventh>(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Full join
@@ -5610,9 +5849,10 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="seventhQueryable">Seventh queryable</param>
-        /// <param name="joinExpression">Join expression</param>
+        /// <param name="connection">Connection expression</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> FullJoinIf<TSeventh>(bool predicate, ISixnetQueryable<TSeventh> seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> joinExpression = null);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> FullJoinIf<TSeventh>(bool predicate, ISixnetQueryable seventhQueryable, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> connection = null, Action<SixnetJoinEntry> configure = null);
 
         #endregion 
 
@@ -5622,24 +5862,27 @@ namespace Sixnet.Development.Queryable
         /// Cross join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> CrossJoin<TSeventh>();
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> CrossJoin<TSeventh>(Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="seventhQueryable">Seventh queryable</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> CrossJoin<TSeventh>(ISixnetQueryable<TSeventh> seventhQueryable);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> CrossJoin<TSeventh>(ISixnetQueryable seventhQueryable, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
         /// </summary>
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="predicate">Predicate</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> CrossJoinIf<TSeventh>(bool predicate);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> CrossJoinIf<TSeventh>(bool predicate, Action<SixnetJoinEntry> configure = null);
 
         /// <summary>
         /// Cross join
@@ -5647,8 +5890,9 @@ namespace Sixnet.Development.Queryable
         /// <typeparam name="TSeventh">TSeventh</typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="seventhQueryable">Seventh queryable</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> CrossJoinIf<TSeventh>(bool predicate, ISixnetQueryable<TSeventh> seventhQueryable);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> CrossJoinIf<TSeventh>(bool predicate, ISixnetQueryable seventhQueryable, Action<SixnetJoinEntry> configure = null);
 
         #endregion 
 
@@ -5657,9 +5901,10 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Add join
         /// </summary>
-        /// <param name="joinEntries">Join entries</param>
+        /// <param name="joinEntry">Join entry</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Join(params JoinEntry[] joinEntries);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Join(SixnetJoinEntry joinEntry, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -5672,105 +5917,133 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select(params IDataField[] fields);
-
-        /// <summary>
-        /// Select fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select(params string[] fieldNames);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Unselect(params string[] fieldNames);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select(params ISixnetField[] fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select(params Expression<Func<TFirst, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Unselect(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select<TResult>(Expression<Func<TFirst, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select(params Expression<Func<TSecond, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Unselect(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select(params Expression<Func<TThird, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Unselect(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select(params Expression<Func<TFourth, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Unselect(params Expression<Func<TFourth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select(params Expression<Func<TFifth, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Unselect(params Expression<Func<TFifth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select(params Expression<Func<TSixth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TResult>> fields);
 
         /// <summary>
-        /// Unselect fields
+        /// Select fields as a data source
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Unselect(params Expression<Func<TSixth, object>>[] fields);
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TResult>> fields);
 
         #endregion
 
@@ -5783,16 +6056,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> TreeMatching(string dataField, string parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
-
-        /// <summary>
-        /// Tree matching
-        /// </summary>
-        /// <param name="dataField">Data field</param>
-        /// <param name="parentField">Parent field</param>
-        /// <param name="direction">Matching direction</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> TreeMatching(IDataField dataField, IDataField parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Tree(ISixnetField dataField, ISixnetField parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         /// <summary>
         /// Tree match
@@ -5801,7 +6065,52 @@ namespace Sixnet.Development.Queryable
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> TreeMatching(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Tree(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Tree(Expression<Func<TFirst, TSecond, object>> dataField, Expression<Func<TFirst, TSecond, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Tree(Expression<Func<TFirst, TSecond, TThird, object>> dataField, Expression<Func<TFirst, TSecond, TThird, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Tree(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> dataField, Expression<Func<TFirst, TSecond, TThird, TFourth, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Tree(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> dataField, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Tree(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, object>> dataField, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         #endregion
 
@@ -5948,49 +6257,49 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(params IDataField[] fields);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(params ISixnetField[] fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(Expression<Func<TFirst, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(Expression<Func<TFirst, TSecond, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(Expression<Func<TFirst, TSecond, TThird, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(params Expression<Func<TFourth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(params Expression<Func<TFifth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(params Expression<Func<TSixth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> GroupBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, object>> fields);
 
         #endregion
 
@@ -6002,7 +6311,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6011,7 +6320,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6019,24 +6328,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6045,7 +6337,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6053,24 +6345,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6079,7 +6354,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6087,7 +6362,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6096,7 +6371,41 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
@@ -6108,6 +6417,13 @@ namespace Sixnet.Development.Queryable
         /// <param name="targetQueryable">Target queryable</param>
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> From(ISixnetQueryable targetQueryable);
+
+        /// <summary>
+        /// From specify table
+        /// </summary>
+        /// <param name="tableNames">Table names</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> From(params string[] tableNames);
 
         #endregion
 
@@ -6133,29 +6449,30 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="splitValues">Split values</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> SplitTable(IEnumerable<dynamic> splitValues, SplitTableNameSelectionPattern selectionPattern = SplitTableNameSelectionPattern.Precision);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> SplitTable(IEnumerable<dynamic> splitValues, SixnetSplitTableNameSelectionPattern selectionPattern = SixnetSplitTableNameSelectionPattern.Precision);
 
         /// <summary>
         /// Use split table
         /// </summary>
         /// <param name="splitTableNameFilter">Split table name filter</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> SplitTable(Func<IEnumerable<string>, IEnumerable<string>> splitTableNameFilter);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> SplitTable(Func<IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>> splitTableNameFilter);
 
         #endregion
 
-        #region Output
+        #region Filter
 
         /// <summary>
-        /// Set output
+        /// Include historical data
         /// </summary>
-        /// <param name="outputType">Output type</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Output(QueryableOutputType outputType);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> IncludeHistorical();
 
-        #endregion
-
-        #region Archived
+        /// <summary>
+        /// Include historical data
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> IncludeHistoricalIf(bool predicate);
 
         /// <summary>
         /// Include archived
@@ -6163,15 +6480,51 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> IncludeArchived();
 
-        #endregion
-
-        #region Isolation
-
         /// <summary>
-        /// Unisolated
+        /// Ignore data isolation
         /// </summary>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> Unisolated();
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> IgnoreIsolation();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> IgnoreFilter<TFilter>();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> IgnoreFilter(Type filterType);
+
+        /// <summary>
+        /// Include archived
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> IncludeArchivedIf(bool predicate);
+
+        /// <summary>
+        /// Ignore data isolation
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> IgnoreIsolationIf(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> IgnoreFilterIf<TFilter>(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> IgnoreFilterIf(bool predicate, Type filterType);
 
         #endregion
 
@@ -6186,7 +6539,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -6202,8 +6555,20 @@ namespace Sixnet.Development.Queryable
 
         #endregion
 
+        #region Read only
+
+        /// <summary>
+        /// Mark as read only
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> ReadOnly();
+
         #endregion
     }
+
+    #endregion
+
+    #region Seven
 
     /// <summary>
     /// Defines queryable contract
@@ -6217,17 +6582,30 @@ namespace Sixnet.Development.Queryable
     /// <typeparam name="TSeventh">TSeventh</typeparam>
     public partial interface ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> : ISixnetModelQueryable<TFirst>
     {
-        #region Methods
-
         #region Condition
 
         /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(ISixnetCondition condition);
+
+        /// <summary>
+        /// Append group condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="condition">Group condition</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, ISixnetCondition condition);
+
+        /// <summary>
         /// Append condition
         /// </summary>
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -6236,7 +6614,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -6244,24 +6622,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -6270,7 +6631,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -6278,24 +6639,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -6304,7 +6648,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -6312,24 +6656,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append condition
@@ -6338,168 +6665,215 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Where(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> WhereIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
         #region Sort
 
         /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by fields
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldNames">Field names</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, IEnumerable<string> fieldNames, bool desc = false, Type targetType = null);
-
-        /// <summary>
-        /// Order by field
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="fieldName">Field name</param>
-        /// <param name="desc">Whether order by desc</param>
-        /// <param name="targetType">Target type</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, string fieldName, bool desc = false, Type targetType = null);
-
-        /// <summary>
         /// Order by field
         /// </summary>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TFirst, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
         /// Order by field
         /// </summary>
+        /// <param name="predicate">Predicate</param>
         /// <param name="field">Field</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, ISixnetField field, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TSecond, object>> field, bool desc = false);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, IEnumerable<ISixnetField> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TThird, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TFirst, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TThird, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TFirst, object>> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TFourth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TFourth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, object>> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TFifth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TFirst, TSecond, TThird, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TFifth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, object>> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TSixth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TSixth, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields, bool desc = false);
 
         /// <summary>
-        /// Order by field
+        /// Order by fields
         /// </summary>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TSeventh, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> fields, bool desc = false);
 
         /// <summary>
         /// Order by fields
         /// </summary>
         /// <param name="predicate">Predicate</param>
-        /// <param name="field">Field</param>
+        /// <param name="fields">Fields</param>
         /// <param name="desc">Whether order by desc</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TSeventh, object>> field, bool desc = false);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, object>> fields, bool desc = false);
+
+        /// <summary>
+        /// Order by fields
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="fields">Fields</param>
+        /// <param name="desc">Whether order by desc</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> OrderByIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, object>> fields, bool desc = false);
 
         #endregion
 
@@ -6510,9 +6884,10 @@ namespace Sixnet.Development.Queryable
         /// <summary>
         /// Add join
         /// </summary>
-        /// <param name="joinEntries">Join entries</param>
+        /// <param name="joinEntry">Join entry</param>
+        /// <param name="configure">Configure join</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Join(params JoinEntry[] joinEntries);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Join(SixnetJoinEntry joinEntry, Action<SixnetJoinEntry> configure = null);
 
         #endregion
 
@@ -6525,119 +6900,154 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select(params IDataField[] fields);
-
-        /// <summary>
-        /// Select fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select(params string[] fieldNames);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fieldNames">Field names</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Unselect(params string[] fieldNames);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select(params ISixnetField[] fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select(params Expression<Func<TFirst, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Unselect(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select<TResult>(Expression<Func<TFirst, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select(params Expression<Func<TSecond, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Unselect(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select(params Expression<Func<TThird, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Unselect(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select(params Expression<Func<TFourth, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Unselect(params Expression<Func<TFourth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select(params Expression<Func<TFifth, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Unselect(params Expression<Func<TFifth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select(params Expression<Func<TSixth, object>>[] fields);
-
-        /// <summary>
-        /// Unselect fields
-        /// </summary>
-        /// <param name="fields">Fields</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Unselect(params Expression<Func<TSixth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TResult>> fields);
 
         /// <summary>
         /// Select fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select(params Expression<Func<TSeventh, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Select<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TResult>> fields);
 
         /// <summary>
-        /// Unselect fields
+        /// Select fields as a data source
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Unselect(params Expression<Func<TSeventh, object>>[] fields);
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a data source
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsSource<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TResult>> fields);
+
+        /// <summary>
+        /// Select fields as a temp table
+        /// </summary>
+        /// <param name="fields">Fields</param>
+        /// <returns></returns>
+        ISixnetQueryable<TResult> SelectAsTempTable<TResult>(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TResult>> fields);
 
         #endregion
 
@@ -6650,16 +7060,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> TreeMatching(string dataField, string parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
-
-        /// <summary>
-        /// Tree matching
-        /// </summary>
-        /// <param name="dataField">Data field</param>
-        /// <param name="parentField">Parent field</param>
-        /// <param name="direction">Matching direction</param>
-        /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> TreeMatching(IDataField dataField, IDataField parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Tree(ISixnetField dataField, ISixnetField parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         /// <summary>
         /// Tree match
@@ -6668,7 +7069,61 @@ namespace Sixnet.Development.Queryable
         /// <param name="parentField">Parent field</param>
         /// <param name="direction">Matching direction</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> TreeMatching(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, TreeMatchingDirection direction = TreeMatchingDirection.Down);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Tree(Expression<Func<TFirst, object>> dataField, Expression<Func<TFirst, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Tree(Expression<Func<TFirst, TSecond, object>> dataField, Expression<Func<TFirst, TSecond, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Tree(Expression<Func<TFirst, TSecond, TThird, object>> dataField, Expression<Func<TFirst, TSecond, TThird, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Tree(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> dataField, Expression<Func<TFirst, TSecond, TThird, TFourth, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Tree(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> dataField, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Tree(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, object>> dataField, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
+
+        /// <summary>
+        /// Tree match
+        /// </summary>
+        /// <param name="dataField">Data field</param>
+        /// <param name="parentField">Parent field</param>
+        /// <param name="direction">Matching direction</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Tree(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, object>> dataField, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSeventh, object>> parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down);
 
         #endregion
 
@@ -6815,56 +7270,56 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(params IDataField[] fields);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(params ISixnetField[] fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(params Expression<Func<TFirst, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(Expression<Func<TFirst, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(params Expression<Func<TSecond, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(Expression<Func<TFirst, TSecond, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(params Expression<Func<TThird, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(Expression<Func<TFirst, TSecond, TThird, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(params Expression<Func<TFourth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(Expression<Func<TFirst, TSecond, TThird, TFourth, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(params Expression<Func<TFifth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(params Expression<Func<TSixth, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, object>> fields);
 
         /// <summary>
         /// Group by fields
         /// </summary>
         /// <param name="fields">Fields</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(params Expression<Func<TSeventh, object>>[] fields);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> GroupBy(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, object>> fields);
 
         #endregion
 
@@ -6876,7 +7331,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6885,7 +7340,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6893,24 +7348,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6919,7 +7357,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6927,24 +7365,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6953,7 +7374,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6961,24 +7382,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="predicate">Predicate</param>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, CriterionConnector connector = CriterionConnector.And);
-
-        /// <summary>
-        /// Append having condition
-        /// </summary>
-        /// <param name="expression">Expression</param>
-        /// <param name="connector">Connector</param>
-        /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         /// <summary>
         /// Append having condition
@@ -6987,7 +7391,58 @@ namespace Sixnet.Development.Queryable
         /// <param name="expression">Expression</param>
         /// <param name="connector">Connector</param>
         /// <returns></returns>
-        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> expression, CriterionConnector connector = CriterionConnector.And);
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Having(Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
+
+        /// <summary>
+        /// Append having condition
+        /// </summary>
+        /// <param name="predicate">Predicate</param>
+        /// <param name="expression">Expression</param>
+        /// <param name="connector">Connector</param>
+        /// <returns></returns>
+        ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> HavingIf(bool predicate, Expression<Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, bool>> expression, SixnetCriterionConnector connector = SixnetCriterionConnector.And);
 
         #endregion
 
@@ -6999,6 +7454,13 @@ namespace Sixnet.Development.Queryable
         /// <param name="targetQueryable">Target queryable</param>
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> From(ISixnetQueryable targetQueryable);
+
+        /// <summary>
+        /// From specify table
+        /// </summary>
+        /// <param name="tableNames">Table names</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> From(params string[] tableNames);
 
         #endregion
 
@@ -7024,29 +7486,30 @@ namespace Sixnet.Development.Queryable
         /// </summary>
         /// <param name="splitValues">Split values</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> SplitTable(IEnumerable<dynamic> splitValues, SplitTableNameSelectionPattern selectionPattern = SplitTableNameSelectionPattern.Precision);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> SplitTable(IEnumerable<dynamic> splitValues, SixnetSplitTableNameSelectionPattern selectionPattern = SixnetSplitTableNameSelectionPattern.Precision);
 
         /// <summary>
         /// Use split table
         /// </summary>
         /// <param name="splitTableNameFilter">Split table name filter</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> SplitTable(Func<IEnumerable<string>, IEnumerable<string>> splitTableNameFilter);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> SplitTable(Func<IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>, IEnumerable<SixnetDatabaseObjectName>> splitTableNameFilter);
 
         #endregion
 
-        #region Output
+        #region Filter
 
         /// <summary>
-        /// Set output
+        /// Include historical data
         /// </summary>
-        /// <param name="outputType">Output type</param>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Output(QueryableOutputType outputType);
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> IncludeHistorical();
 
-        #endregion
-
-        #region Archived
+        /// <summary>
+        /// Include historical data
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> IncludeHistoricalIf(bool predicate);
 
         /// <summary>
         /// Include archived
@@ -7054,15 +7517,51 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> IncludeArchived();
 
-        #endregion
-
-        #region Isolation
-
         /// <summary>
-        /// Unisolated
+        /// Ignore data isolation
         /// </summary>
         /// <returns></returns>
-        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> Unisolated();
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> IgnoreIsolation();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> IgnoreFilter<TFilter>();
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> IgnoreFilter(Type filterType);
+
+        /// <summary>
+        /// Include archived
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> IncludeArchivedIf(bool predicate);
+
+        /// <summary>
+        /// Ignore data isolation
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> IgnoreIsolationIf(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <typeparam name="TFilter">Filter type</typeparam>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> IgnoreFilterIf<TFilter>(bool predicate);
+
+        /// <summary>
+        /// Ignore filter
+        /// </summary>
+        /// <param name="filterType">Filter type</param>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> IgnoreFilterIf(bool predicate, Type filterType);
 
         #endregion
 
@@ -7077,7 +7576,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="dataMappingFunc">Data mapping function</param>
         /// <param name="configure">Confirure options </param>
         /// <returns>Return the datas</returns>
-        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TReturn> dataMappingFunc, Action<DataOperationOptions> configure = null);
+        List<TReturn> ToList<TReturn>(Func<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TReturn> dataMappingFunc, Action<SixnetDataOperationOptions> configure = null);
 
         #endregion
 
@@ -7093,6 +7592,16 @@ namespace Sixnet.Development.Queryable
 
         #endregion
 
+        #region Read only
+
+        /// <summary>
+        /// Mark as read only
+        /// </summary>
+        /// <returns></returns>
+        new ISixnetQueryable<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> ReadOnly();
+
         #endregion
     }
+
+    #endregion
 }

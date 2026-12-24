@@ -1,15 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿// "Company © 2025. All rights reserved."
+
 using Sixnet.App;
+using Sixnet.Development.Domain.Model;
 using Sixnet.Development.Entity;
 using Sixnet.Mapper;
-using Sixnet.Development.Domain;
 using Sixnet.Model;
 
 namespace AutoMapper
 {
-    public class ConventionMapperBuilder : IMapperBuilder
+    public class ConventionMapperBuilder : ISixnetMapperBuilder
     {
         private Action<IMapperConfigurationExpression> mapperConfigurationAction;
 
@@ -38,7 +37,7 @@ namespace AutoMapper
         /// Create a mapper
         /// </summary>
         /// <returns>Return IMapper object</returns>
-        public Sixnet.Mapper.IMapper CreateMapper()
+        public Sixnet.Mapper.ISixnetMapper CreateMapper()
         {
             return new ConventionMapper(mapperConfigurationAction);
         }
@@ -49,12 +48,15 @@ namespace AutoMapper
         /// <param name="mapperConfigurationExpression"></param>
         void ConfigureConventionMap(IMapperConfigurationExpression mapperConfigurationExpression)
         {
-            var conventionTypes = ApplicationManager.GetAllConventionTypes();
+            // save parameter
+            mapperConfigurationExpression.CreateMap(typeof(SixnetSaveDataParameter<>), typeof(SixnetSaveDataInfo<>), MemberList.None);
+            mapperConfigurationExpression.CreateMap(typeof(SixnetSaveDataInfo<>), typeof(SixnetSaveDataParameter<>), MemberList.None);
+
+            var conventionTypes = SixnetApplication.GetAllConventionTypes();
             if (!conventionTypes.IsNullOrEmpty())
             {
-                var mappableModelContract = typeof(IMappableModel);
-                var entityContract = typeof(IEntity);
-                var domainParameterContract = typeof(SixnetDomainParameter);
+                var mappableModelContract = typeof(ISixnetMappable);
+                var entityContract = typeof(ISixnetEntity);
                 var defaultMemberValidation = MemberList.None;
                 var stringComparison = StringComparison.OrdinalIgnoreCase;
                 //Mappable models
@@ -66,7 +68,7 @@ namespace AutoMapper
                     {
                         mappableModelName = mappableModelName.LSplit("Entity")[0];
                     }
-                    if (domainParameterContract.IsAssignableFrom(mappableModelType) && mappableModelName.EndsWith("Parameter"))
+                    if (mappableModelName.EndsWith("Parameter"))
                     {
                         mappableModelName = mappableModelName.LSplit("Parameter")[0];
                     }

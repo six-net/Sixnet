@@ -1,9 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using Sixnet.Development.Data.Event;
-using System.Threading.Tasks;
+﻿// "Company © 2025. All rights reserved."
+
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Sixnet.Development.Events
 {
@@ -22,7 +20,7 @@ namespace Sixnet.Development.Events
         /// </summary>
         /// <param name="eventData">Event data</param>
         /// <param name="cancellationToken">Cancellation token</param>
-        /// <returns>Return data access event result</returns>
+        /// <returns></returns>
         Task Handle(ISixnetEvent eventData, CancellationToken cancellationToken);
     }
 }

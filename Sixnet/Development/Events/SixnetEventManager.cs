@@ -1,13 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Linq.Expressions;
+﻿// "Company © 2025. All rights reserved."
+
 using System.Threading;
 using System.Threading.Tasks;
+
 using Sixnet.DependencyInjection;
-using Sixnet.Development.Data.Event;
 using Sixnet.Exceptions;
-using Sixnet.Expressions.Linq;
 
 namespace Sixnet.Development.Events
 {
@@ -51,9 +48,9 @@ namespace Sixnet.Development.Events
         /// <param name="eventData">Event data</param>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <param name="modelType">Model type</param>
-        public Task Publish<TEvent>(TEvent eventData, CancellationToken cancellationToken = default, Type modelType = null) where TEvent : ISixnetEvent
+        public Task PublishAsync<TEvent>(TEvent eventData, CancellationToken cancellationToken = default, Type modelType = null) where TEvent : ISixnetEvent
         {
-            return Publish(new TEvent[1] { eventData }, cancellationToken, modelType);
+            return PublishAsync(new TEvent[1] { eventData }, cancellationToken, modelType);
         }
 
         /// <summary>
@@ -63,9 +60,9 @@ namespace Sixnet.Development.Events
         /// <param name="cancellationToken">Cancellation token</param>
         /// <param name="modelType">Model type</param>
         /// <returns></returns>
-        public Task Publish<TEvent>(IEnumerable<TEvent> eventDatas, CancellationToken cancellationToken = default, Type modelType = null) where TEvent : ISixnetEvent
+        public Task PublishAsync<TEvent>(IEnumerable<TEvent> eventDatas, CancellationToken cancellationToken = default, Type modelType = null) where TEvent : ISixnetEvent
         {
-            return TriggerEvent(eventDatas, cancellationToken, modelType);
+            return TriggerEventAsync(eventDatas, cancellationToken, modelType);
         }
 
         #endregion
@@ -122,10 +119,7 @@ namespace Sixnet.Development.Events
         /// <param name="configure">Configure handler options</param>
         public void SubscribeAll(Func<ISixnetEvent, CancellationToken, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null)
         {
-            var options = new SixnetEventHandlerOptions();
-            configure?.Invoke(options);
-
-            SubscribeAll(new DefaultSixnetEventHandler<ISixnetEvent>(handlerExecutor, options));
+            SubscribeAll(SixnetDefaultEventHandler.GetDefaultEventHandler(handlerExecutor, configure));
         }
 
         /// <summary>
@@ -187,7 +181,7 @@ namespace Sixnet.Development.Events
         /// <param name="handlerType">Handler type</param>
         /// <param name="handlerExecutor">Handler executor</param>
         /// <param name="configure">Configure handler options</param>
-        internal void SubscribeAll<TEvent>(Type handlerType, Expression handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        internal void SubscribeAll<TEvent>(Type handlerType, Expression handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
             SubscribeAll(handlerType, handlerExecutor.GetLastMemberName(), configure);
         }
@@ -198,7 +192,7 @@ namespace Sixnet.Development.Events
         /// <param name="handlerType">Handler type</param>
         /// <param name="handlerExecutorName">Handler executor name</param>
         /// <param name="configure">Configure handler options</param>
-        internal void SubscribeAll<TEvent>(Type handlerType, string handlerExecutorName, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        internal void SubscribeAll<TEvent>(Type handlerType, string handlerExecutorName, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
             SubscribeAll(GetEventHandlerByExecutorName<TEvent>(handlerType, handlerExecutorName, configure));
         }
@@ -218,13 +212,26 @@ namespace Sixnet.Development.Events
             {
                 return;
             }
-            ThrowHelper.ThrowFrameworkErrorIf(!typeof(ISixnetEvent).IsAssignableFrom(eventType), $"{nameof(eventType.FullName)} not implementation {nameof(ISixnetEvent)}");
+            SixnetThrower.ThrowSixnetExceptionIf(!typeof(ISixnetEvent).IsAssignableFrom(eventType), $"{nameof(eventType.FullName)} not implementation {nameof(ISixnetEvent)}");
             if (!specificEventHandlers.TryGetValue(eventType.GUID, out List<ISixnetEventHandler> eventHandlers) || eventHandlers == null)
             {
                 eventHandlers = new List<ISixnetEventHandler>();
             }
             eventHandlers.Add(handler);
             specificEventHandlers[eventType.GUID] = eventHandlers;
+        }
+
+        /// <summary>
+        /// Subscribe specific event
+        /// </summary>
+        /// <param name="eventType">Event type</param>
+        /// <param name="handlerType">Event handler type</param>
+        /// <param name="methodName">Method name</param>
+        /// <param name="configure">Configure</param>
+        public void Subscribe(Type eventType, Type handlerType, string methodName, Action<SixnetEventHandlerOptions> configure = null)
+        {
+            var handler = GetEventHandlerByExecutorName(eventType, handlerType, methodName, configure);
+            Subscribe(eventType, handler);
         }
 
         /// <summary>
@@ -243,7 +250,7 @@ namespace Sixnet.Development.Events
         /// <typeparam name="TEvent">Event type</typeparam>
         /// <param name="handlerExecutor">Handler executor</param>
         /// <param name="configure">Configure handler options</param>
-        public void Subscribe<TEvent>(Action<TEvent> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent>(Action<TEvent> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
             Task asyncHandlerExecutor(TEvent e, CancellationToken ct)
             {
@@ -259,7 +266,7 @@ namespace Sixnet.Development.Events
         /// <typeparam name="TEvent">Event type</typeparam>
         /// <param name="handlerExecutor">Handler executor</param>
         /// <param name="configure">Configure handler options</param>
-        public void Subscribe<TEvent>(Func<TEvent, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent>(Func<TEvent, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
             Task asyncHandlerExecutor(TEvent e, CancellationToken ct)
             {
@@ -274,12 +281,9 @@ namespace Sixnet.Development.Events
         /// <typeparam name="TEvent">Event type</typeparam>
         /// <param name="handlerExecutor">Handler executor</param>
         /// <param name="configure">Configure handler options</param>
-        public void Subscribe<TEvent>(Func<TEvent, CancellationToken, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent>(Func<TEvent, CancellationToken, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
-            var options = new SixnetEventHandlerOptions();
-            configure?.Invoke(options);
-
-            Subscribe<TEvent>(new DefaultSixnetEventHandler<TEvent>(handlerExecutor, options));
+            Subscribe<TEvent>(SixnetDefaultEventHandler.GetDefaultEventHandler(handlerExecutor, configure));
         }
 
         /// <summary>
@@ -287,7 +291,7 @@ namespace Sixnet.Development.Events
         /// </summary>
         /// <param name="handlerExecutor">Handler executor</param>
         /// <param name="configure">Configure handler options</param>
-        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Action<TEvent>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Action<TEvent>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
             Subscribe<TEvent>(typeof(THandler), handlerExecutor, configure);
         }
@@ -297,7 +301,7 @@ namespace Sixnet.Development.Events
         /// </summary>
         /// <param name="handlerExecutor">Handler executor</param>
         /// <param name="configure">Configure handler options</param>
-        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Func<TEvent, Task>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Func<TEvent, Task>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
             Subscribe<TEvent>(typeof(THandler), handlerExecutor, configure);
         }
@@ -307,7 +311,7 @@ namespace Sixnet.Development.Events
         /// </summary>
         /// <param name="handlerExecutor">Handler executor</param>
         /// <param name="configure">Configure handler options</param>
-        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Func<TEvent, CancellationToken, Task>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Func<TEvent, CancellationToken, Task>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
             Subscribe<TEvent>(typeof(THandler), handlerExecutor, configure);
         }
@@ -317,7 +321,7 @@ namespace Sixnet.Development.Events
         /// </summary>
         /// <param name="handlerExecutor">Handler executor</param>
         /// <param name="configure">Configure handler options</param>
-        public void Subscribe<TEvent>(Type handlerType, Expression handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent>(Type handlerType, Expression handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
             Subscribe<TEvent>(GetEventHandlerByExecutorName<TEvent>(handlerType, handlerExecutor.GetLastMemberName(), configure));
         }
@@ -329,7 +333,7 @@ namespace Sixnet.Development.Events
         /// <param name="handler">Event handler</param>
         /// <param name="applyToModel">Whether apply to model</param>
         /// <param name="modelTypes">Model types</param>
-        public void Subscribe<TEvent>(ISixnetEventHandler handler, bool applyToModel = false, params Type[] modelTypes) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent>(ISixnetEventHandler handler, bool applyToModel = false, params Type[] modelTypes) where TEvent : class, ISixnetEvent
         {
             if (handler == null || (applyToModel && modelTypes.IsNullOrEmpty()))
             {
@@ -356,7 +360,7 @@ namespace Sixnet.Development.Events
         /// <param name="configure">Configure handler options</param>
         /// <param name="applyToModel">Whether apply to model</param>
         /// <param name="modelTypes">Model types</param>
-        public void Subscribe<TEvent>(Action<TEvent> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent>(Action<TEvent> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : class, ISixnetEvent
         {
             Task asyncHandlerExecutor(TEvent e, CancellationToken ct)
             {
@@ -374,7 +378,7 @@ namespace Sixnet.Development.Events
         /// <param name="configure">Configure handler options</param>
         /// <param name="applyToModel">Whether apply to model</param>
         /// <param name="modelTypes">Model types</param>
-        public void Subscribe<TEvent>(Func<TEvent, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent>(Func<TEvent, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : class, ISixnetEvent
         {
             Task asyncHandlerExecutor(TEvent e, CancellationToken ct)
             {
@@ -391,12 +395,9 @@ namespace Sixnet.Development.Events
         /// <param name="configure">Configure handler options</param>
         /// <param name="applyToModel">Whether apply to model</param>
         /// <param name="modelTypes">Model types</param>
-        public void Subscribe<TEvent>(Func<TEvent, CancellationToken, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent>(Func<TEvent, CancellationToken, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : class, ISixnetEvent
         {
-            var options = new SixnetEventHandlerOptions();
-            configure?.Invoke(options);
-
-            Subscribe<TEvent>(new DefaultSixnetEventHandler<TEvent>(handlerExecutor, options), applyToModel, modelTypes);
+            Subscribe<TEvent>(SixnetDefaultEventHandler.GetDefaultEventHandler(handlerExecutor, configure), applyToModel, modelTypes);
         }
 
         /// <summary>
@@ -407,7 +408,7 @@ namespace Sixnet.Development.Events
         /// <param name="configure">Configure handler options</param>
         /// <param name="applyToModel">Whether apply to model</param>
         /// <param name="modelTypes">Model types</param>
-        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Action<TEvent>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Action<TEvent>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : class, ISixnetEvent
         {
             Subscribe<TEvent>(typeof(THandler), handlerExecutor, configure, applyToModel, modelTypes);
         }
@@ -420,7 +421,7 @@ namespace Sixnet.Development.Events
         /// <param name="configure">Configure handler options</param>
         /// <param name="applyToModel">Whether apply to model</param>
         /// <param name="modelTypes">Model types</param>
-        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Func<TEvent, Task>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Func<TEvent, Task>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : class, ISixnetEvent
         {
             Subscribe<TEvent>(typeof(THandler), handlerExecutor, configure, applyToModel, modelTypes);
         }
@@ -433,7 +434,7 @@ namespace Sixnet.Development.Events
         /// <param name="configure">Configure handler options</param>
         /// <param name="applyToModel">Whether apply to model</param>
         /// <param name="modelTypes">Model types</param>
-        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Func<TEvent, CancellationToken, Task>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent, THandler>(Expression<Func<THandler, Func<TEvent, CancellationToken, Task>>> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : class, ISixnetEvent
         {
             Subscribe<TEvent>(typeof(THandler), handlerExecutor, configure, applyToModel, modelTypes);
         }
@@ -447,7 +448,7 @@ namespace Sixnet.Development.Events
         /// <param name="configure">Configure handler options</param>
         /// <param name="applyToModel">Whether apply to model</param>
         /// <param name="modelTypes">Model types</param>
-        public void Subscribe<TEvent>(Type handlerType, Expression handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : ISixnetEvent
+        public void Subscribe<TEvent>(Type handlerType, Expression handlerExecutor, Action<SixnetEventHandlerOptions> configure = null, bool applyToModel = false, params Type[] modelTypes) where TEvent : class, ISixnetEvent
         {
             Subscribe<TEvent>(GetEventHandlerByExecutorName<TEvent>(handlerType, handlerExecutor.GetLastMemberName(), configure), applyToModel, modelTypes);
         }
@@ -520,10 +521,7 @@ namespace Sixnet.Development.Events
         /// <param name="configure">Configure handler options</param>
         public void SubscribeModelAll<TModel>(Func<ISixnetEvent, CancellationToken, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null)
         {
-            var options = new SixnetEventHandlerOptions();
-            configure?.Invoke(options);
-
-            SubscribeModelAll<TModel>(new DefaultSixnetEventHandler<ISixnetEvent>(handlerExecutor, options));
+            SubscribeModelAll<TModel>(SixnetDefaultEventHandler.GetDefaultEventHandler<ISixnetEvent>(handlerExecutor, configure));
         }
 
         /// <summary>
@@ -598,7 +596,7 @@ namespace Sixnet.Development.Events
         /// <param name="configure">Configure handler options</param>
         internal void SubscribeModelAll<TModel, TEvent>(Type handlerType, string handlerExecutorName, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
         {
-            SubscribeModelAll<TModel>(GetEventHandlerByExecutorName<TEvent>(handlerType, handlerExecutorName, configure));
+            SubscribeModelAll<TModel>(SixnetEventManager.GetEventHandlerByExecutorName<TEvent>(handlerType, handlerExecutorName, configure));
         }
 
         #endregion
@@ -668,7 +666,7 @@ namespace Sixnet.Development.Events
         /// <typeparam name="TEvent">Event type</typeparam>
         /// <param name="handlerExecutor">Event handler</param>
         /// <param name="configure">Configure handler options</param>
-        public void SubscribeModel<TModel, TEvent>(Action<TEvent> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        public void SubscribeModel<TModel, TEvent>(Action<TEvent> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
             Task asyncHandlerExecutor(TEvent e, CancellationToken ct)
             {
@@ -684,7 +682,7 @@ namespace Sixnet.Development.Events
         /// <typeparam name="TModel">Model type</typeparam>
         /// <typeparam name="TEvent">Event type</typeparam>
         /// <param name="handlerExecutor">Handler executor</param>
-        public void SubscribeModel<TModel, TEvent>(Func<TEvent, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        public void SubscribeModel<TModel, TEvent>(Func<TEvent, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
             Task asyncHandlerExecutor(TEvent e, CancellationToken ct)
             {
@@ -699,12 +697,9 @@ namespace Sixnet.Development.Events
         /// <typeparam name="TModel">Model type</typeparam>
         /// <typeparam name="TEvent">Event type</typeparam>
         /// <param name="handlerExecutor">Handler executor</param>
-        public void SubscribeModel<TModel, TEvent>(Func<TEvent, CancellationToken, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        public void SubscribeModel<TModel, TEvent>(Func<TEvent, CancellationToken, Task> handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : class, ISixnetEvent
         {
-            var options = new SixnetEventHandlerOptions();
-            configure?.Invoke(options);
-
-            SubscribeModel<TModel, TEvent>(new DefaultSixnetEventHandler<TEvent>(handlerExecutor, options));
+            SubscribeModel<TModel, TEvent>(SixnetDefaultEventHandler.GetDefaultEventHandler<TEvent>(handlerExecutor, configure));
         }
 
         /// <summary>
@@ -740,10 +735,70 @@ namespace Sixnet.Development.Events
         /// <param name="handlerExecutor">Handler executor</param>
         public void SubscribeModel<TModel, TEvent>(Type handlerType, Expression handlerExecutor, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
         {
-            SubscribeModel<TModel, TEvent>(GetEventHandlerByExecutorName<TEvent>(handlerType, handlerExecutor.GetLastMemberName(), configure));
+            SubscribeModel<TModel, TEvent>(SixnetEventManager.GetEventHandlerByExecutorName<TEvent>(handlerType, handlerExecutor.GetLastMemberName(), configure));
         }
 
         #endregion
+
+        #endregion
+
+        #region Trigger
+
+        /// <summary>
+        /// Trigger event
+        /// </summary>
+        /// <param name="events">Events</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <param name="modelType">Model type</param>
+        /// <returns></returns>
+        async Task TriggerEventAsync<TEvent>(IEnumerable<TEvent> events, CancellationToken cancellationToken, Type modelType = null) where TEvent : ISixnetEvent
+        {
+            if (events.IsNullOrEmpty())
+            {
+                return;
+            }
+            foreach (var eventData in events)
+            {
+                //overall
+                foreach (var h in overallEventHandlers)
+                {
+                    await h.Handle(eventData, cancellationToken).ConfigureAwait(false);
+                }
+
+                //specific event
+                var eventType = eventData.GetType();
+                if (specificEventHandlers.TryGetValue(eventType.GUID, out var currentSpecificEventHandlers) && !currentSpecificEventHandlers.IsNullOrEmpty())
+                {
+                    foreach (var h in currentSpecificEventHandlers)
+                    {
+                        await h.Handle(eventData, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+
+                if (modelType != null)
+                {
+                    //model overall
+                    if (modelOverallEventHandlers.TryGetValue(modelType.GUID, out var modelOverallHandlers) && !modelOverallHandlers.IsNullOrEmpty())
+                    {
+                        foreach (var h in modelOverallHandlers)
+                        {
+                            await h.Handle(eventData, cancellationToken).ConfigureAwait(false);
+                        }
+                    }
+                    //model specitic event
+                    if (modelSpecificEventHandlers.TryGetValue(modelType.GUID, out var currentModelSpecificHandlers) && !currentModelSpecificHandlers.IsNullOrEmpty())
+                    {
+                        if (currentModelSpecificHandlers.TryGetValue(eventType.GUID, out var modelSpecificEventHandlers) && !modelSpecificEventHandlers.IsNullOrEmpty())
+                        {
+                            foreach (var h in modelSpecificEventHandlers)
+                            {
+                                await h.Handle(eventData, cancellationToken).ConfigureAwait(false);
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         #endregion
 
@@ -755,14 +810,22 @@ namespace Sixnet.Development.Events
         /// <param name="handlerType">Handler type</param>
         /// <param name="handlerExecutorName">Handler executor name</param>
         /// <returns></returns>
-        internal ISixnetEventHandler GetEventHandlerByExecutorName<TEvent>(Type handlerType, string handlerExecutorName, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
+        internal static ISixnetEventHandler GetEventHandlerByExecutorName<TEvent>(Type handlerType, string handlerExecutorName, Action<SixnetEventHandlerOptions> configure = null) where TEvent : ISixnetEvent
         {
-            var handlerExecutor = GetEventHandlerExecutor<TEvent>(handlerType, handlerExecutorName);
+            var handlerExecutor = GetEventHandlerExecutor(typeof(TEvent), handlerType, handlerExecutorName);
+            return SixnetDefaultEventHandler.GetDefaultEventHandler(handlerExecutor, configure);
+        }
 
-            var options = new SixnetEventHandlerOptions();
-            configure?.Invoke(options);
-
-            return new DefaultSixnetEventHandler<TEvent>(handlerExecutor, options);
+        /// <summary>
+        /// Get event handler by executor name
+        /// </summary>
+        /// <param name="handlerType">Handler type</param>
+        /// <param name="handlerExecutorName">Handler executor name</param>
+        /// <returns></returns>
+        internal static ISixnetEventHandler GetEventHandlerByExecutorName(Type eventType, Type handlerType, string handlerExecutorName, Action<SixnetEventHandlerOptions> configure = null)
+        {
+            var handlerExecutor = GetEventHandlerExecutor(eventType, handlerType, handlerExecutorName);
+            return SixnetDefaultEventHandler.GetDefaultEventHandler(handlerExecutor, configure);
         }
 
         /// <summary>
@@ -771,29 +834,35 @@ namespace Sixnet.Development.Events
         /// <typeparam name="TEvent"></typeparam>
         /// <param name="handlerType"></param>
         /// <param name="handlerExecutorName"></param>
-        internal static Func<TEvent, CancellationToken, Task> GetEventHandlerExecutor<TEvent>(Type handlerType, string handlerExecutorName) where TEvent : ISixnetEvent
+        internal static Func<object, CancellationToken, Task> GetEventHandlerExecutor(Type eventType, Type handlerType, string handlerExecutorName)
         {
-            ThrowHelper.ThrowFrameworkErrorIf(handlerType == null, $"{nameof(handlerType)} is null");
-            ThrowHelper.ThrowFrameworkErrorIf(string.IsNullOrWhiteSpace(handlerExecutorName), $"{nameof(handlerExecutorName)} is null or empty");
+            SixnetThrower.ThrowSixnetExceptionIf(handlerType == null, $"{nameof(handlerType)} is null");
+            SixnetThrower.ThrowSixnetExceptionIf(string.IsNullOrWhiteSpace(handlerExecutorName), $"{nameof(handlerExecutorName)} is null or empty");
 
-            var handler = ContainerManager.Resolve(handlerType);
-            ThrowHelper.ThrowFrameworkErrorIf(handler == null, $"Can't resolve {handlerType.FullName}");
+            var handler = SixnetApp.GetInstance(handlerType);
+            SixnetThrower.ThrowSixnetExceptionIf(handler == null, $"Can't resolve {handlerType.FullName}");
 
-            var executorMember = handler.GetType().GetMethods().FirstOrDefault(c => c.Name == handlerExecutorName);
-            ThrowHelper.ThrowFrameworkErrorIf(executorMember == null, $"Not found {handlerExecutorName} in {handlerType.FullName}");
+            var executorMember = handler.GetType().GetMethods().FirstOrDefault(c =>
+            {
+                var memberParameters = c.GetParameters();
+                return !memberParameters.IsNullOrEmpty() && eventType == memberParameters.First().ParameterType;
+            });
+            SixnetThrower.ThrowSixnetExceptionIf(executorMember == null, $"Not found {handlerExecutorName} in {handlerType.FullName} for event {eventType.FullName}");
 
             var parameters = executorMember.GetParameters();
-            var eventTypeContract = typeof(TEvent);
-            ThrowHelper.ThrowFrameworkErrorIf(parameters.IsNullOrEmpty() || eventTypeContract != parameters.First().ParameterType, $"{handlerExecutorName} not an event handling method ");
-
             var returnType = executorMember.ReturnType;
-            Func<TEvent, CancellationToken, Task> handlerExeutor = null;
+            Func<object, CancellationToken, Task> handlerExeutor = null;
+            var eventParam = Expression.Parameter(typeof(object), "e");
+            var castEvent = Expression.Convert(eventParam, eventType);
+            var tokenParam = Expression.Parameter(typeof(CancellationToken), "ct");
+
             if (returnType == null)
             {
-                var handlerAction = Delegate.CreateDelegate(typeof(Action<TEvent>), handler, executorMember) as Action<TEvent>;
+                var handlerAction = Expression.Call(Expression.Constant(handler), executorMember, castEvent);
+                var handlerActionCall = Expression.Lambda<Action<object>>(handlerAction, eventParam).Compile();
                 handlerExeutor = (e, ct) =>
                 {
-                    handlerAction.Invoke(e);
+                    handlerActionCall.Invoke(e);
                     return Task.CompletedTask;
                 };
             }
@@ -801,87 +870,23 @@ namespace Sixnet.Development.Events
             {
                 if (parameters.Length == 1)
                 {
-                    var handlerAction = Delegate.CreateDelegate(typeof(Func<TEvent, Task>), handler, executorMember) as Func<TEvent, Task>;
+                    var handlerAction = Expression.Call(Expression.Constant(handler), executorMember, castEvent);
+                    var handlerActionCall = Expression.Lambda<Func<object, Task>>(handlerAction, eventParam).Compile();
                     handlerExeutor = (e, ct) =>
                     {
-                        return handlerAction.Invoke(e);
+                        return handlerActionCall.Invoke(e);
                     };
                 }
                 if (parameters.Length == 2 && parameters[1].ParameterType == typeof(CancellationToken))
                 {
-                    handlerExeutor = Delegate.CreateDelegate(typeof(Func<TEvent, CancellationToken, Task>), handler, executorMember) as Func<TEvent, CancellationToken, Task>;
+                    var handlerAction = Expression.Call(Expression.Constant(handler), executorMember, castEvent, tokenParam);
+                    handlerExeutor = Expression.Lambda<Func<object, CancellationToken, Task>>(handlerAction, eventParam, tokenParam).Compile();
+
                 }
             }
 
-            ThrowHelper.ThrowFrameworkErrorIf(handlerExeutor == null, $"{handlerExecutorName} not an event handling method ");
+            SixnetThrower.ThrowSixnetExceptionIf(handlerExeutor == null, $"{handlerExecutorName} not an event handling method ");
             return handlerExeutor;
-        }
-
-        #endregion
-
-        #region Trigger event
-
-        /// <summary>
-        /// Trigger event
-        /// </summary>
-        /// <param name="events">Events</param>
-        /// <param name="cancellationToken">Cancellation token</param>
-        /// <param name="modelType">Model type</param>
-        /// <returns></returns>
-        Task TriggerEvent<TEvent>(IEnumerable<TEvent> events, CancellationToken cancellationToken, Type modelType = null) where TEvent : ISixnetEvent
-        {
-            if (events.IsNullOrEmpty())
-            {
-                return Task.CompletedTask;
-            }
-            var eventTasks = new List<Task>();
-            foreach (var eventData in events)
-            {
-                //overall
-                eventTasks.AddRange(overallEventHandlers.Select(h => h.Handle(eventData, cancellationToken)));
-
-                //specific event
-                var eventType = eventData.GetType();
-                if (specificEventHandlers.TryGetValue(eventType.GUID, out var currentSpecificEventHandlers) && !currentSpecificEventHandlers.IsNullOrEmpty())
-                {
-                    eventTasks.AddRange(currentSpecificEventHandlers.Select(h => h.Handle(eventData, cancellationToken)));
-                }
-
-                if (modelType != null)
-                {
-                    //entity overall
-                    if (modelOverallEventHandlers.TryGetValue(modelType.GUID, out var modelOverallHandlers) && !modelOverallHandlers.IsNullOrEmpty())
-                    {
-                        eventTasks.AddRange(modelOverallHandlers.Select(h => h.Handle(eventData, cancellationToken)));
-                    }
-                    //entity event
-                    if (modelSpecificEventHandlers.TryGetValue(modelType.GUID, out var currentModelSpecificHandlers) && !currentModelSpecificHandlers.IsNullOrEmpty())
-                    {
-                        if (currentModelSpecificHandlers.TryGetValue(eventType.GUID, out var modelSpecificEventHandlers) && !modelSpecificEventHandlers.IsNullOrEmpty())
-                        {
-                            eventTasks.AddRange(modelSpecificEventHandlers.Select(h => h.Handle(eventData, cancellationToken)));
-                        }
-                    }
-                }
-            }
-            return eventTasks.IsNullOrEmpty()
-                ? Task.CompletedTask
-                : Task.WhenAll(eventTasks);
-        }
-
-        /// <summary>
-        /// Handle event
-        /// </summary>
-        /// <param name="handler">Event handler</param>
-        /// <param name="eventData">Event data</param>
-        /// <param name="cancellationToken">Cancellation token</param>
-        Task HandleEvent<TEvent>(TEvent eventData, ISixnetEventHandler handler, CancellationToken cancellationToken) where TEvent : ISixnetEvent
-        {
-            if (eventData != null && handler != null)
-            {
-                return handler.Handle(eventData, cancellationToken);
-            }
-            return Task.CompletedTask;
         }
 
         #endregion

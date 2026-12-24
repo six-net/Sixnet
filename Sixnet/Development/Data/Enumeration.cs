@@ -1,4 +1,4 @@
-﻿using System;
+﻿// "Company © 2025. All rights reserved."
 
 namespace Sixnet.Development.Data
 {
@@ -8,8 +8,9 @@ namespace Sixnet.Development.Data
     /// Data operation type
     /// </summary>
     [Serializable]
-    public enum DataOperationType
+    public enum SixnetDataOperationType
     {
+        None = 0,
         /// <summary>
         /// Insert
         /// </summary>
@@ -37,18 +38,22 @@ namespace Sixnet.Development.Data
         /// <summary>
         /// Bulk insert
         /// </summary>
-        BulkInsert = 470
+        BulkInsert = 470,
+        /// <summary>
+        /// Migration
+        /// </summary>
+        Migration = 480
     }
 
     #endregion
 
-    #region Database server type
+    #region Database type
 
     /// <summary>
-    /// Database server type
+    /// Database type
     /// </summary>
     [Serializable]
-    public enum DatabaseServerType
+    public enum SixnetDatabaseType
     {
         Others = 0,
         SQLServer = 110,
@@ -56,13 +61,15 @@ namespace Sixnet.Development.Data
         Oracle = 130,
         SQLite = 150,
         PostgreSQL = 160,
+        DaMeng = 170,
+        Kingbase = 180
     }
 
     /// <summary>
-    /// Database server type
+    /// Database type
     /// </summary>
     [Serializable]
-    public enum DatabaseServerRole
+    public enum SixnetDatabaseServerRole
     {
         /// <summary>
         /// Default
@@ -82,7 +89,7 @@ namespace Sixnet.Development.Data
     /// Calculation operator
     /// </summary>
     [Serializable]
-    public enum CalculationOperator
+    public enum SixnetCalculationOperator
     {
         Add,
         Subtract,
@@ -92,12 +99,12 @@ namespace Sixnet.Development.Data
 
     #endregion
 
-    #region Default data command database server source
+    #region Database server match pattern
 
     /// <summary>
-    /// Default data command database server source
+    /// Database server match pattern
     /// </summary>
-    public enum DefaultDataCommandDatabaseServerSource
+    public enum SixnetDatabaseServerMatchPattern
     {
         None = 0,
         Default = 2,
@@ -112,7 +119,7 @@ namespace Sixnet.Development.Data
     /// Data isolation level
     /// </summary>
     [Serializable]
-    public enum DataIsolationLevel
+    public enum SixnetDataIsolationLevel
     {
         /// <summary>
         /// A different isolation level than the one specified is being used, but the level cannot be determined.
@@ -164,7 +171,7 @@ namespace Sixnet.Development.Data
     /// <summary>
     /// Field location
     /// </summary>
-    public enum FieldLocation
+    public enum SixnetFieldLocation
     {
         Output = 310,
         InnerOutput = 315,
@@ -173,7 +180,8 @@ namespace Sixnet.Development.Data
         Join = 340,
         UpdateValue = 350,
         InsertValue = 360,
-        FormatParameter = 370
+        FormatParameter = 370,
+        Conditional = 380
     }
 
     #endregion
@@ -183,7 +191,7 @@ namespace Sixnet.Development.Data
     /// <summary>
     /// Data intercept scene
     /// </summary>
-    public enum DataInterceptScene
+    public enum SixnetDataInterceptScene
     {
         Add = 1100,
         Modify = 1200,
@@ -198,7 +206,7 @@ namespace Sixnet.Development.Data
     /// Data script type
     /// </summary>
     [Serializable]
-    public enum DataScriptType
+    public enum SixnetDataScriptType
     {
         /// <summary>
         /// SQL text
@@ -221,7 +229,7 @@ namespace Sixnet.Development.Data
     /// <summary>
     /// Split table name selection pattern
     /// </summary>
-    public enum SplitTableNameSelectionPattern
+    public enum SixnetSplitTableNameSelectionPattern
     {
         /// <summary>
         /// Range
@@ -231,6 +239,86 @@ namespace Sixnet.Development.Data
         /// Precision
         /// </summary>
         Precision = 120,
+    }
+
+    #endregion
+
+    #region Data operation behavior
+
+    /// <summary>
+    /// Data operation behavior
+    /// </summary>
+    public enum SixnetDataOperationBehavior
+    {
+        /// <summary>
+        /// Default
+        /// </summary>
+        Default = 0,
+        /// <summary>
+        /// Enable
+        /// </summary>
+        Enabled = 1,
+        /// <summary>
+        /// Disable
+        /// </summary>
+        Disabled = 2,
+    }
+
+    #endregion
+
+    #region Versioning table type 
+
+    /// <summary>
+    /// Versioning table type
+    /// </summary>
+    public enum SixnetVersioningTableType
+    {
+        /// <summary>
+        /// Primary table
+        /// </summary>
+        PrimaryTable = 2,
+        /// <summary>
+        /// Version table
+        /// </summary>
+        VersionTable = 4
+    }
+
+    #endregion
+
+    #region Database word and name pattern
+
+    /// <summary>
+    /// Database word and name pattern
+    /// </summary>
+    public enum SixnetDatabaseWordAndNamePattern
+    {
+        Original = 1,
+        Uppercase = 2,
+        Lowercase = 3,
+        UppercaseWithSeparator = 4,
+        LowercaseWithSeparator = 5,
+        Reverse = 6,
+        UppercaseReverse = 7,
+        LowercaseReverse = 8,
+        UppercaseReverseWithSeparator = 9,
+        LowercaseReverseWithSeparator = 10,
+
+    }
+
+    #endregion
+
+    #region Database object type
+
+    /// <summary>
+    /// Database object type
+    /// </summary>
+    public enum SixnetDatabaseObjectType
+    {
+        Table = 1,
+        Column = 2,
+        Index = 3,
+        Constraint = 4,
+        TempTable = 5
     }
 
     #endregion

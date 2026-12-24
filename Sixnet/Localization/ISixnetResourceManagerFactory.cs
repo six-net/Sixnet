@@ -1,12 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
+﻿// "Company © 2025. All rights reserved."
+
 using System.Reflection;
-using System.Text;
 
 namespace Sixnet.Localization
 {
     public interface ISixnetResourceManagerFactory
     {
-        ISixnetResourceManager Create(string baseName, Assembly assembly);
+        ISixnetResourceManager Create(ResourcePrefix resourcePrefix, Assembly assembly);
     }
 }

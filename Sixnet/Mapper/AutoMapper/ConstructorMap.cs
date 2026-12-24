@@ -1,75 +1,115 @@
-﻿using AutoMapper.Internal;
-using System;
-using System.Collections.Generic;
+﻿// "Company © 2025. All rights reserved."
+
 using System.ComponentModel;
-using System.Linq;
-using System.Linq.Expressions;
 using System.Reflection;
-namespace AutoMapper
+
+using AutoMapper.Execution;
+using AutoMapper.Internal;
+
+namespace AutoMapper;
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed class ConstructorMap
 {
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public class ConstructorMap
+    private bool? _canResolve;
+    private readonly List<ConstructorParameterMap> _ctorParams = [];
+    public ConstructorInfo Ctor { get; private set; }
+    public IReadOnlyCollection<ConstructorParameterMap> CtorParams => _ctorParams;
+    public void Reset(ConstructorInfo ctor)
     {
-        private bool? _canResolve;
-        private readonly List<ConstructorParameterMap> _ctorParams = new List<ConstructorParameterMap>();
-        public ConstructorInfo Ctor { get; }
-        public TypeMap TypeMap { get; }
-        public IEnumerable<ConstructorParameterMap> CtorParams => _ctorParams;
-        public ConstructorMap(ConstructorInfo ctor, TypeMap typeMap)
+        Ctor = ctor;
+        _ctorParams.Clear();
+        _canResolve = null;
+    }
+    public bool CanResolve
+    {
+        get => _canResolve ??= ParametersCanResolve();
+        set => _canResolve = value;
+    }
+    bool ParametersCanResolve()
+    {
+        foreach (var param in _ctorParams)
         {
-            Ctor = ctor;
-            TypeMap = typeMap;
+            if (!param.IsMapped)
+            {
+                return false;
+            }
         }
-        public bool CanResolve
-        {
-            get => _canResolve ??= ParametersCanResolve();
-            set => _canResolve = value;
-        }
-        private bool ParametersCanResolve()
+        return true;
+    }
+    public ConstructorParameterMap this[string name]
+    {
+        get
         {
             foreach (var param in _ctorParams)
             {
-                if (!param.CanResolveValue)
+                if (param.DestinationName.Equals(name, StringComparison.OrdinalIgnoreCase))
                 {
-                    return false;
+                    return param;
                 }
             }
+            return null;
+        }
+    }
+    public void AddParameter(ParameterInfo parameter, IEnumerable<MemberInfo> sourceMembers, TypeMap typeMap) => _ctorParams.Add(new(typeMap, parameter, sourceMembers.ToArray()));
+    public bool ApplyMap(TypeMap typeMap, IncludedMember includedMember = null)
+    {
+        var constructorMap = typeMap.ConstructorMap;
+        if (constructorMap == null)
+        {
+            return false;
+        }
+        bool applied = false;
+        foreach (var parameterMap in _ctorParams)
+        {
+            var inheritedParameterMap = constructorMap[parameterMap.DestinationName];
+            if (inheritedParameterMap is not { IsMapped: true, DestinationType: var type } || type != parameterMap.DestinationType || !parameterMap.ApplyMap(inheritedParameterMap, includedMember))
+            {
+                continue;
+            }
+            applied = true;
+            _canResolve = null;
+        }
+        return applied;
+    }
+}
+[EditorBrowsable(EditorBrowsableState.Never)]
+public class ConstructorParameterMap : MemberMap
+{
+    public ConstructorParameterMap(TypeMap typeMap, ParameterInfo parameter, MemberInfo[] sourceMembers) : base(typeMap, parameter.ParameterType)
+    {
+        Parameter = parameter;
+        if (DestinationType.IsByRef)
+        {
+            DestinationType = DestinationType.GetElementType();
+        }
+        if (sourceMembers.Length > 0)
+        {
+            MapByConvention(sourceMembers);
+        }
+        else
+        {
+            SourceMembers = [];
+        }
+    }
+    public ParameterInfo Parameter { get; }
+    public override IncludedMember IncludedMember { get; protected set; }
+    public override MemberInfo[] SourceMembers { get; set; }
+    public override string DestinationName => Parameter.Name;
+    public Expression DefaultValue(IGlobalConfiguration configuration) => Parameter.IsOptional ? Parameter.GetDefaultValue(configuration) : configuration.Default(DestinationType);
+    public override string ToString() => $"{Parameter.Member}, parameter {DestinationName}";
+    public bool ApplyMap(ConstructorParameterMap inheritedParameterMap, IncludedMember includedMember)
+    {
+        if (includedMember != null && IsMapped)
+        {
+            return false;
+        }
+        ExplicitExpansion ??= inheritedParameterMap.ExplicitExpansion;
+        if (ApplyInheritedMap(inheritedParameterMap))
+        {
+            IncludedMember = includedMember?.Chain(inheritedParameterMap.IncludedMember);
             return true;
         }
-        public void AddParameter(ParameterInfo parameter, IEnumerable<MemberInfo> sourceMembers, bool canResolve) =>
-            _ctorParams.Add(new ConstructorParameterMap(TypeMap, parameter, sourceMembers, canResolve));
+        return false;
     }
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public class ConstructorParameterMap : MemberMap
-    {
-        private readonly MemberInfo[] _sourceMembers;
-        private Type _sourceType;
-        public ConstructorParameterMap(TypeMap typeMap, ParameterInfo parameter, IEnumerable<MemberInfo> sourceMembers, bool canResolveValue)
-        {
-            TypeMap = typeMap;
-            Parameter = parameter;
-            _sourceMembers = sourceMembers.ToArray();
-            CanResolveValue = canResolveValue;
-        }
-        public ParameterInfo Parameter { get; }
-        public override TypeMap TypeMap { get; }
-        public override Type SourceType
-        {
-            get => _sourceType ??=
-                CustomMapExpression?.ReturnType ??
-                CustomMapFunction?.ReturnType ??
-                (_sourceMembers.Length > 0 ? _sourceMembers[_sourceMembers.Length - 1].GetMemberType() : Parameter.ParameterType);
-            protected set => _sourceType = value;
-        }
-        public override Type DestinationType => Parameter.ParameterType;
-        public override MemberInfo[] SourceMembers => _sourceMembers;
-        public override string DestinationName => Parameter.Name;
-        public bool HasDefaultValue => Parameter.IsOptional;
-        public override LambdaExpression CustomMapExpression { get; set; }
-        public override LambdaExpression CustomMapFunction { get; set; }
-        public override bool CanResolveValue { get; set; }
-        public override bool Inline { get; set; }
-        public Expression DefaultValue() => Parameter.GetDefaultValue();
-        public override string ToString() => Parameter.Member.DeclaringType + "." + Parameter.Member + ".parameter " + Parameter.Name;
-    }
+    public override bool? ExplicitExpansion { get; set; }
 }

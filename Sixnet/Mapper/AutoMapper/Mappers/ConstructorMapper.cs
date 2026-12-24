@@ -1,14 +1,16 @@
-﻿using System;
-using System.Linq.Expressions;
+﻿// "Company © 2025. All rights reserved."
+
 using System.Reflection;
-namespace AutoMapper.Internal.Mappers
+
+namespace AutoMapper.Internal.Mappers;
+public sealed class ConstructorMapper : IObjectMapper
 {
-    public class ConstructorMapper : IObjectMapper
+    public bool IsMatch(TypePair context) => GetConstructor(context.SourceType, context.DestinationType) != null;
+    private static ConstructorInfo GetConstructor(Type sourceType, Type destinationType) =>
+        destinationType.GetConstructor(TypeExtensions.InstanceFlags, null, [sourceType], null);
+    public Expression MapExpression(IGlobalConfiguration configuration, ProfileMap profileMap, MemberMap memberMap, Expression sourceExpression, Expression destExpression)
     {
-        public bool IsMatch(in TypePair context) => GetConstructor(context.SourceType, context.DestinationType) != null;
-        private static ConstructorInfo GetConstructor(Type sourceType, Type destinationType) => 
-            destinationType.GetConstructor(TypeExtensions.InstanceFlags | BindingFlags.ExactBinding, null, new[] { sourceType }, null);
-        public Expression MapExpression(IGlobalConfiguration configurationProvider, ProfileMap profileMap, MemberMap memberMap, Expression sourceExpression, Expression destExpression) =>
-            Expression.New(GetConstructor(sourceExpression.Type, destExpression.Type), sourceExpression);
+        var constructor = GetConstructor(sourceExpression.Type, destExpression.Type);
+        return New(constructor, ToType(sourceExpression, constructor.FirstParameterType()));
     }
 }

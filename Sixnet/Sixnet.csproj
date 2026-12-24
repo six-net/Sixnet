@@ -1,38 +1,46 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
-	  <LangVersion>9.0</LangVersion>
-	  <SignAssembly>true</SignAssembly>
-	  <AssemblyOriginatorKeyFile>sixnet.snk</AssemblyOriginatorKeyFile>
-	  <Copyright>Copyright © DingBin.Li</Copyright>
-	  <PackageProjectUrl>https://github.com/six-net</PackageProjectUrl>
-	  <RepositoryUrl>https://github.com/six-net</RepositoryUrl>
-	  <Version>3.1.2</Version>
-	  <FileVersion>3.1.2.03</FileVersion>
-	  <Authors>DingBin.Li</Authors>
-	  <Company>DingBin.Li</Company>
-	  <PackageTags>.NET,Sixnet</PackageTags>
-	  <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-  </PropertyGroup>
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-	  <PackageReference Include="Microsoft.Bcl.HashCode" Version="1.1.1" />
-	  <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
-	  <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="6.0.0" />
-	  <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="6.0.0" />
-	  <PackageReference Include="Microsoft.Extensions.Http" Version="6.0.0" />
-	  <PackageReference Include="Microsoft.Extensions.Localization" Version="6.0.0" />
-	  <PackageReference Include="Microsoft.Extensions.Logging" Version="6.0.0" />
-	  <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="6.0.0" />
-	  <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
-	  <PackageReference Include="System.ComponentModel.Annotations" Version="5.0.0" />
-	  <PackageReference Include="System.Drawing.Common" Version="6.0.0" />
-	  <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="7.2.0" />
-	  <PackageReference Include="System.Reflection.Emit" Version="4.7.0" />
-	  <PackageReference Include="System.Reflection.Emit.Lightweight" Version="4.7.0" />
-	  <PackageReference Include="System.Text.Json" Version="6.0.0" />
-	  <PackageReference Include="System.Threading.Channels" Version="6.0.0" />
-	  <PackageReference Include="System.Threading.Tasks.Extensions" Version="4.5.4" />
-  </ItemGroup>
+	<PropertyGroup>
+		<TargetFrameworks>net6.0;net8.0;net10.0</TargetFrameworks>
+		<NoWarn>CS3002,CS3001,CS3003</NoWarn>
+		<LangVersion>12.0</LangVersion>
+		<SignAssembly>true</SignAssembly>
+		<AssemblyOriginatorKeyFile>sixnet.snk</AssemblyOriginatorKeyFile>
+		<Title>$(AssemblyName)</Title>
+		<Authors>DingBin.Li</Authors>
+		<Owners>DingBin.Li</Owners>
+		<PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<PackageProjectUrl>https://github.com/sixnet-net</PackageProjectUrl>
+		<Copyright>Copyright © DingBin.Li</Copyright>
+		<PackageTags>.NET;Sixnet;DDD</PackageTags>
+		<Description>A simple, easy-to-use, flexible, and efficient .NET development framework</Description>
+		<PackageIcon>nugeticon.png</PackageIcon>
+		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+		<!--<AllowedOutputExtensionsInPackageBuildOutputFolder>
+			$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb
+		</AllowedOutputExtensionsInPackageBuildOutputFolder>-->
+	</PropertyGroup>
 
+	<ItemGroup>
+	  <None Include="..\nugeticon.png">
+	    <Pack>True</Pack>
+	    <PackagePath>\</PackagePath>
+	  </None>
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.9" />
+		<PackageReference Include="Microsoft.Extensions.Http" Version="10.0.9" />
+		<PackageReference Include="Microsoft.Extensions.Localization" Version="10.0.9" />
+		<PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.19.1" />
+	</ItemGroup>
+	<ItemGroup>
+		<Using Include="System" />
+		<Using Include="System.Linq" />
+		<Using Include="System.Linq.Expressions" />
+		<Using Include="System.Collections.Generic" />
+		<Using Include="System.Linq.Expressions.Expression" Static="true" />
+		<Using Include="AutoMapper.Execution.ExpressionBuilder" Static="true" />
+	</ItemGroup>
 </Project>

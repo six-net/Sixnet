@@ -1,70 +1,44 @@
-﻿using System;
-using System.Collections.Generic;
+﻿// "Company © 2025. All rights reserved."
+
 using System.ComponentModel;
-using System.Linq;
 using System.Reflection;
 
-namespace AutoMapper.Internal
+using AutoMapper.Execution;
+
+namespace AutoMapper.Internal;
+[EditorBrowsable(EditorBrowsableState.Never)]
+public readonly record struct MemberPath(MemberInfo[] Members)
 {
-    using Execution;
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public struct MemberPath : IEquatable<MemberPath>
+    public static readonly MemberPath Empty = new(Members: []);
+    public MemberPath(Stack<Member> members) : this(members.ToMemberInfos()) { }
+    public MemberInfo Last => Members[^1];
+    public MemberInfo First => Members[0];
+    public int Length => Members.Length;
+    public bool Equals(MemberPath other) => Members.SequenceEqual(other.Members);
+    public override int GetHashCode()
     {
-        public static readonly MemberPath Empty = new MemberPath(Array.Empty<MemberInfo>());
-        public readonly MemberInfo[] Members;
-        public MemberPath(Stack<Member> members) : this(members.ToMemberInfos())
+        HashCode hashCode = new();
+        foreach (var member in Members)
         {
+            hashCode.Add(member);
         }
-
-        public MemberPath(MemberInfo[] members) => Members = members;
-
-        public MemberInfo Last => Members[Members.Length - 1];
-
-        public MemberInfo First => Members[0];
-
-        public int Length => Members.Length;
-
-        public bool Equals(MemberPath other) => Members.SequenceEqual(other.Members);
-
-        public override bool Equals(object obj)
+        return hashCode.ToHashCode();
+    }
+    public override string ToString() => string.Join(".", Members.Select(mi => mi.Name));
+    public bool StartsWith(MemberPath path)
+    {
+        if (path.Length > Length)
         {
-            if(obj is null) return false;
-            return obj is MemberPath path && Equals(path);
+            return false;
         }
-
-        public override int GetHashCode()
+        for (int index = 0; index < path.Length; index++)
         {
-            var hashCode = new HashCode();
-            foreach(var member in Members)
-            {
-                hashCode.Add(member);
-            }
-            return hashCode.ToHashCode();
-        }
-
-        public override string ToString()
-            => string.Join(".", Members.Select(mi => mi.Name));
-
-        public static bool operator==(in MemberPath left, in MemberPath right) => left.Equals(right);
-
-        public static bool operator!=(in MemberPath left, in MemberPath right) => !left.Equals(right);
-
-        public bool StartsWith(in MemberPath path)
-        {
-            if (path.Length > Length)
+            if (Members[index] != path.Members[index])
             {
                 return false;
             }
-            for (int index = 0; index < path.Length; index++)
-            {
-                if (Members[index] != path.Members[index])
-                {
-                    return false;
-                }
-            }
-            return true;
         }
-
-        public MemberPath Concat(IEnumerable<MemberInfo> memberInfos) => new MemberPath(Members.Concat(memberInfos).ToArray());
+        return true;
     }
+    public MemberPath Concat(IEnumerable<MemberInfo> memberInfos) => new([.. Members.Concat(memberInfos)]);
 }

@@ -1,145 +1,120 @@
+﻿// "Company © 2025. All rights reserved."
+
+using System.Runtime.CompilerServices;
+
 using AutoMapper.Internal;
-using System;
-using System.Collections.Generic;
-namespace AutoMapper
+namespace AutoMapper;
+/// <summary>
+/// Context information regarding resolution of a destination value
+/// </summary>
+public sealed class ResolutionContext : IInternalRuntimeMapper
 {
+    private Dictionary<ContextCacheKey, object> _instanceCache;
+    private Dictionary<TypePair, int> _typeDepth;
+    private readonly IInternalRuntimeMapper _mapper;
+    private readonly IMappingOperationOptions _options;
+    internal ResolutionContext(IInternalRuntimeMapper mapper, IMappingOperationOptions options = null)
+    {
+        _mapper = mapper;
+        _options = options;
+    }
     /// <summary>
-    /// Context information regarding resolution of a destination value
+    /// The state passed in the options of the Map call.
+    /// Mutually exclusive with <see cref="Items"/> per Map call.
     /// </summary>
-    public class ResolutionContext : IInternalRuntimeMapper
+    public object State => _options?.State;
+    /// <summary>
+    /// The items passed in the options of the Map call.
+    /// Mutually exclusive with <see cref="State"/> per Map call.
+    /// </summary>
+    public Dictionary<string, object> Items
     {
-        private Dictionary<ContextCacheKey, object> _instanceCache;
-        private Dictionary<TypePair, int> _typeDepth;
-        private readonly IInternalRuntimeMapper _inner;
-        internal ResolutionContext(IMappingOperationOptions options, IInternalRuntimeMapper mapper)
+        get
         {
-            Options = options;
-            _inner = mapper;
-        }
-        internal ResolutionContext(IInternalRuntimeMapper mapper) : this(mapper.DefaultContext.Options, mapper) { }
-        /// <summary>
-        /// Mapping operation options
-        /// </summary>
-        public IMappingOperationOptions Options { get; }
-        /// <summary>
-        /// Context items from <see cref="Options"/>
-        /// </summary>
-        public IDictionary<string, object> Items
-        {
-            get
+            if (_options == null)
             {
-                CheckDefault();
-                return Options.Items;
+                ThrowInvalidMap();
             }
-        }
-        /// <summary>
-        /// Current mapper
-        /// </summary>
-        public IRuntimeMapper Mapper => this;
-        ResolutionContext IInternalRuntimeMapper.DefaultContext => _inner.DefaultContext;
-        /// <summary>
-        /// Instance cache for resolving circular references
-        /// </summary>
-        public Dictionary<ContextCacheKey, object> InstanceCache
-        {
-            get
-            {
-                CheckDefault();
-                return _instanceCache ??= new Dictionary<ContextCacheKey, object>();
-            }
-        }
-        /// <summary>
-        /// Instance cache for resolving keeping track of depth
-        /// </summary>
-        private Dictionary<TypePair, int> TypeDepth
-        {
-            get
-            {
-                CheckDefault();
-                return _typeDepth ??= new Dictionary<TypePair, int>();
-            }
-        }
-        TDestination IMapperBase.Map<TDestination>(object source) => ((IMapperBase)this).Map(source, default(TDestination));
-        TDestination IMapperBase.Map<TSource, TDestination>(TSource source)
-            => _inner.Map(source, default(TDestination), this);
-        TDestination IMapperBase.Map<TSource, TDestination>(TSource source, TDestination destination)
-            => _inner.Map(source, destination, this);
-        object IMapperBase.Map(object source, Type sourceType, Type destinationType)
-            => _inner.Map(source, (object)null, this, sourceType, destinationType);
-        object IMapperBase.Map(object source, object destination, Type sourceType, Type destinationType)
-            => _inner.Map(source, destination, this, sourceType, destinationType);
-        TDestination IInternalRuntimeMapper.Map<TSource, TDestination>(TSource source, TDestination destination, ResolutionContext context,
-            Type sourceType, Type destinationType, MemberMap memberMap)
-            => _inner.Map(source, destination, context, sourceType, destinationType, memberMap);
-        internal object CreateInstance(Type type)
-        {
-            var service = Options.ServiceCtor(type);
-            if (service == null)
-            {
-                throw new AutoMapperMappingException("Cannot create an instance of type " + type);
-            }
-            return service;
-        }
-        internal object GetDestination(object source, Type destinationType)
-        {
-            if (source == null)
-            {
-                return null;
-            }
-            return InstanceCache.GetOrDefault(new ContextCacheKey(source, destinationType));
-        }
-        internal void CacheDestination(object source, Type destinationType, object destination)
-        {
-            if (source == null)
-            {
-                return;
-            }
-            InstanceCache[new ContextCacheKey(source, destinationType)] = destination;
-        }
-        internal void IncrementTypeDepth(TypeMap typeMap) => TypeDepth[typeMap.Types]++;
-        internal void DecrementTypeDepth(TypeMap typeMap) => TypeDepth[typeMap.Types]--;
-        internal bool OverTypeDepth(TypeMap typeMap)
-        {
-            if (!TypeDepth.TryGetValue(typeMap.Types, out int depth))
-            {
-                TypeDepth[typeMap.Types] = 1;
-                depth = 1;
-            }
-            return depth > typeMap.MaxDepth;
-        }
-        internal bool IsDefault => this == _inner.DefaultContext;
-        internal static void CheckContext(ref ResolutionContext resolutionContext)
-        {
-            if (resolutionContext.IsDefault)
-            {
-                resolutionContext = new ResolutionContext(resolutionContext._inner);
-            }
-        }
-        internal TDestination MapInternal<TSource, TDestination>(TSource source, TDestination destination, MemberMap memberMap)
-            => _inner.Map(source, destination, this, memberMap: memberMap);
-        internal object Map(object source, object destination, Type sourceType, Type destinationType, MemberMap memberMap)
-            => _inner.Map(source, destination, this, sourceType, destinationType, memberMap);
-        private void CheckDefault()
-        {
-            if (IsDefault)
-            {
-                throw new InvalidOperationException("You must use a Map overload that takes Action<IMappingOperationOptions>!");
-            }
+            return _options.Items;
         }
     }
-    public readonly struct ContextCacheKey : IEquatable<ContextCacheKey>
+    /// <summary>
+    /// The items passed in the options of the Map call. Returns false when no context was passed.
+    /// </summary>
+    public bool TryGetItems(out Dictionary<string, object> items) => (items = _options?.Items) != null;
+    /// <summary>
+    /// Current mapper
+    /// </summary>
+    public IRuntimeMapper Mapper => this;
+    ResolutionContext IInternalRuntimeMapper.DefaultContext => _mapper.DefaultContext;
+    /// <summary>
+    /// Instance cache for resolving circular references
+    /// </summary>
+    public Dictionary<ContextCacheKey, object> InstanceCache
     {
-        private readonly Type _destinationType;
-        public readonly object Source;
-        public ContextCacheKey(object source, Type destinationType)
+        get
         {
-            Source = source;
-            _destinationType = destinationType;
+            CheckDefault();
+            return _instanceCache ??= [];
         }
-        public static bool operator ==(in ContextCacheKey left, in ContextCacheKey right) => left.Equals(right);
-        public static bool operator !=(in ContextCacheKey left, in ContextCacheKey right) => !left.Equals(right);
-        public override int GetHashCode() => HashCode.Combine(Source, _destinationType);
-        public bool Equals(ContextCacheKey other) => Source == other.Source && _destinationType == other._destinationType;
-        public override bool Equals(object other) => other is ContextCacheKey otherKey && Equals(otherKey);
     }
+    /// <summary>
+    /// Instance cache for resolving keeping track of depth
+    /// </summary>
+    private Dictionary<TypePair, int> TypeDepth
+    {
+        get
+        {
+            CheckDefault();
+            return _typeDepth ??= [];
+        }
+    }
+    TDestination IMapperBase.Map<TDestination>(object source) => ((IMapperBase)this).Map(source, default(TDestination));
+    TDestination IMapperBase.Map<TSource, TDestination>(TSource source) => _mapper.Map(source, default(TDestination), this);
+    TDestination IMapperBase.Map<TSource, TDestination>(TSource source, TDestination destination) => _mapper.Map(source, destination, this);
+    object IMapperBase.Map(object source, Type sourceType, Type destinationType) => _mapper.Map(source, (object)null, this, sourceType, destinationType);
+    object IMapperBase.Map(object source, object destination, Type sourceType, Type destinationType) => _mapper.Map(source, destination, this, sourceType, destinationType);
+    TDestination IInternalRuntimeMapper.Map<TSource, TDestination>(TSource source, TDestination destination, ResolutionContext context,
+        Type sourceType, Type destinationType, MemberMap memberMap) => _mapper.Map(source, destination, context, sourceType, destinationType, memberMap);
+    internal object CreateInstance(Type type) => ServiceCtor()(type) ?? throw new AutoMapperMappingException("Cannot create an instance of type " + type);
+    private Func<Type, object> ServiceCtor() => _options?.ServiceCtor ?? _mapper.ServiceCtor;
+    internal object GetDestination(object source, Type destinationType) => InstanceCache.GetValueOrDefault(new(source, destinationType));
+    internal void CacheDestination(object source, Type destinationType, object destination) => InstanceCache[new(source, destinationType)] = destination;
+    internal void IncrementTypeDepth(TypeMap typeMap) => TypeDepth[typeMap.Types]++;
+    internal void DecrementTypeDepth(TypeMap typeMap) => TypeDepth[typeMap.Types]--;
+    internal bool OverTypeDepth(TypeMap typeMap)
+    {
+        if (!TypeDepth.TryGetValue(typeMap.Types, out int depth))
+        {
+            TypeDepth[typeMap.Types] = 1;
+            depth = 1;
+        }
+        return depth > typeMap.MaxDepth;
+    }
+    internal bool IsDefault => this == _mapper.DefaultContext;
+    Func<Type, object> IInternalRuntimeMapper.ServiceCtor => ServiceCtor();
+    internal static void CheckContext(ref ResolutionContext resolutionContext)
+    {
+        if (resolutionContext.IsDefault)
+        {
+            resolutionContext = new(resolutionContext._mapper);
+        }
+    }
+    internal TDestination MapInternal<TSource, TDestination>(TSource source, TDestination destination, MemberMap memberMap) =>
+        _mapper.Map(source, destination, this, memberMap: memberMap);
+    internal object Map(object source, object destination, Type sourceType, Type destinationType, MemberMap memberMap) =>
+        _mapper.Map(source, destination, this, sourceType, destinationType, memberMap);
+    private void CheckDefault()
+    {
+        if (IsDefault)
+        {
+            ThrowInvalidMap();
+        }
+    }
+    private static void ThrowInvalidMap() => throw new InvalidOperationException("Context.Items are only available when using a Map overload that takes Action<IMappingOperationOptions>! Consider using Context.TryGetItems instead.");
+}
+public readonly record struct ContextCacheKey(object Source, Type DestinationType)
+{
+    public override int GetHashCode() => HashCode.Combine(DestinationType, RuntimeHelpers.GetHashCode(Source));
+    public bool Equals(ContextCacheKey other) => DestinationType == other.DestinationType && Source == other.Source;
 }

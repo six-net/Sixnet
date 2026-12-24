@@ -1,87 +1,79 @@
-﻿using AutoMapper.Internal;
-using System;
-using System.Collections.Generic;
+﻿// "Company © 2025. All rights reserved."
+
 using System.ComponentModel;
-using System.Linq;
-using System.Linq.Expressions;
 
-namespace AutoMapper.Configuration
+using AutoMapper.Execution;
+using AutoMapper.Internal;
+
+namespace AutoMapper.Configuration;
+public interface ICtorParamConfigurationExpression
 {
-    public interface ICtorParamConfigurationExpression
+    /// <summary>
+    /// Specify the source member(s) to map from.
+    /// </summary>
+    /// <param name="sourceMembersPath">Property name referencing the source member to map against. Or a dot separated member path.</param>
+    void MapFrom(string sourceMembersPath);
+    /// <summary>
+    /// Ignore this member for LINQ projections unless explicitly expanded during projection
+    /// </summary>
+    /// <param name="value">Is explicitExpansion active</param>
+    void ExplicitExpansion(bool value = true);
+}
+public interface ICtorParamConfigurationExpression<TSource> : ICtorParamConfigurationExpression
+{
+    /// <summary>
+    /// Map constructor parameter from member expression
+    /// </summary>
+    /// <typeparam name="TMember">Member type</typeparam>
+    /// <param name="sourceMember">Member expression</param>
+    void MapFrom<TMember>(Expression<Func<TSource, TMember>> sourceMember);
+
+    /// <summary>
+    /// Map constructor parameter from custom func that has access to <see cref="ResolutionContext"/>
+    /// </summary>
+    /// <remarks>Not used for LINQ projection (ProjectTo)</remarks>
+    /// <param name="resolver">Custom func</param>
+    void MapFrom<TMember>(Func<TSource, ResolutionContext, TMember> resolver);
+}
+public interface ICtorParameterConfiguration
+{
+    string CtorParamName { get; }
+    void Configure(TypeMap typeMap);
+}
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed class CtorParamConfigurationExpression<TSource, TDestination>(string ctorParamName, Type sourceType) : ICtorParamConfigurationExpression<TSource>, ICtorParameterConfiguration
+{
+    public string CtorParamName { get; } = ctorParamName;
+    public Type SourceType { get; } = sourceType;
+    private readonly List<Action<ConstructorParameterMap>> _ctorParamActions = [];
+    public void MapFrom<TMember>(Expression<Func<TSource, TMember>> sourceMember) =>
+        _ctorParamActions.Add(cpm => cpm.MapFrom(sourceMember));
+    public void MapFrom<TMember>(Func<TSource, ResolutionContext, TMember> resolver)
     {
-        /// <summary>
-        /// Specify the source member(s) to map from.
-        /// </summary>
-        /// <param name="sourceMembersPath">Property name referencing the source member to map against. Or a dot separated member path.</param>
-        void MapFrom(string sourceMembersPath);
+        Expression<Func<TSource, TDestination, TMember, ResolutionContext, TMember>> resolverExpression = (src, dest, destMember, ctxt) => resolver(src, ctxt);
+        _ctorParamActions.Add(cpm => cpm.SetResolver(new FuncResolver(resolverExpression)));
     }
-    public interface ICtorParamConfigurationExpression<TSource> : ICtorParamConfigurationExpression
+    public void MapFrom(string sourceMembersPath)
     {
-        /// <summary>
-        /// Map constructor parameter from member expression
-        /// </summary>
-        /// <typeparam name="TMember">Member type</typeparam>
-        /// <param name="sourceMember">Member expression</param>
-        void MapFrom<TMember>(Expression<Func<TSource, TMember>> sourceMember);
-
-        /// <summary>
-        /// Map constructor parameter from custom func that has access to <see cref="ResolutionContext"/>
-        /// </summary>
-        /// <remarks>Not used for LINQ projection (ProjectTo)</remarks>
-        /// <param name="resolver">Custom func</param>
-        void MapFrom<TMember>(Func<TSource, ResolutionContext, TMember> resolver);
+        var sourceMembers = ReflectionHelper.GetMemberPath(SourceType, sourceMembersPath);
+        _ctorParamActions.Add(cpm => cpm.MapFrom(sourceMembersPath, sourceMembers));
     }
-    public interface ICtorParameterConfiguration
+    public void ExplicitExpansion(bool value) => _ctorParamActions.Add(cpm => cpm.ExplicitExpansion = value);
+    public void Configure(TypeMap typeMap)
     {
-        string CtorParamName { get; }
-        void Configure(TypeMap typeMap);
-    }
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public class CtorParamConfigurationExpression<TSource, TDestination> : ICtorParamConfigurationExpression<TSource>, ICtorParameterConfiguration
-    {
-        public string CtorParamName { get; }
-        public Type SourceType { get; }
-
-        private readonly List<Action<ConstructorParameterMap>> _ctorParamActions = new List<Action<ConstructorParameterMap>>();
-
-        public CtorParamConfigurationExpression(string ctorParamName, Type sourceType)
+        var ctorMap = typeMap.ConstructorMap;
+        if (ctorMap == null)
         {
-            CtorParamName = ctorParamName;
-            SourceType = sourceType;
+            throw new AutoMapperConfigurationException($"The type {typeMap.DestinationType.Name} does not have a constructor.\n{typeMap.DestinationType.FullName}");
         }
-
-        public void MapFrom<TMember>(Expression<Func<TSource, TMember>> sourceMember) =>
-            _ctorParamActions.Add(cpm => cpm.CustomMapExpression = sourceMember);
-
-        public void MapFrom<TMember>(Func<TSource, ResolutionContext, TMember> resolver)
+        var parameter = ctorMap[CtorParamName];
+        if (parameter == null)
         {
-            Expression<Func<TSource, TDestination, TMember, ResolutionContext, TMember>> resolverExpression = (src, dest, destMember, ctxt) => resolver(src, ctxt);
-            _ctorParamActions.Add(cpm => cpm.CustomMapFunction = resolverExpression);
+            throw new AutoMapperConfigurationException($"{typeMap.DestinationType.Name} does not have a matching constructor with a parameter named '{CtorParamName}'.\n{typeMap.DestinationType.FullName}.{typeMap.CheckRecord()}");
         }
-
-        public void MapFrom(string sourceMembersPath)
+        foreach (var action in _ctorParamActions)
         {
-            ReflectionHelper.GetMemberPath(SourceType, sourceMembersPath);
-            _ctorParamActions.Add(cpm => cpm.MapFrom(sourceMembersPath));
-        }
-
-        public void Configure(TypeMap typeMap)
-        {
-            var ctorParams = typeMap.ConstructorMap?.CtorParams;
-            if (ctorParams == null)
-            {
-                throw new AutoMapperConfigurationException($"The type {typeMap.DestinationType.Name} does not have a constructor.\n{typeMap.DestinationType.FullName}");
-            }
-            var parameter = ctorParams.SingleOrDefault(p => p.Parameter.Name == CtorParamName);
-            if (parameter == null)
-            {
-                throw new AutoMapperConfigurationException($"{typeMap.DestinationType.Name} does not have a constructor with a parameter named '{CtorParamName}'.\n{typeMap.DestinationType.FullName}");
-            }
-            foreach (var action in _ctorParamActions)
-            {
-                action(parameter);
-            }
-            parameter.CanResolveValue = true;
+            action(parameter);
         }
     }
 }

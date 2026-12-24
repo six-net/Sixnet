@@ -1,107 +1,119 @@
-using System;
-using System.Collections.Generic;
+﻿// "Company © 2025. All rights reserved."
+
 using System.ComponentModel;
-using System.Linq;
-using System.Linq.Expressions;
+using System.Diagnostics;
 using System.Reflection;
-namespace AutoMapper
+
+using AutoMapper.Execution;
+using AutoMapper.Internal;
+
+namespace AutoMapper;
+/// <summary>
+/// The base class for member maps (property, constructor and path maps).
+/// </summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public class MemberMap : IValueResolver
 {
-    using static Expression;
-    using Execution;
-    using Internal;
+    private protected Type _sourceType;
+    protected MemberMap(TypeMap typeMap, Type destinationType) => (TypeMap, DestinationType) = (typeMap, destinationType);
+    internal static readonly MemberMap Instance = new(null, null);
+    public TypeMap TypeMap { get; protected set; }
+    public LambdaExpression CustomMapExpression => Resolver?.ProjectToExpression;
+    public bool IsResolveConfigured => Resolver != null && Resolver != this;
+    public void MapFrom(LambdaExpression lambda) => SetResolver(new ExpressionResolver(lambda));
+    public void SetResolver(IValueResolver resolver)
+    {
+        Resolver = resolver;
+        _sourceType = resolver.ResolvedType;
+        Ignored = false;
+    }
+    public virtual Type SourceType => _sourceType ??= GetSourceType();
+    public virtual MemberInfo[] SourceMembers { get => []; set { } }
+    public virtual IncludedMember IncludedMember { get => default; protected set { } }
+    public virtual string DestinationName => default;
+    public Type DestinationType { get; protected set; }
+    public virtual TypePair Types() => new(SourceType, DestinationType);
+    public bool CanResolveValue => !Ignored && Resolver != null;
+    public bool IsMapped => Ignored || Resolver != null;
+    public virtual bool Ignored { get => default; set { } }
+    public virtual bool? ExplicitExpansion { get => default; set { } }
+    public virtual bool Inline { get; set; } = true;
+    public virtual bool? AllowNull { get => null; set { } }
+    public virtual bool CanBeSet => true;
+    public virtual bool? UseDestinationValue { get => default; set { } }
+    public virtual object NullSubstitute { get => default; set { } }
+    public virtual LambdaExpression PreCondition { get => default; set { } }
+    public virtual LambdaExpression Condition { get => default; set { } }
+    public IValueResolver Resolver { get; protected set; }
+    public virtual IReadOnlyCollection<ValueTransformerConfiguration> ValueTransformers => [];
+    public MemberInfo SourceMember => Resolver?.GetSourceMember(this);
+    public string GetSourceMemberName() => Resolver?.SourceMemberName ?? SourceMember?.Name;
+    public bool MustUseDestination => UseDestinationValue is true || !CanBeSet;
+    public void MapFrom(string sourceMembersPath, MemberInfo[] members)
+    {
+        var sourceType = TypeMap.SourceType;
+        var sourceMembers = sourceType.ContainsGenericParameters ? members :
+            members[0].DeclaringType.ContainsGenericParameters ? ReflectionHelper.GetMemberPath(sourceType, sourceMembersPath, TypeMap) : members;
+        SetResolver(new MemberPathResolver(sourceMembers));
+    }
+    public override string ToString() => DestinationName;
+    public Expression ChainSourceMembers(Expression source) => SourceMembers.Chain(source);
+    public Expression ChainSourceMembers(IGlobalConfiguration configuration, Expression source, Expression defaultValue)
+    {
+        var expression = ChainSourceMembers(source);
+        return IncludedMember == null && SourceMembers.Length < 2 ? expression : expression.NullCheck(configuration, this, defaultValue);
+    }
+    public bool AllowsNullDestinationValues => Profile?.AllowsNullDestinationValuesFor(this) ?? true;
+    public ProfileMap Profile => TypeMap?.Profile;
+    protected Type GetSourceType() => Resolver?.ResolvedType ?? DestinationType;
+    public void MapByConvention(MemberInfo[] sourceMembers)
+    {
+        Debug.Assert(sourceMembers.Length > 0);
+        SourceMembers = sourceMembers;
+        Resolver = this;
+    }
+    protected bool ApplyInheritedMap(MemberMap inheritedMap)
+    {
+        if (Ignored || IsResolveConfigured)
+        {
+            return false;
+        }
+        if (inheritedMap.Ignored)
+        {
+            Ignored = true;
+            return true;
+        }
+        if (inheritedMap.IsResolveConfigured)
+        {
+            _sourceType = inheritedMap._sourceType;
+            Resolver = inheritedMap.Resolver.CloseGenerics(TypeMap);
+            return true;
+        }
+        if (Resolver == null)
+        {
+            _sourceType = inheritedMap._sourceType;
+            MapByConvention(inheritedMap.SourceMembers);
+            return true;
+        }
+        return false;
+    }
+    Expression IValueResolver.GetExpression(IGlobalConfiguration configuration, MemberMap memberMap, Expression source, Expression destination, Expression destinationMember) =>
+        ChainSourceMembers(configuration, source, destinationMember);
+    MemberInfo IValueResolver.GetSourceMember(MemberMap memberMap) => SourceMembers[0];
+    Type IValueResolver.ResolvedType => SourceMembers[^1].GetMemberType();
+}
+public readonly record struct ValueTransformerConfiguration(Type ValueType, LambdaExpression TransformerExpression)
+{
+    public bool IsMatch(MemberMap memberMap) => ValueType.IsAssignableFrom(memberMap.SourceType) && memberMap.DestinationType.IsAssignableFrom(ValueType);
+}
+public static class ValueTransformerConfigurationExtensions
+{
     /// <summary>
-    /// The base class for member maps (property, constructor and path maps).
+    /// Apply a transformation function after any resolved destination member value with the given type
     /// </summary>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public class MemberMap
-    {
-        protected MemberMap() { }
-        public static readonly MemberMap Instance = new MemberMap();
-        public virtual TypeMap TypeMap => default;
-        public virtual Type SourceType { get => default; protected set { } }
-        public virtual MemberInfo[] SourceMembers => Array.Empty<MemberInfo>();
-        public virtual IncludedMember IncludedMember => default;
-        public virtual string DestinationName => default;
-        public virtual Type DestinationType { get => default; protected set { } }
-        public virtual TypePair Types() => new TypePair(SourceType, DestinationType);
-        public virtual bool CanResolveValue { get => default; set { } }
-        public virtual bool IsMapped => Ignored || CanResolveValue;
-        public virtual bool Ignored { get => default; set { } }
-        public virtual bool Inline { get => true; set { } }
-        public virtual bool? AllowNull { get => null; set { } }
-        public virtual bool CanBeSet => true;
-        public virtual bool? UseDestinationValue { get => default; set { } }
-        public virtual object NullSubstitute { get => default; set { } }
-        public virtual LambdaExpression PreCondition { get => default; set { } }
-        public virtual LambdaExpression Condition { get => default; set { } }
-        public virtual LambdaExpression CustomMapExpression { get => default; set { } }
-        public virtual LambdaExpression CustomMapFunction { get => default; set { } }
-        public virtual ValueResolverConfiguration ValueResolverConfig { get => default; set { } }
-        public virtual ValueResolverConfiguration ValueConverterConfig { get => default; set { } }
-        public virtual IReadOnlyCollection<ValueTransformerConfiguration> ValueTransformers => Array.Empty<ValueTransformerConfiguration>();
-        public MemberInfo SourceMember => CustomMapExpression.GetMember() ?? SourceMembers.LastOrDefault();
-        public bool MustUseDestination => UseDestinationValue is true || !CanBeSet;
-        public void MapFrom(LambdaExpression sourceMember)
-        {
-            CustomMapExpression = sourceMember;
-            Ignored = false;
-        }
-        public void MapFrom(string sourceMembersPath)
-        {
-            var mapExpression = TypeMap.SourceType.IsGenericTypeDefinition ?
-                                                // just a placeholder so the member is mapped
-                                                Lambda(ExpressionBuilder.Null) :
-                                                ExpressionBuilder.MemberAccessLambda(TypeMap.SourceType, sourceMembersPath);
-            MapFrom(mapExpression);
-        }
-        public override string ToString() => DestinationName;
-        public Expression ChainSourceMembers(Expression source, Type destinationType, Expression defaultValue) =>
-            SourceMembers.Chain(source).NullCheck(destinationType, defaultValue);
-        public bool AllowsNullDestinationValues() => TypeMap.Profile.AllowsNullDestinationValuesFor(this);
-        public bool AllowsNullCollections() => TypeMap.Profile.AllowsNullCollectionsFor(this);
-    }
-    public class ValueResolverConfiguration
-    {
-        public object Instance { get; }
-        public Type ConcreteType { get; }
-        public Type InterfaceType { get; }
-        public LambdaExpression SourceMember { get; set; }
-        public string SourceMemberName { get; set; }
-
-        public ValueResolverConfiguration(Type concreteType, Type interfaceType)
-        {
-            ConcreteType = concreteType;
-            InterfaceType = interfaceType;
-        }
-
-        public ValueResolverConfiguration(object instance, Type interfaceType)
-        {
-            Instance = instance;
-            InterfaceType = interfaceType;
-        }
-        public Type ResolvedType => InterfaceType.GenericTypeArguments.Last();
-    }
-    public readonly struct ValueTransformerConfiguration
-    {
-        public readonly Type ValueType;
-        public readonly LambdaExpression TransformerExpression;
-        public ValueTransformerConfiguration(Type valueType, LambdaExpression transformerExpression)
-        {
-            ValueType = valueType;
-            TransformerExpression = transformerExpression;
-        }
-        public bool IsMatch(MemberMap memberMap)
-            => ValueType.IsAssignableFrom(memberMap.SourceType) && memberMap.DestinationType.IsAssignableFrom(ValueType);
-    }
-    public static class ValueTransformerConfigurationExtensions
-    {
-        /// <summary>
-        /// Apply a transformation function after any resolved destination member value with the given type
-        /// </summary>
-        /// <typeparam name="TValue">Value type to match and transform</typeparam>
-        /// <param name="valueTransformers">Value transformer list</param>
-        /// <param name="transformer">Transformation expression</param>
-        public static void Add<TValue>(this List<ValueTransformerConfiguration> valueTransformers, Expression<Func<TValue, TValue>> transformer) => 
-            valueTransformers.Add(new ValueTransformerConfiguration(typeof(TValue), transformer));
-    }
+    /// <typeparam name="TValue">Value type to match and transform</typeparam>
+    /// <param name="valueTransformers">Value transformer list</param>
+    /// <param name="transformer">Transformation expression</param>
+    public static void Add<TValue>(this List<ValueTransformerConfiguration> valueTransformers, Expression<Func<TValue, TValue>> transformer) =>
+        valueTransformers.Add(new(typeof(TValue), transformer));
 }
