@@ -1,6 +1,6 @@
 # Sixnet
 
-Provides a simple, easy-to-use, flexible, and efficient .NET development framework.[Docs](https://six-net.github.io/Sixnet.Docs)
+Provides a simple, easy-to-use, flexible, and efficient .NET development framework.<a href="https://six-net.github.io/Sixnet.Docs" target="_blank" rel="noopener noreferrer">Docs</a>
 
 
 # Reporting issues and bugs
