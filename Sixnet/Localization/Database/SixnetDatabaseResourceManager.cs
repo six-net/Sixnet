@@ -87,7 +87,10 @@ namespace Sixnet.Localization.Database
         /// <returns></returns>
         public virtual string GetString(string name, CultureInfo culture)
         {
-            SixnetDirectThrower.ThrowArgNullIf(name == null, nameof(name));
+            if (name == null)
+            {
+                throw new SixnetException($"{nameof(name)} is null");
+            }
 
             var currentCulture = culture ?? CultureInfo.CurrentUICulture;
             do
@@ -132,7 +135,7 @@ namespace Sixnet.Localization.Database
                     Page = 1,
                     PageSize = 1000
                 };
-                var repository = SixnetContainer.GetRepository<SixnetLocalizationEntity>();
+                var repository = SixnetApp.GetRepository<SixnetLocalizationEntity>();
                 SixnetPagingInfo<SixnetLocalizationEntity> resourcePaging = null;
                 do
                 {

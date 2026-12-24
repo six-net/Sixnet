@@ -17,7 +17,7 @@ namespace Sixnet.Development.Message
         /// <returns></returns>
         public static Task SendAsync(params SixnetMessageInfo[] messages)
         {
-            SixnetDirectThrower.ThrowArgNullIf(messages.IsNullOrEmpty(), nameof(messages));
+            SixnetThrower.ThrowArgNullIf(messages.IsNullOrEmpty(), nameof(messages));
 
             var parameter = new SixnetSendMessageParameter()
             {

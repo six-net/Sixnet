@@ -121,7 +121,7 @@ namespace Sixnet.IO
         /// Gets or sets the remove upload setting choice pattern
         /// Default value is 'Equiprobable random' pattern
         /// </summary>
-        public SixnetSelectionMatchPattern RemoteUploadSettingSelectionPattern { get; set; } = SixnetSelectionMatchPattern.EquiprobableRandom;
+        public SixnetSelectionMatchPattern RemoteUploadSelectionPattern { get; set; } = SixnetSelectionMatchPattern.EquiprobableRandom;
 
         #endregion
 
@@ -180,7 +180,7 @@ namespace Sixnet.IO
             {
                 return RemoteUploadSettings[0];
             }
-            return remoteUploadSettingSelecter.Get(RemoteUploadSettingSelectionPattern);
+            return remoteUploadSettingSelecter.Get(RemoteUploadSelectionPattern);
         }
 
         #endregion

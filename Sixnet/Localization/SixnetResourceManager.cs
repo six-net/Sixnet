@@ -23,7 +23,7 @@ namespace Sixnet.Localization
 
         public SixnetResourceManager(ResourcePrefix resourcePrefix, Assembly assembly)
         {
-            var localizationOptions = SixnetContainer.GetOptions<SixnetLocalizationOptions>();
+            var localizationOptions = SixnetApp.GetOptions<SixnetLocalizationOptions>();
             var resourceSource = localizationOptions.ResourceSource;
 
             if ((resourceSource & SixnetLocalizationResourceSource.Resx) == SixnetLocalizationResourceSource.Resx)

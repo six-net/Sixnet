@@ -33,7 +33,7 @@ namespace Sixnet.IO
         public static SixnetFileSetting GetFileSetting(string fileObjectName)
         {
             SixnetFileSetting fileSetting = null;
-            var fileOptions = SixnetContainer.GetOptions<SixnetFileOptions>();
+            var fileOptions = SixnetApp.GetOptions<SixnetFileOptions>();
             fileOptions?.Files?.TryGetValue(fileObjectName, out fileSetting);
             fileSetting ??= fileOptions?.Default ?? new SixnetFileSetting();
             return fileSetting;
@@ -123,7 +123,7 @@ namespace Sixnet.IO
         /// <returns>Return the upload result</returns>
         public static SixnetUploadResult Upload(IEnumerable<SixnetUploadFile> files, Dictionary<string, string> parameters = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(files.IsNullOrEmpty(), nameof(files));
+            SixnetThrower.ThrowArgNullIf(files.IsNullOrEmpty(), nameof(files));
 
             var uploadObjectGroups = files.Select(c => c.ObjectName).Distinct().ToList();
             var uploadResult = SixnetUploadResult.SuccessResult();
@@ -145,8 +145,8 @@ namespace Sixnet.IO
         /// <returns>Return the upload result</returns>
         public static SixnetUploadResult Upload(IEnumerable<SixnetUploadFile> files, SixnetFileSetting fileSetting, Dictionary<string, string> parameters = null)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(files.IsNullOrEmpty(), nameof(files));
-            SixnetDirectThrower.ThrowArgNullIf(fileSetting == null, nameof(fileSetting));
+            SixnetThrower.ThrowArgErrorIf(files.IsNullOrEmpty(), nameof(files));
+            SixnetThrower.ThrowArgNullIf(fileSetting == null, nameof(fileSetting));
 
             var uploadParameter = new SixnetUploadParameter()
             {
@@ -192,7 +192,7 @@ namespace Sixnet.IO
         /// <returns></returns>
         internal static ISixnetUploadProvider GetUploadProvider(SixnetUploadParameter parameter)
         {
-            var fileOptions = SixnetContainer.GetOptions<SixnetFileOptions>();
+            var fileOptions = SixnetApp.GetOptions<SixnetFileOptions>();
             ISixnetUploadProvider provider = null;
             if (fileOptions?.GetUploadProvider != null)
             {

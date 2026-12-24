@@ -31,7 +31,7 @@ namespace Sixnet.Development.Data
             var entityType = context.ActivityQueryable.GetModelType();
             entityType ??= (context?.Command?.GetEntityType());
 
-            SixnetDirectThrower.ThrowArgNullIf(entityType == null, $"Entity type is null");
+            SixnetThrower.ThrowArgNullIf(entityType == null, $"Entity type is null");
 
             var entityConfig = SixnetEntityManager.GetEntityConfig(entityType);
             if (entityConfig != null && entityConfig.SplitTableType != SixnetSplitTableType.None) // split table name
@@ -53,13 +53,13 @@ namespace Sixnet.Development.Data
         /// <returns></returns>
         internal static async Task<List<SixnetDatabaseObjectName>> GetSplitTableNamesAsync(SixnetDataCommandExecutionContext context, SixnetEntityConfiguration entityConfig)
         {
-            SixnetDirectThrower.ThrowArgNullIf(context == null, nameof(context));
-            SixnetDirectThrower.ThrowArgNullIf(entityConfig == null, nameof(entityConfig));
-            SixnetDirectThrower.ThrowNotSupportIf(entityConfig.SplitTableType == SixnetSplitTableType.None, $"{entityConfig.EntityType.Name} not support split table.");
+            SixnetThrower.ThrowArgNullIf(context == null, nameof(context));
+            SixnetThrower.ThrowArgNullIf(entityConfig == null, nameof(entityConfig));
+            SixnetThrower.ThrowNotSupportIf(entityConfig.SplitTableType == SixnetSplitTableType.None, $"{entityConfig.EntityType.Name} not support split table.");
 
             var dataOptions = GetDataOptions();
             var provider = GetSplitTableProvider(dataOptions, entityConfig);
-            SixnetDirectThrower.ThrowSixnetExceptionIf(provider == null, $"Not set split table provider for {entityConfig.SplitTableProviderName}");
+            SixnetThrower.ThrowSixnetExceptionIf(provider == null, $"Not set split table provider for {entityConfig.SplitTableProviderName}");
 
             var splitBehavior = context.GetSplitTableBehavior() ?? _defaultSplitTableBehavior;
             var defaultTableNames = GetDefaultTableNames(context, entityConfig, context.Command?.TableName);
@@ -88,7 +88,7 @@ namespace Sixnet.Development.Data
                 // split table names
                 if (context.Command?.OperationType == SixnetDataOperationType.Insert)
                 {
-                    SixnetDirectThrower.ThrowInvalidOperationIf(splitedTableNames.IsNullOrEmpty(), $"Not assign split table for {entityConfig.EntityType.Name}");
+                    SixnetThrower.ThrowInvalidOperationIf(splitedTableNames.IsNullOrEmpty(), $"Not assign split table for {entityConfig.EntityType.Name}");
                     var diffTables = splitedTableNames.Except(allTableNames);
                     if (!diffTables.IsNullOrEmpty())
                     {
@@ -224,7 +224,7 @@ namespace Sixnet.Development.Data
             , SixnetEntityConfiguration entityConfig, IEnumerable<SixnetDatabaseObjectName> newTableNames, SixnetSplitTableBehavior splitTableBehavior
             , ISixnetSplitTableProvider splitTableProvider)
         {
-            SixnetDirectThrower.ThrowArgNullIf(newTableNames.IsNullOrEmpty(), nameof(newTableNames));
+            SixnetThrower.ThrowArgNullIf(newTableNames.IsNullOrEmpty(), nameof(newTableNames));
 
             using (var dataClient = GetClientForConnection(context.DatabaseConnection, true, true, true, context.DatabaseConnection.DataIsolationLevel))
             {
@@ -341,8 +341,8 @@ namespace Sixnet.Development.Data
         /// <returns></returns>
         static async Task<Tuple<SixnetUpdateDatabaseContext, List<ISixnetDatabaseUpdateRecord>, bool>> GetDatabaseUpdateRecordsCoreAsync(SixnetUpdateDatabaseParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(parameter?.DatabaseServer == null, "Database server is null");
-            SixnetDirectThrower.ThrowArgErrorIf(parameter?.TargetVersion == null, "Target version is null");
+            SixnetThrower.ThrowArgErrorIf(parameter?.DatabaseServer == null, "Database server is null");
+            SixnetThrower.ThrowArgErrorIf(parameter?.TargetVersion == null, "Target version is null");
 
             SixnetUpdateDatabaseContext updateContext = null;
             using (var client = GetClient(parameter.DatabaseServer, false, true))

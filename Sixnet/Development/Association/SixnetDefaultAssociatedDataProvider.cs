@@ -9,7 +9,7 @@ namespace Sixnet.Development.Association
 {
     internal class SixnetDefaultAssociatedDataProvider<TAssociatedDto, TAssociatedEntity> : ISixnetDefaultAssociatedDataProvider<TAssociatedDto, TAssociatedEntity>
     {
-        readonly ISixnetRepository<TAssociatedEntity> entityRepository = SixnetContainer.GetRepository<TAssociatedEntity>();
+        readonly ISixnetRepository<TAssociatedEntity> entityRepository = SixnetApp.GetRepository<TAssociatedEntity>();
 
         public async Task LoadAssociatedDatasAsync(SixnetLoadAssociatedDataContext context)
         {

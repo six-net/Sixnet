@@ -27,13 +27,13 @@ namespace Sixnet.DependencyInjection
             _options ??= new SixnetOptions();
             _options.Services = services;
             _configure?.Invoke(_options);
-            Sixneter.Init(_options);
-            return SixnetContainer.Container;
+            SixnetApp.Init(_options);
+            return SixnetApp.Container;
         }
 
         public IServiceProvider CreateServiceProvider(ISixnetContainer containerBuilder)
         {
-            return SixnetContainer.ServiceProvider;
+            return SixnetApp.ServiceProvider;
         }
     }
 }

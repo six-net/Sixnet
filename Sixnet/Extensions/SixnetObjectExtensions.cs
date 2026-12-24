@@ -2,14 +2,16 @@
 
 using System.Collections;
 using System.ComponentModel;
+using System.Globalization;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Reflection;
 using System.Threading.Tasks;
-
 using Sixnet.Development.Association;
 using Sixnet.Exceptions;
 using Sixnet.Mapper;
 using Sixnet.Serialization.Json;
 using Sixnet.Validation;
-
 using static Sixnet.Validation.SixnetValidationConstants;
 
 namespace System
@@ -125,9 +127,7 @@ namespace System
         /// <returns>Return the target object</returns>
         public static TTarget MapTo<TTarget>(this object source, ISixnetAssociationLoadable associationLoadable)
         {
-            var targetData = SixnetMapper.MapTo<TTarget>(source);
-            LoadMapAssociatedDatas(targetData, associationLoadable);
-            return targetData;
+            return SixnetMapper.MapTo<TTarget>(source, associationLoadable);
         }
 
         /// <summary>
@@ -139,14 +139,7 @@ namespace System
         /// <returns>Return the target object</returns>
         public static TTarget MapTo<TTarget>(this object source, params string[] needLoadedPropertyNames)
         {
-            var targetData = SixnetMapper.MapTo<TTarget>(source);
-            if (!needLoadedPropertyNames.IsNullOrEmpty())
-            {
-                var loadable = new SixnetAssociationLoadable();
-                loadable.Need(needLoadedPropertyNames);
-                LoadMapAssociatedDatas(targetData, loadable);
-            }
-            return targetData;
+            return SixnetMapper.MapTo<TTarget>(source, needLoadedPropertyNames);
         }
 
         /// <summary>
@@ -156,12 +149,9 @@ namespace System
         /// <param name="source">Source object</param>
         /// <param name="associationLoadable">Association loadable</param>
         /// <returns>Return the target object</returns>
-        public static async Task<TTarget> MapToAsync<TTarget>(this object source, ISixnetAssociationLoadable associationLoadable)
+        public static Task<TTarget> MapToAsync<TTarget>(this object source, ISixnetAssociationLoadable associationLoadable)
         {
-            var targetData = SixnetMapper.MapTo<TTarget>(source);
-            LoadMapAssociatedDatas(targetData, associationLoadable);
-            await LoadMapAssociatedDatasAsync(targetData, associationLoadable).ConfigureAwait(false);
-            return targetData;
+            return SixnetMapper.MapToAsync<TTarget>(source, associationLoadable);
         }
 
         /// <summary>
@@ -171,68 +161,9 @@ namespace System
         /// <param name="source">Source object</param>
         /// <param name="needLoadedPropertyNames">Need loaded property names</param>
         /// <returns>Return the target object</returns>
-        public static async Task<TTarget> MapToAsync<TTarget>(this object source, params string[] needLoadedPropertyNames)
+        public static Task<TTarget> MapToAsync<TTarget>(this object source, params string[] needLoadedPropertyNames)
         {
-            var targetData = SixnetMapper.MapTo<TTarget>(source);
-            if (!needLoadedPropertyNames.IsNullOrEmpty())
-            {
-                var loadable = new SixnetAssociationLoadable();
-                loadable.Need(needLoadedPropertyNames);
-                await LoadMapAssociatedDatasAsync(targetData, loadable).ConfigureAwait(false);
-            }
-            return targetData;
-        }
-
-        static SixnetLoadAssociatedDataInfo GetLoadMapAssociatedDatasInfo<TTarget>(TTarget data, ISixnetAssociationLoadable associationLoadable)
-        {
-            if (data == null || associationLoadable == null)
-            {
-                return null;
-            }
-            var sourceDataType = typeof(TTarget);
-            IEnumerable sourceDatas = null;
-            if (sourceDataType != typeof(string) && data is IEnumerable datas)
-            {
-                sourceDatas = datas;
-                foreach (var value in datas)
-                {
-                    if (value != null)
-                    {
-                        sourceDataType = value.GetType();
-                        break;
-                    }
-                }
-            }
-            else
-            {
-                sourceDatas = new List<TTarget>() { data };
-            }
-            return new SixnetLoadAssociatedDataInfo()
-            {
-                Loadable = associationLoadable,
-                SourceDatas = sourceDatas,
-                SourceDataType = sourceDataType
-            };
-        }
-
-        static void LoadMapAssociatedDatas<TTarget>(TTarget data, ISixnetAssociationLoadable associationLoadable)
-        {
-            var loadInfo = GetLoadMapAssociatedDatasInfo(data, associationLoadable);
-            if (loadInfo == null)
-            {
-                return;
-            }
-            SixnetAssociationManager.LoadDatas(loadInfo);
-        }
-
-        static async Task LoadMapAssociatedDatasAsync<TTarget>(TTarget data, ISixnetAssociationLoadable associationLoadable)
-        {
-            var loadInfo = GetLoadMapAssociatedDatasInfo(data, associationLoadable);
-            if (loadInfo == null)
-            {
-                return;
-            }
-            await SixnetAssociationManager.LoadDatasAsync(loadInfo).ConfigureAwait(false);
+            return SixnetMapper.MapToAsync<TTarget>(source, needLoadedPropertyNames);
         }
 
         #endregion
@@ -339,13 +270,110 @@ namespace System
         /// <param name="useCase"></param>
         public static void Validate(this object obj, string nullMsg = "", bool allowNull = false, string useCase = UseCaseNames.Domain)
         {
-            SixnetDirectThrower.ThrowArgNullIf(obj == null && !allowNull, string.IsNullOrEmpty(nullMsg) ? nameof(obj) : nullMsg);
+            SixnetThrower.ThrowArgNullIf(obj == null && !allowNull, string.IsNullOrEmpty(nullMsg) ? nameof(obj) : nullMsg);
             if (obj != null)
             {
                 var verifyResults = SixnetValidations.Validate(obj, useCase);
                 var errorMessages = verifyResults.GetErrorMessages();
-                SixnetDirectThrower.ThrowSixnetExceptionIf(!errorMessages.IsNullOrEmpty(), SixnetJsonSerializer.Serialize(errorMessages));
+                SixnetThrower.ThrowSixnetExceptionIf(!errorMessages.IsNullOrEmpty(), SixnetJsonSerializer.Serialize(errorMessages));
             }
+        }
+
+        #endregion
+
+        #region Multipart Form Data
+
+        /// <summary>
+        /// To multipart form data
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="source"></param>
+        /// <returns></returns>
+        public static MultipartFormDataContent ToMultipartFormData<T>(this T source)
+        {
+            var formData = new MultipartFormDataContent();
+            if (source is IEnumerable sourceList)
+            {
+                if (sourceList.IsNullOrEmpty())
+                {
+                    return formData;
+                }
+                var index = 0;
+                foreach (var item in sourceList)
+                {
+                    if (item == null)
+                    {
+                        continue;
+                    }
+                    AddObject(formData, item, $"[{index}]");
+                    index++;
+                }
+            }
+            else
+            {
+                AddObject(formData, source, string.Empty);
+            }
+            return formData;
+        }
+
+        private static void AddObject(MultipartFormDataContent formData, object obj, string prefix)
+        {
+            var properties = obj.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            foreach (var property in properties)
+            {
+                if (!property.CanRead || property.GetIndexParameters().Length > 0)
+                {
+                    continue;
+                }
+                var value = property.GetValue(obj);
+                if (value == null)
+                {
+                    continue;
+                }
+                var fieldName = string.IsNullOrEmpty(prefix)
+                    ? property.Name
+                    : prefix + "." + property.Name;
+
+                if (value is byte[] bytes)
+                {
+                    var content = new ByteArrayContent(bytes);
+                    content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+                    var fileName = obj.GetType().GetProperty("FileName")?.GetValue(obj)?.ToString();
+                    formData.Add(content, fieldName, fileName ?? property.Name);
+                }
+                else if (value is string || IsSimpleType(value.GetType()))
+                {
+                    formData.Add(new StringContent(Convert.ToString(value, CultureInfo.InvariantCulture) ?? ""), fieldName);
+                }
+                else if (value is IEnumerable enumerable)
+                {
+                    var index = 0;
+                    foreach (var element in enumerable)
+                    {
+                        if (element != null)
+                        {
+                            AddObject(formData, element, $"{fieldName}[{index}]");
+                        }
+                        index++;
+                    }
+                }
+                else
+                {
+                    AddObject(formData, value, fieldName);
+                }
+            }
+        }
+
+        private static bool IsSimpleType(Type type)
+        {
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            return type.IsPrimitive
+                || type.IsEnum
+                || type == typeof(decimal)
+                || type == typeof(DateTime)
+                || type == typeof(DateTimeOffset)
+                || type == typeof(TimeSpan)
+                || type == typeof(Guid);
         }
 
         #endregion

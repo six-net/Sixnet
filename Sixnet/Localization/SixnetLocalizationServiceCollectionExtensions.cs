@@ -1,5 +1,6 @@
 ﻿// "Company © 2025. All rights reserved."
 
+using System.Xml.Linq;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 
@@ -22,7 +23,10 @@ namespace Microsoft.Extensions.DependencyInjection
         /// <exception cref="ArgumentNullException"></exception>
         public static IServiceCollection AddSixnetLocalization(this IServiceCollection services, Action<SixnetLocalizationOptions> configure = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(services == null, nameof(services));
+            if (services == null)
+            {
+                throw new SixnetException($"{nameof(services)} is null");
+            }
 
             // local options
             var options = new SixnetLocalizationOptions();

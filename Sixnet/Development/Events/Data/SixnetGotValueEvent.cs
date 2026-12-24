@@ -30,7 +30,7 @@ namespace Sixnet.Development.Events.Data
 
         public static SixnetGotValueEvent Create(ISixnetDataClient dataClient, SixnetDataCommand command, dynamic value)
         {
-            SixnetDirectThrower.ThrowArgNullIf(command == null, nameof(command));
+            SixnetThrower.ThrowArgNullIf(command == null, nameof(command));
 
             return new SixnetGotValueEvent()
             {

@@ -26,7 +26,10 @@ namespace Sixnet.Localization
 
         public SixnetStringLocalizer(ISixnetStringLocalizerFactory factory)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(factory == null, nameof(factory));
+            if (factory == null)
+            {
+                throw new ArgumentNullException($"{nameof(factory)} is null");
+            }
             _localizer = factory.CreateLocalizer(typeof(TResourceSource));
         }
 

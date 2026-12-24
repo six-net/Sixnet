@@ -290,7 +290,7 @@ namespace Sixnet.Development.Queryable
         /// <param name="criterionOptions">Criterion options</param>
         internal SixnetQueryableInfo AddCriterion(SixnetCriterionConnector connector, ISixnetField field, SixnetCriterionOperator criterionOperator, dynamic value, SixnetCriterionOptions criterionOptions = null)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(field == null, nameof(field));
+            SixnetThrower.ThrowArgErrorIf(field == null, nameof(field));
 
             var newCriterion = SixnetCriterion.Create(criterionOperator, field, value, connector, criterionOptions);
             return AddCondition(newCriterion);
@@ -758,7 +758,7 @@ namespace Sixnet.Development.Queryable
                     conditionExp = Expression.Equal(endLikeExpression, Expression.Constant(true));
                     break;
                 case SixnetCriterionOperator.In:
-                    SixnetDirectThrower.ThrowArgNullIf(criterionValue == null, "Criterion value is null");
+                    SixnetThrower.ThrowArgNullIf(criterionValue == null, "Criterion value is null");
                     if (valueType != null && valueType.GenericTypeArguments != null && valueType.GenericTypeArguments.Length > 0)
                     {
                         valueType = valueType.GenericTypeArguments[valueType.GenericTypeArguments.Length - 1];
@@ -783,7 +783,7 @@ namespace Sixnet.Development.Queryable
                     conditionExp = Expression.Call(inMethod, valueExp, propertyExp);
                     break;
                 case SixnetCriterionOperator.NotIn:
-                    SixnetDirectThrower.ThrowArgNullIf(criterionValue == null, "Criterion value is null");
+                    SixnetThrower.ThrowArgNullIf(criterionValue == null, "Criterion value is null");
                     if (valueType != null && valueType.GenericTypeArguments != null)
                     {
                         valueType = valueType.GenericTypeArguments[0];
@@ -840,7 +840,7 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         internal SixnetQueryableInfo TreeMatching(string dataFieldName, string parentFieldName, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(string.IsNullOrWhiteSpace(dataFieldName) || string.IsNullOrWhiteSpace(parentFieldName), $"{nameof(dataFieldName)} or {nameof(parentFieldName)} is null or empty");
+            SixnetThrower.ThrowArgErrorIf(string.IsNullOrWhiteSpace(dataFieldName) || string.IsNullOrWhiteSpace(parentFieldName), $"{nameof(dataFieldName)} or {nameof(parentFieldName)} is null or empty");
             return TreeMatching(SixnetDataField.Create(dataFieldName), SixnetDataField.Create(parentFieldName), direction);
         }
 
@@ -853,8 +853,8 @@ namespace Sixnet.Development.Queryable
         /// <returns></returns>
         internal SixnetQueryableInfo TreeMatching(ISixnetField dataField, ISixnetField parentField, SixnetTreeMatchingDirection direction = SixnetTreeMatchingDirection.Down)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(dataField == null || parentField == null, $"{nameof(dataField)} or {nameof(parentField)} is null");
-            SixnetDirectThrower.ThrowArgErrorIf(dataField == parentField, $"{nameof(dataField)} and {nameof(parentField)} can not be the same value");
+            SixnetThrower.ThrowArgErrorIf(dataField == null || parentField == null, $"{nameof(dataField)} or {nameof(parentField)} is null");
+            SixnetThrower.ThrowArgErrorIf(dataField == parentField, $"{nameof(dataField)} and {nameof(parentField)} can not be the same value");
 
             TreeInfo = new SixnetTreeMatchingInfo()
             {
@@ -988,7 +988,7 @@ namespace Sixnet.Development.Queryable
                     if (sourceModelType == targetModelType)
                     {
                         var primaryKeys = SixnetEntityManager.GetPrimaryKeyNames(sourceModelType);
-                        SixnetDirectThrower.ThrowSixnetExceptionIf(primaryKeys.IsNullOrEmpty(), $"{sourceModelType.FullName} not set primary key");
+                        SixnetThrower.ThrowSixnetExceptionIf(primaryKeys.IsNullOrEmpty(), $"{sourceModelType.FullName} not set primary key");
                         joinFields = primaryKeys.ToDictionary(c => c, c => c);
                     }
                     else

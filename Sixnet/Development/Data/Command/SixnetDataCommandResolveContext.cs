@@ -175,7 +175,7 @@ namespace Sixnet.Development.Data.Command
             {
                 var queryableType = queryable.GetType();
                 var topEntityType = queryable.GetModelType();
-                SixnetDirectThrower.ThrowSixnetExceptionIf(topEntityType == null, "Queryable model type is null");
+                SixnetThrower.ThrowSixnetExceptionIf(topEntityType == null, "Queryable model type is null");
 
                 tablePetNameDict ??= new Dictionary<string, Dictionary<string, string>>();
                 var entityTablePetNameDict = new Dictionary<string, string>();
@@ -187,7 +187,7 @@ namespace Sixnet.Development.Data.Command
                     {
                         var joinTargetQueryable = joinEntry.Target;
                         var joinModelType = joinTargetQueryable.GetModelType();
-                        SixnetDirectThrower.ThrowSixnetExceptionIf(joinModelType == null, "Join queryable model type is null");
+                        SixnetThrower.ThrowSixnetExceptionIf(joinModelType == null, "Join queryable model type is null");
                         entityTablePetNameDict[$"{topEntityType.GUID}_{joinEntry.Index}"] = GetNewTablePetName();
                     }
                 }

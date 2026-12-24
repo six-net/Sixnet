@@ -101,7 +101,7 @@ namespace Sixnet.Development.Queryable
             originalQueryable ??= SixnetQuerier.Create().SetModelType(entityType);
 
             var primaryKeys = SixnetEntityManager.GetPrimaryKeyNames(entityType);
-            SixnetDirectThrower.ThrowSixnetExceptionIf(primaryKeys.IsNullOrEmpty(), string.Format("Type:{0} isn't set primary keys", entityType.FullName));
+            SixnetThrower.ThrowSixnetExceptionIf(primaryKeys.IsNullOrEmpty(), string.Format("Type:{0} isn't set primary keys", entityType.FullName));
             if (!ignorePks.IsNullOrEmpty())
             {
                 primaryKeys = primaryKeys.Except(ignorePks).ToList();

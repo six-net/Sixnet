@@ -21,7 +21,7 @@ namespace Sixnet.Net.Sms
         /// <returns></returns>
         public static async Task<List<SendSmsResult>> SendAsync(IEnumerable<SendSmsParameter> parameters)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameters.IsNullOrEmpty(), nameof(parameters));
+            SixnetThrower.ThrowArgNullIf(parameters.IsNullOrEmpty(), nameof(parameters));
 
             var smsOptions = GetSmsOptions();
             SmsAccount smsAccount = null;
@@ -56,7 +56,7 @@ namespace Sixnet.Net.Sms
         /// <returns></returns>
         public static async Task<SendSmsResult> SendAsync(SendSmsParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
             return (await SendAsync(new SendSmsParameter[1] { parameter }).ConfigureAwait(false))?.FirstOrDefault();
         }
 
@@ -115,8 +115,8 @@ namespace Sixnet.Net.Sms
         /// <returns></returns>
         public static Task<SendSmsResult> SendAsync(SmsAccount account, SendSmsParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(account == null, nameof(account));
-            SixnetDirectThrower.ThrowArgNullIf(parameter != null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(account == null, nameof(account));
+            SixnetThrower.ThrowArgNullIf(parameter != null, nameof(parameter));
 
             var smsProvider = GetSmsProvider();
             return ExecuteAsync(account, parameter, smsProvider.SendAsync);
@@ -152,7 +152,7 @@ namespace Sixnet.Net.Sms
         /// <returns>Return receive sms result</returns>
         public static Task<ReceiveSmsResult> ReceiveAsync(ReceiveSmsParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
 
             var smsProvider = GetSmsProvider();
             var smsOptions = GetSmsOptions();

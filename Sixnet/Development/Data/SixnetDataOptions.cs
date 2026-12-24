@@ -52,6 +52,8 @@ namespace Sixnet.Development.Data
         Func<SixnetQueryableFilterContext, ISixnetQueryable> _getCustomContextFilterFunc;
         Func<SixnetDataCommandExecutionContext, SixnetEntityConfiguration, string> _getDatabaseSchemaFunc;
 
+        Func<SixnetDatabaseServer, string> _decryptDatabaseConnectionStringFunc;
+
         #endregion
 
         #region Properties
@@ -97,7 +99,7 @@ namespace Sixnet.Development.Data
         /// <summary>
         /// Whether ignore no existing split table
         /// </summary>
-        public bool IgnoreNonExistingSplitTable {  get; set; } = true;
+        public bool IgnoreNonExistingSplitTable { get; set; } = true;
 
         /// <summary>
         /// Whether insert increment field.
@@ -247,6 +249,26 @@ namespace Sixnet.Development.Data
                 ?? new List<SixnetDatabaseServer>(0);
         }
 
+        /// <summary>
+        /// Configure decrypt database connection string
+        /// </summary>
+        /// <param name="configure">Configure</param>
+        public void ConfigureDecryptDatabaseConnectionString(Expression<Func<SixnetDatabaseServer, string>> configure)
+        {
+            _decryptDatabaseConnectionStringFunc = configure?.Compile();
+        }
+
+        /// <summary>
+        /// Decrypt database connection string
+        /// </summary>
+        /// <param name="server">Database server</param>
+        /// <returns></returns>
+        internal string DecryptDatabaseConnectionString(SixnetDatabaseServer server)
+        {
+            SixnetThrower.ThrowSixnetExceptionIf(_decryptDatabaseConnectionStringFunc == null, "Not set decrypt database connection string func");
+            return _decryptDatabaseConnectionStringFunc.Invoke(server);
+        }
+
         #endregion
 
         #region Database provider
@@ -258,7 +280,7 @@ namespace Sixnet.Development.Data
         /// <param name="databaseProvider"></param>
         public void AddDatabaseProvider(SixnetDatabaseType databaseType, ISixnetDatabaseProvider databaseProvider)
         {
-            SixnetDirectThrower.ThrowArgNullIf(databaseProvider == null, nameof(databaseProvider));
+            SixnetThrower.ThrowArgNullIf(databaseProvider == null, nameof(databaseProvider));
 
             GetDatabaseSetting(databaseType).DatabaseProvider = databaseProvider;
         }
@@ -474,7 +496,7 @@ namespace Sixnet.Development.Data
         /// <param name="parameterHandler">Parameter handler</param>
         public void AddParameterHandler(SixnetDatabaseType databaseType, DbType dbType, ISixnetDataCommandParameterHandler handler)
         {
-            SixnetDirectThrower.ThrowArgNullIf(handler == null, nameof(handler));
+            SixnetThrower.ThrowArgNullIf(handler == null, nameof(handler));
             GetDatabaseSetting(databaseType).AddParameterHandler(dbType, handler);
         }
 
@@ -723,8 +745,8 @@ namespace Sixnet.Development.Data
         /// <param name="provider">Provider</param>
         public void AddSplitTableProvider(string name, ISixnetSplitTableProvider provider)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(name), nameof(name));
-            SixnetDirectThrower.ThrowArgNullIf(provider == null, nameof(provider));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(name), nameof(name));
+            SixnetThrower.ThrowArgNullIf(provider == null, nameof(provider));
             _splitTableProviders[name] = provider;
         }
 

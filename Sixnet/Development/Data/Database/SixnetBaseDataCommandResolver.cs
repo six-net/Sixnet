@@ -123,7 +123,7 @@ namespace Sixnet.Development.Data.Database
         /// <returns></returns>
         public virtual SixnetQueryDatabaseStatement GenerateDatabaseQueryStatement(SixnetMultipleDatabaseCommand command)
         {
-            SixnetDirectThrower.ThrowArgNullIf(command?.DataCommands.IsNullOrEmpty() ?? true, "Not set any data command");
+            SixnetThrower.ThrowArgNullIf(command?.DataCommands.IsNullOrEmpty() ?? true, "Not set any data command");
 
             //create context
             var context = new SixnetDataCommandResolveContext(command.Connection, null);
@@ -277,7 +277,7 @@ namespace Sixnet.Development.Data.Database
         /// <returns></returns>
         public virtual List<SixnetExecutionDatabaseStatement> GenerateDatabaseExecutionStatements(SixnetMultipleDatabaseCommand command)
         {
-            SixnetDirectThrower.ThrowArgNullIf(command?.DataCommands.IsNullOrEmpty() ?? true, "Data commands is null or empty");
+            SixnetThrower.ThrowArgNullIf(command?.DataCommands.IsNullOrEmpty() ?? true, "Data commands is null or empty");
 
             var statements = new List<SixnetExecutionDatabaseStatement>();
             var batchExecutionConfig = SixnetDataManager.GetBatchSetting(DatabaseType)
@@ -466,7 +466,7 @@ namespace Sixnet.Development.Data.Database
             var migrationInfo = command.MigrationInfo;
             if (migrationInfo.Schemas.IsNullOrEmpty())
             {
-                var dataOptions = SixnetContainer.GetOptions<SixnetDataOptions>();
+                var dataOptions = SixnetApp.GetOptions<SixnetDataOptions>();
                 migrationInfo.Schemas = [dataOptions.GetDatabaseDefaultSchema(command.Connection)];
             }
 
@@ -709,7 +709,7 @@ namespace Sixnet.Development.Data.Database
                 }
                 var entityType = newTableInfo.EntityType;
                 var entityConfig = SixnetEntityManager.GetEntityConfig(entityType);
-                SixnetDirectThrower.ThrowSixnetExceptionIf(entityConfig == null, $"Get entity config failed for {entityType.Name}");
+                SixnetThrower.ThrowSixnetExceptionIf(entityConfig == null, $"Get entity config failed for {entityType.Name}");
 
                 foreach (var table in newTableInfo.TableNames)
                 {
@@ -1679,7 +1679,7 @@ namespace Sixnet.Development.Data.Database
             var defaultSchema = table?.SchemaName ?? string.Empty;
             if (string.IsNullOrWhiteSpace(defaultSchema))
             {
-                var dataOptions = SixnetContainer.GetOptions<SixnetDataOptions>();
+                var dataOptions = SixnetApp.GetOptions<SixnetDataOptions>();
                 defaultSchema = dataOptions.GetDatabaseDefaultSchema(command.Connection) ?? string.Empty;
             }
             if (!schemas.Contains(defaultSchema))
@@ -1721,7 +1721,7 @@ namespace Sixnet.Development.Data.Database
                 case SixnetQueryableFromType.ConstantValue:
 
                     var constantValues = SixnetReflecter.Collections.ResolveCollection(originalQueryable.Info.TargetConstantValue as IEnumerable);
-                    SixnetDirectThrower.ThrowNotSupportIf(constantValues == null, "Target value is not supported");
+                    SixnetThrower.ThrowNotSupportIf(constantValues == null, "Target value is not supported");
 
                     var parameterNames = new List<string>();
                     foreach (var val in constantValues)
@@ -2595,7 +2595,7 @@ namespace Sixnet.Development.Data.Database
             {
                 formatedFieldName = FormatConditionalField(context, queryable, queryableLocation, conditionalDataField, criterionOperator, tablePetName, formatterName);
             }
-            SixnetDirectThrower.ThrowInvalidOperationIf(string.IsNullOrWhiteSpace(formatedFieldName), $"Invalid for {field.GetType()}");
+            SixnetThrower.ThrowInvalidOperationIf(string.IsNullOrWhiteSpace(formatedFieldName), $"Invalid for {field.GetType()}");
 
             var hasFormat = formatSetting != null;
             if (hasFormat)
@@ -3122,7 +3122,7 @@ namespace Sixnet.Development.Data.Database
         /// <returns></returns>
         protected virtual string GetFieldNullable(SixnetDataField field, SixnetMigrationInfo options)
         {
-            SixnetDirectThrower.ThrowArgNullIf(field == null, nameof(field));
+            SixnetThrower.ThrowArgNullIf(field == null, nameof(field));
             var dataType = field.DataType;
             var required = field.HasDbFeature(SixnetFieldDbFeature.NotNull);
             return required || !dataType.AllowNull() || field.InRole(SixnetFieldRole.PrimaryKey) ? " NOT NULL" : " NULL";
@@ -3151,7 +3151,7 @@ namespace Sixnet.Development.Data.Database
         /// <returns></returns>
         protected virtual string GetSqlDefaultValue(SixnetDataField field, SixnetMigrationInfo options)
         {
-            SixnetDirectThrower.ThrowArgNullIf(field == null, nameof(field));
+            SixnetThrower.ThrowArgNullIf(field == null, nameof(field));
             var defaultValue = field.DbDefaultValue;
             var useDefaultValue = field.HasDbFeature(SixnetFieldDbFeature.Default);
             if (string.IsNullOrWhiteSpace(defaultValue) && useDefaultValue)

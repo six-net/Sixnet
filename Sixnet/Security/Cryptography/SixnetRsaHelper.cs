@@ -118,7 +118,7 @@ namespace Sixnet.Security.Cryptography
         /// <returns>Return a RSA instance</returns>
         static RSA CreateRSAProviderFromPublicKey(string publicKey, RsaPublicKeyType keyType)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(publicKey), nameof(publicKey));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(publicKey), nameof(publicKey));
             return RSACollections.GetOrAdd(publicKey, key =>
             {
                 var rsa = RSA.Create();
@@ -146,7 +146,7 @@ namespace Sixnet.Security.Cryptography
         /// <returns>Return a RSA instance</returns>
         static RSA CreateRSAProviderFromPrivateKey(string privateKey, RsaPrivateKeyType keyType)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(privateKey), nameof(privateKey));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(privateKey), nameof(privateKey));
             return RSACollections.GetOrAdd(privateKey, key =>
             {
                 var rsa = RSA.Create();

@@ -81,7 +81,7 @@ namespace Sixnet.Development.Data.Database
 
                 context.AddNewRecord(this);
 
-                var recordRepository = SixnetContainer.GetInstance<ISixnetRepository<SixnetAppUpdateRecordEntity>>();
+                var recordRepository = SixnetApp.GetInstance<ISixnetRepository<SixnetAppUpdateRecordEntity>>();
                 var currentRecord = await recordRepository.GetAsync(c => c.Id == Id).ConfigureAwait(false);
                 if (currentRecord != null)
                 {
@@ -117,7 +117,7 @@ namespace Sixnet.Development.Data.Database
                 DataClient = SixnetUnitOfWork.Current.DataClient;
                 await ExecuteRollbackAsync().ConfigureAwait(false);
                 await DataClient.CreateTableAsync(typeof(SixnetAppUpdateRecordEntity)).ConfigureAwait(false);
-                var recordRepository = SixnetContainer.GetInstance<ISixnetRepository<SixnetAppUpdateRecordEntity>>();
+                var recordRepository = SixnetApp.GetInstance<ISixnetRepository<SixnetAppUpdateRecordEntity>>();
                 await recordRepository.DeleteAsync(r => r.Id == Id).ConfigureAwait(false);
                 await workContext.CommitAsync().ConfigureAwait(false);
             }).ConfigureAwait(false);
@@ -195,7 +195,7 @@ namespace Sixnet.Development.Data.Database
         protected virtual async Task<TEntity> InsertAsync<TEntity>(Action<TEntity> dataConfigure = null, Action<SixnetDataOperationOptions> optionsConfigure = null) where TEntity : class, ISixnetEntity<TEntity>, new()
         {
             var instance = GetEntityInstance(dataConfigure);
-            var repository = SixnetContainer.GetRepository<TEntity>();
+            var repository = SixnetApp.GetRepository<TEntity>();
             await repository.AddAsync(instance, optionsConfigure).ConfigureAwait(false);
             return instance;
         }
@@ -211,7 +211,7 @@ namespace Sixnet.Development.Data.Database
         {
             if (data != null)
             {
-                var repository = SixnetContainer.GetRepository<TEntity>();
+                var repository = SixnetApp.GetRepository<TEntity>();
                 await repository.AddAsync(data, optionsConfigure).ConfigureAwait(false);
             }
             return data;
@@ -228,7 +228,7 @@ namespace Sixnet.Development.Data.Database
             , Action<SixnetDataOperationOptions> optionsConfigure = null
             , bool isIncludeArchived = true) where TEntity : class, ISixnetEntity<TEntity>, new()
         {
-            var repository = SixnetContainer.GetRepository<TEntity>();
+            var repository = SixnetApp.GetRepository<TEntity>();
             var queryable = repository.AsQueryable(conditionExpression);
             if (isIncludeArchived)
             {
@@ -258,7 +258,7 @@ namespace Sixnet.Development.Data.Database
         {
             if (data != null)
             {
-                var repository = SixnetContainer.GetRepository<TEntity>();
+                var repository = SixnetApp.GetRepository<TEntity>();
                 var queryable = repository.AsQueryable(conditionExpression);
                 if (isIncludeArchived)
                 {
@@ -286,7 +286,7 @@ namespace Sixnet.Development.Data.Database
             , bool logicalDelete = false
             , Action<SixnetDataOperationOptions> optionsConfigure = null)
         {
-            var repository = SixnetContainer.GetRepository<TEntity>();
+            var repository = SixnetApp.GetRepository<TEntity>();
             var deleteQueryable = repository.AsQueryable(conditionExpression);
             if (!isIncludeArchived)
             {
@@ -314,7 +314,7 @@ namespace Sixnet.Development.Data.Database
             , bool isIncludeArchived = true
             , Action<SixnetDataOperationOptions> optionsConfigure = null)
         {
-            var repository = SixnetContainer.GetRepository<TEntity>();
+            var repository = SixnetApp.GetRepository<TEntity>();
             var updateQueryable = repository.AsQueryable(conditionExpression);
             if (isIncludeArchived)
             {
@@ -334,7 +334,7 @@ namespace Sixnet.Development.Data.Database
             , bool isIncludeArchived = true
             , Action<SixnetDataOperationOptions> optionsConfigure = null)
         {
-            var repository = SixnetContainer.GetRepository<TEntity>();
+            var repository = SixnetApp.GetRepository<TEntity>();
             var queryable = repository.AsQueryable(conditionExpression);
             if (isIncludeArchived)
             {
@@ -354,7 +354,7 @@ namespace Sixnet.Development.Data.Database
             , bool isIncludeArchived = true
             , Action<SixnetDataOperationOptions> optionsConfigure = null)
         {
-            var repository = SixnetContainer.GetRepository<TEntity>();
+            var repository = SixnetApp.GetRepository<TEntity>();
             var queryable = repository.AsQueryable(conditionExpression);
             if (isIncludeArchived)
             {
@@ -378,7 +378,7 @@ namespace Sixnet.Development.Data.Database
             , Action<SixnetDataOperationOptions> optionsConfigure = null
             )
         {
-            var repository = SixnetContainer.GetRepository<TEntity>();
+            var repository = SixnetApp.GetRepository<TEntity>();
             var queryable = repository.AsQueryable(conditionExpression);
             if (isIncludeArchived)
             {
@@ -398,7 +398,7 @@ namespace Sixnet.Development.Data.Database
             , bool isIncludeArchived = true
             , Action<SixnetDataOperationOptions> optionsConfigure = null)
         {
-            var repository = SixnetContainer.GetRepository<TEntity>();
+            var repository = SixnetApp.GetRepository<TEntity>();
             var queryable = repository.AsQueryable(conditionExpression);
             if (isIncludeArchived)
             {

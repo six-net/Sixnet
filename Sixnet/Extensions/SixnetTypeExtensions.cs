@@ -3,7 +3,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
-
+using Sixnet;
 using Sixnet.DependencyInjection;
 using Sixnet.Exceptions;
 using Sixnet.Extensions;
@@ -75,7 +75,7 @@ namespace System
             {
                 return new Dictionary<int, string>(0);
             }
-            var options = SixnetContainer.GetOptions<SixnetEnumOptions>()?.Clone();
+            var options = SixnetApp.GetOptions<SixnetEnumOptions>()?.Clone();
             options ??= new SixnetEnumOptions();
             configure?.Invoke(options);
             var formatedKey = $"{enumType.GUID}_{options.GetOptionsIdentityKey()}";
@@ -242,13 +242,13 @@ namespace System
         /// <returns></returns>
         public static DbType GetDbType(this Type type)
         {
-            SixnetDirectThrower.ThrowArgNullIf(type == null, nameof(type));
+            SixnetThrower.ThrowArgNullIf(type == null, nameof(type));
             var valueType = type.GetRealValueType();
             if (valueType.IsEnum)
             {
                 return DbType.Int32;
             }
-            SixnetDirectThrower.ThrowNotSupportIf(!dbTypeMapping.ContainsKey(valueType), valueType.FullName);
+            SixnetThrower.ThrowNotSupportIf(!dbTypeMapping.ContainsKey(valueType), valueType.FullName);
             return dbTypeMapping[valueType];
         }
 

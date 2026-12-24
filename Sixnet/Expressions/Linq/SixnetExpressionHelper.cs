@@ -752,12 +752,12 @@ namespace Sixnet.Expressions.Linq
                 var leftField = GetDataField(binaryExpression.Left, parameterIndexes);
                 var rightField = GetDataField(binaryExpression.Right, parameterIndexes);
 
-                SixnetDirectThrower.ThrowSixnetExceptionIf(leftField == null && rightField == null, "Left and right expression is null");
+                SixnetThrower.ThrowSixnetExceptionIf(leftField == null && rightField == null, "Left and right expression is null");
 
                 var criterionOperator = GetCriterionOperator(nodeType);
                 if (leftField == null || rightField == null)
                 {
-                    SixnetDirectThrower.ThrowSixnetExceptionIf(criterionOperator != SixnetCriterionOperator.Equal && criterionOperator != SixnetCriterionOperator.NotEqual, $"Not support for {nodeType}");
+                    SixnetThrower.ThrowSixnetExceptionIf(criterionOperator != SixnetCriterionOperator.Equal && criterionOperator != SixnetCriterionOperator.NotEqual, $"Not support for {nodeType}");
                     criterionOperator = criterionOperator == SixnetCriterionOperator.Equal ? SixnetCriterionOperator.IsNull : SixnetCriterionOperator.NotNull;
                     leftField ??= rightField;
                     rightField = null;
@@ -843,7 +843,7 @@ namespace Sixnet.Expressions.Linq
                 {
                     criterion = GetSubqueryMethodCriterion(parameterIndexes, connector, methodCallExpression);
                 }
-                else 
+                else
                 {
                     fieldExpression = methodCallExpression.Object;
                     valueExpression = methodCallExpression.Arguments[0];
@@ -851,7 +851,7 @@ namespace Sixnet.Expressions.Linq
                 }
             }
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(criterion == null, $"Not support {methodCallExpression.Method.Name}");
+            SixnetThrower.ThrowSixnetExceptionIf(criterion == null, $"Not support {methodCallExpression.Method.Name}");
 
             return criterion;
         }
@@ -1176,7 +1176,7 @@ namespace Sixnet.Expressions.Linq
         /// <returns></returns>
         public static List<ISixnetField> GetDataFields(Expression fieldExpression, SixnetFieldFormatSetting formatSetting = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(fieldExpression == null, $"{nameof(fieldExpression)} is null");
+            SixnetThrower.ThrowArgNullIf(fieldExpression == null, $"{nameof(fieldExpression)} is null");
             Dictionary<string, int> parameterIndexes = null;
             if (fieldExpression is LambdaExpression lambdaExp)
             {
@@ -1193,7 +1193,7 @@ namespace Sixnet.Expressions.Linq
         /// <returns></returns>
         static List<ISixnetField> GetExpressionDataFields(Expression fieldExpression, Dictionary<string, int> parameterIndexes, SixnetFieldFormatSetting outFormatSetting = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(fieldExpression == null, nameof(fieldExpression));
+            SixnetThrower.ThrowArgNullIf(fieldExpression == null, nameof(fieldExpression));
             var dataExpression = fieldExpression;
             var fields = new List<ISixnetField>();
 
@@ -1304,7 +1304,7 @@ namespace Sixnet.Expressions.Linq
         static ISixnetField GetSingleExpressionDataField(Expression fieldExpression, Dictionary<string, int> parameterIndexes, SixnetFieldFormatSetting outFormatSetting = null, string cusPropertyName = "")
         {
             var childExpression = fieldExpression;
-            SixnetDirectThrower.ThrowArgNullIf(childExpression == null, $"Not support expression:{fieldExpression?.GetType()}");
+            SixnetThrower.ThrowArgNullIf(childExpression == null, $"Not support expression:{fieldExpression?.GetType()}");
             ISixnetField dataField = null;
             SixnetFieldFormatSetting fieldFormatSetting = null;
             SixnetFieldFormatSetting innermostFieldFormatSetting = null;
@@ -1434,7 +1434,7 @@ namespace Sixnet.Expressions.Linq
                 }
                 catch (Exception ex)
                 {
-                    SixnetDirectThrower.ThrowNotSupportIf(true, $"Not support for node type:{fieldExpression.NodeType},{ex.Message}");
+                    SixnetThrower.ThrowNotSupportIf(true, $"Not support for node type:{fieldExpression.NodeType},{ex.Message}");
                 }
             }
             else
@@ -1493,40 +1493,41 @@ namespace Sixnet.Expressions.Linq
                             {
                                 switch (memberName)
                                 {
-                                    case "Date":
+                                    case nameof(DateTime.Date):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_DATE);
                                         break;
-                                    case "Year":
+                                    case nameof(DateTime.Year):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_YEAR);
                                         break;
-                                    case "Month":
+                                    case nameof(DateTime.Month):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_MONTH);
                                         break;
-                                    case "Day":
+                                    case nameof(DateTime.Day):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_DAY);
                                         break;
-                                    case "DayOfYear":
+                                    case nameof(DateTime.DayOfYear):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_DAY_OF_YEAR);
                                         break;
-                                    case "DayOfWeek":
+                                    case nameof(DateTime.DayOfWeek):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_DAY_OF_WEEK);
                                         break;
-                                    case "Hour":
+                                    case nameof(DateTime.Hour):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_HOUR);
                                         break;
-                                    case "Minute":
+                                    case nameof(DateTime.Minute):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_MINUTE);
                                         break;
-                                    case "Second":
+                                    case nameof(DateTime.Second):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_SECOND);
                                         break;
-                                    case "Millisecond":
+                                    case nameof(DateTime.Millisecond):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_MILLISECOND);
                                         break;
-                                    case "TimeOfDay":
+                                    case nameof(DateTime.TimeOfDay):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_TIME_OF_DAY);
                                         break;
-                                    case "UtcDateTime":
+                                    case nameof(DateTime.UtcNow):
+                                    case nameof(DateTimeOffset.UtcDateTime):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_UTC);
                                         break;
                                 }
@@ -1542,34 +1543,34 @@ namespace Sixnet.Expressions.Linq
                             {
                                 switch (memberName)
                                 {
-                                    case "Days":
+                                    case nameof(TimeSpan.Days):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TIME_SPAN_DAYS);
                                         break;
-                                    case "Hours":
+                                    case nameof(TimeSpan.Hours):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TIME_SPAN_HOURS);
                                         break;
-                                    case "Minutes":
+                                    case nameof(TimeSpan.Minutes):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TIME_SPAN_MINUTES);
                                         break;
-                                    case "Seconds":
+                                    case nameof(TimeSpan.Seconds):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TIME_SPAN_SECONDS);
                                         break;
-                                    case "Milliseconds":
+                                    case nameof(TimeSpan.Milliseconds):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TIME_SPAN_MILLISECONDS);
                                         break;
-                                    case "TotalDays":
+                                    case nameof(TimeSpan.TotalDays):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TIME_SPAN_TOTAL_DAYS);
                                         break;
-                                    case "TotalHours":
+                                    case nameof(TimeSpan.TotalHours):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TIME_SPAN_TOTAL_HOURS);
                                         break;
-                                    case "TotalMinutes":
+                                    case nameof(TimeSpan.TotalMinutes):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TIME_SPAN_TOTAL_MINUTES);
                                         break;
-                                    case "TotalSeconds":
+                                    case nameof(TimeSpan.TotalSeconds):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TIME_SPAN_TOTAL_SECONDS);
                                         break;
-                                    case "TotalMilliseconds":
+                                    case nameof(TimeSpan.TotalMilliseconds):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TIME_SPAN_TOTAL_MILLISECONDS);
                                         break;
                                 }
@@ -1604,7 +1605,7 @@ namespace Sixnet.Expressions.Linq
                             {
                                 switch (methodName)
                                 {
-                                    case "Trim":
+                                    case nameof(string.Trim):
                                         if (methodCallExpression.Arguments.Count < 1)
                                         {
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TRIM);
@@ -1614,7 +1615,7 @@ namespace Sixnet.Expressions.Linq
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TRIM, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         }
                                         break;
-                                    case "TrimStart":
+                                    case nameof(string.TrimStart):
                                         if (methodCallExpression.Arguments.Count < 1)
                                         {
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TRIM_START);
@@ -1624,7 +1625,7 @@ namespace Sixnet.Expressions.Linq
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TRIM_START, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         }
                                         break;
-                                    case "TrimEnd":
+                                    case nameof(string.TrimEnd):
                                         if (methodCallExpression.Arguments.Count < 1)
                                         {
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TRIM_END);
@@ -1634,15 +1635,15 @@ namespace Sixnet.Expressions.Linq
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TRIM_END, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         }
                                         break;
-                                    case "ToLower":
-                                    case "ToLowerInvariant":
+                                    case nameof(string.ToLower):
+                                    case nameof(string.ToLowerInvariant):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TO_LOWER);
                                         break;
-                                    case "ToUpper":
-                                    case "ToUpperInvariant":
+                                    case nameof(string.ToUpper):
+                                    case nameof(string.ToUpperInvariant):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TO_UPPER);
                                         break;
-                                    case "Substring":
+                                    case nameof(string.Substring):
                                         if (methodCallExpression.Arguments.Count == 1)
                                         {
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.SUB_STRING, CompileExpressionValue(methodCallExpression.Arguments[0]));
@@ -1654,7 +1655,7 @@ namespace Sixnet.Expressions.Linq
                                                 , CompileExpressionValue(methodCallExpression.Arguments[1])));
                                         }
                                         break;
-                                    case "Replace":
+                                    case nameof(string.Replace):
                                         if (methodCallExpression.Arguments.Count >= 3)
                                         {
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.STRING_REPLACE, new Tuple<dynamic, dynamic, dynamic>(
@@ -1669,7 +1670,7 @@ namespace Sixnet.Expressions.Linq
                                                            , CompileExpressionValue(methodCallExpression.Arguments[1])));
                                         }
                                         break;
-                                    case "PadLeft":
+                                    case nameof(string.PadLeft):
                                         dynamic leftPadChar = ' ';
                                         if (methodCallExpression.Arguments.Count > 1)
                                         {
@@ -1677,7 +1678,7 @@ namespace Sixnet.Expressions.Linq
                                         }
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.STRING_PAD_LEFT, new Tuple<dynamic, dynamic>(CompileExpressionValue(methodCallExpression.Arguments[0]), leftPadChar));
                                         break;
-                                    case "PadRight":
+                                    case nameof(string.PadRight):
                                         dynamic rightPadChar = ' ';
                                         if (methodCallExpression.Arguments.Count > 1)
                                         {
@@ -1685,7 +1686,7 @@ namespace Sixnet.Expressions.Linq
                                         }
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.STRING_PAD_RIGHT, new Tuple<dynamic, dynamic>(CompileExpressionValue(methodCallExpression.Arguments[0]), rightPadChar));
                                         break;
-                                    case "IndexOf":
+                                    case nameof(string.IndexOf):
                                         if (methodCallExpression.Arguments.Count == 3 && methodCallExpression.Arguments[2].Type == typeof(int))
                                         {
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.STRING_INDEX_OF, new Tuple<dynamic, dynamic, dynamic>
@@ -1704,7 +1705,7 @@ namespace Sixnet.Expressions.Linq
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.STRING_INDEX_OF, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         }
                                         break;
-                                    case "IndexOfAny":
+                                    case nameof(string.IndexOfAny):
                                         if (methodCallExpression.Arguments.Count == 3 && methodCallExpression.Arguments[2].Type == typeof(int))
                                         {
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.STRING_INDEX_OF_ANY, new Tuple<dynamic, dynamic, dynamic>
@@ -1723,7 +1724,7 @@ namespace Sixnet.Expressions.Linq
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.STRING_INDEX_OF_ANY, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         }
                                         break;
-                                    case "LastIndexOf":
+                                    case nameof(string.LastIndexOf):
                                         if (methodCallExpression.Arguments.Count == 3 && methodCallExpression.Arguments[2].Type == typeof(int))
                                         {
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.STRING_LAST_INDEX_OF, new Tuple<dynamic, dynamic, dynamic>
@@ -1742,7 +1743,7 @@ namespace Sixnet.Expressions.Linq
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.STRING_LAST_INDEX_OF, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         }
                                         break;
-                                    case "LastIndexOfAny":
+                                    case nameof(string.LastIndexOfAny):
                                         if (methodCallExpression.Arguments.Count == 3 && methodCallExpression.Arguments[2].Type == typeof(int))
                                         {
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.STRING_LAST_INDEX_OF_ANY, new Tuple<dynamic, dynamic, dynamic>
@@ -1772,31 +1773,31 @@ namespace Sixnet.Expressions.Linq
                             {
                                 switch (methodName)
                                 {
-                                    case "AddDays":
+                                    case nameof(DateTime.AddDays):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_ADD_DAY, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         break;
-                                    case "AddMonths":
+                                    case nameof(DateTime.AddMonths):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_ADD_MONTH, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         break;
-                                    case "AddYears":
+                                    case nameof(DateTime.AddYears):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_ADD_YEAR, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         break;
-                                    case "AddHours":
+                                    case nameof(DateTime.AddHours):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_ADD_HOUR, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         break;
-                                    case "AddMinutes":
+                                    case nameof(DateTime.AddMinutes):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_ADD_MINUTE, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         break;
-                                    case "AddSeconds":
+                                    case nameof(DateTime.AddSeconds):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_ADD_SECOND, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         break;
-                                    case "AddMilliseconds":
+                                    case nameof(DateTime.AddMilliseconds):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_ADD_MILLISECOND, CompileExpressionValue(methodCallExpression.Arguments[0]));
                                         break;
-                                    case "ToUniversalTime":
+                                    case nameof(DateTime.ToUniversalTime):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_UTC);
                                         break;
-                                    case "ToString":
+                                    case nameof(DateTime.ToString):
                                         if (methodCallExpression.Arguments != null && methodCallExpression.Arguments[0].Type == typeof(string))
                                         {
                                             fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_FORMAT_STRING, CompileExpressionValue(methodCallExpression.Arguments[0]));
@@ -1819,53 +1820,58 @@ namespace Sixnet.Expressions.Linq
                             {
                                 switch (methodName)
                                 {
-                                    case "Max":
+                                    case nameof(SixnetDbFunc.Max):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MAX);
                                         break;
-                                    case "Min":
+                                    case nameof(SixnetDbFunc.Min):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MIN);
                                         break;
-                                    case "Avg":
+                                    case nameof(SixnetDbFunc.Avg):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.AVG);
                                         break;
-                                    case "Count":
+                                    case nameof(SixnetDbFunc.Count):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.COUNT);
                                         break;
-                                    case "Sum":
+                                    case nameof(SixnetDbFunc.Sum):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.SUM);
                                         break;
-                                    case "JsonValue":
+                                    case nameof(SixnetDbFunc.JsonValue):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.JSON_VALUE, GetDataField(methodCallExpression.Arguments[1], parameterIndexes));
                                         break;
-                                    case "JsonObject":
+                                    case nameof(SixnetDbFunc.JsonObject):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.JSON_OBJECT, GetDataField(methodCallExpression.Arguments[1], parameterIndexes));
                                         break;
-                                    case "Distinct":
+                                    case nameof(SixnetDbFunc.Distinct):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DISTINCT);
                                         break;
-                                    case "IsNull":
+                                    case nameof(SixnetDbFunc.IsNull):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.IS_NULL);
                                         break;
-                                    case "NotNull":
+                                    case nameof(SixnetDbFunc.NotNull):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.NOT_NULL);
                                         break;
-                                    case "ToString":
+                                    case nameof(SixnetDbFunc.ToString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TO_STRING, GetDataField(methodCallExpression.Arguments[1], parameterIndexes));
                                         break;
-                                    case "ToDateTimeString":
+                                    case nameof(SixnetDbFunc.ToDateTimeString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_STRING);
                                         break;
-                                    case "ToDateTimeWithMillisecondString":
+                                    case nameof(SixnetDbFunc.ToDateTimeWithMillisecondString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_WITH_MILLISECOND_STRING);
                                         break;
-                                    case "ToDateString":
+                                    case nameof(SixnetDbFunc.ToDateString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_STRING);
                                         break;
-                                    case "ToUSDateString":
+                                    case nameof(SixnetDbFunc.ToUSDateString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.US_DATE_STRING);
                                         break;
-                                    case "ToJapanDateString":
+                                    case nameof(SixnetDbFunc.ToJapanDateString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.JAPAN_DATE_STRING);
+                                        break;
+                                    case nameof(SixnetDbFunc.DbFormat):
+                                        var formatterName = (GetDataField(methodCallExpression.Arguments[1], parameterIndexes) as SixnetConstantField)?.Value;
+                                        SixnetThrower.ThrowSixnetExceptionIf(string.IsNullOrWhiteSpace(formatterName), "Filed formatter name is null or empty");
+                                        fieldFormatSetting = SixnetFieldFormatSetting.Create(formatterName, GetDataField(methodCallExpression.Arguments[2], parameterIndexes));
                                         break;
                                 }
                             }
@@ -1878,53 +1884,58 @@ namespace Sixnet.Expressions.Linq
                             {
                                 switch (methodName)
                                 {
-                                    case "DbMax":
+                                    case nameof(SixnetSixnetFieldExtensions.DbMax):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MAX);
                                         break;
-                                    case "DbMin":
+                                    case nameof(SixnetSixnetFieldExtensions.DbMin):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MIN);
                                         break;
-                                    case "DbAvg":
+                                    case nameof(SixnetSixnetFieldExtensions.DbAvg):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.AVG);
                                         break;
-                                    case "DbCount":
+                                    case nameof(SixnetSixnetFieldExtensions.DbCount):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.COUNT);
                                         break;
-                                    case "DbSum":
+                                    case nameof(SixnetSixnetFieldExtensions.DbSum):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.SUM);
                                         break;
-                                    case "DbJsonValue":
+                                    case nameof(SixnetSixnetFieldExtensions.DbJsonValue):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.JSON_VALUE, GetDataField(methodCallExpression.Arguments[1], parameterIndexes));
                                         break;
-                                    case "DbJsonObject":
+                                    case nameof(SixnetSixnetFieldExtensions.DbJsonObject):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.JSON_OBJECT, GetDataField(methodCallExpression.Arguments[1], parameterIndexes));
                                         break;
-                                    case "DbDistinct":
+                                    case nameof(SixnetSixnetFieldExtensions.DbDistinct):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DISTINCT);
                                         break;
-                                    case "DbIsNull":
+                                    case nameof(SixnetSixnetFieldExtensions.DbIsNull):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.IS_NULL);
                                         break;
-                                    case "DbNotNull":
+                                    case nameof(SixnetSixnetFieldExtensions.DbNotNull):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.NOT_NULL);
                                         break;
-                                    case "DbToString":
+                                    case nameof(SixnetSixnetFieldExtensions.DbToString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TO_STRING, GetDataField(methodCallExpression.Arguments[1], parameterIndexes));
                                         break;
-                                    case "DbToDateTimeString":
+                                    case nameof(SixnetSixnetFieldExtensions.DbToDateTimeString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_STRING);
                                         break;
-                                    case "DbToDateTimeWithMillisecondString":
+                                    case nameof(SixnetSixnetFieldExtensions.DbToDateTimeWithMillisecondString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_TIME_WITH_MILLISECOND_STRING);
                                         break;
-                                    case "DbToDateString":
+                                    case nameof(SixnetSixnetFieldExtensions.DbToDateString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.DATE_STRING);
                                         break;
-                                    case "DbToUSDateString":
+                                    case nameof(SixnetSixnetFieldExtensions.DbToUSDateString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.US_DATE_STRING);
                                         break;
-                                    case "DbToJapanDateString":
+                                    case nameof(SixnetSixnetFieldExtensions.DbToJapanDateString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.JAPAN_DATE_STRING);
+                                        break;
+                                    case nameof(SixnetSixnetFieldExtensions.DbFormat):
+                                        var formatterName = (GetDataField(methodCallExpression.Arguments[1], parameterIndexes) as SixnetConstantField)?.Value;
+                                        SixnetThrower.ThrowSixnetExceptionIf(string.IsNullOrWhiteSpace(formatterName), "Filed formatter name is null or empty");
+                                        fieldFormatSetting = SixnetFieldFormatSetting.Create(formatterName, GetDataField(methodCallExpression.Arguments[2], parameterIndexes));
                                         break;
                                 }
                             }
@@ -1936,49 +1947,49 @@ namespace Sixnet.Expressions.Linq
                             {
                                 switch (methodName)
                                 {
-                                    case "ToInt32":
+                                    case nameof(System.Convert.ToInt32):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_INT);
                                         break;
-                                    case "ToBoolean":
+                                    case nameof(System.Convert.ToBoolean):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_BOOLEAN);
                                         break;
-                                    case "ToByte":
+                                    case nameof(System.Convert.ToByte):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_BYTE);
                                         break;
-                                    case "ToChar":
+                                    case nameof(System.Convert.ToChar):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_CHAR);
                                         break;
-                                    case "ToDateTime":
+                                    case nameof(System.Convert.ToDateTime):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_DATE_TIME);
                                         break;
-                                    case "ToDecimal":
+                                    case nameof(System.Convert.ToDecimal):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_DECIMAL);
                                         break;
-                                    case "ToDouble":
+                                    case nameof(System.Convert.ToDouble):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_DOUBLE);
                                         break;
-                                    case "ToInt16":
+                                    case nameof(System.Convert.ToInt16):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_INT_16);
                                         break;
-                                    case "ToInt64":
+                                    case nameof(System.Convert.ToInt64):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_INT_64);
                                         break;
-                                    case "ToSByte":
+                                    case nameof(System.Convert.ToSByte):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_SBYTE);
                                         break;
-                                    case "ToSingle":
+                                    case nameof(System.Convert.ToSingle):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_SINGLE);
                                         break;
-                                    case "ToString":
+                                    case nameof(System.Convert.ToString):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.TO_STRING);
                                         break;
-                                    case "ToUInt16":
+                                    case nameof(System.Convert.ToUInt16):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_UINT_16);
                                         break;
-                                    case "ToUInt32":
+                                    case nameof(System.Convert.ToUInt32):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_UINT_32);
                                         break;
-                                    case "ToUInt64":
+                                    case nameof(System.Convert.ToUInt64):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.CONVERT_TO_UINT_64);
                                         break;
                                 }
@@ -1992,7 +2003,7 @@ namespace Sixnet.Expressions.Linq
                             {
                                 switch (methodName)
                                 {
-                                    case "Round":
+                                    case nameof(Math.Round):
                                         dynamic digits = 2;
                                         if (methodCallExpression.Arguments.Count >= 2)
                                         {
@@ -2000,31 +2011,31 @@ namespace Sixnet.Expressions.Linq
                                         }
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_ROUND, digits);
                                         break;
-                                    case "Abs":
+                                    case nameof(Math.Abs):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_ABS);
                                         break;
-                                    case "Ceiling":
+                                    case nameof(Math.Ceiling):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_CEILING);
                                         break;
-                                    case "Floor":
+                                    case nameof(Math.Floor):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_FLOOR);
                                         break;
-                                    case "Truncate":
+                                    case nameof(Math.Truncate):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_TRUNCATE);
                                         break;
-                                    case "Sign":
+                                    case nameof(Math.Sign):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_SIGN);
                                         break;
-                                    case "Pow":
+                                    case nameof(Math.Pow):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_POW, CompileExpressionValue(methodCallExpression.Arguments[1]));
                                         break;
-                                    case "Sqrt":
+                                    case nameof(Math.Sqrt):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_SQRT);
                                         break;
-                                    case "Exp":
+                                    case nameof(Math.Exp):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_EXP);
                                         break;
-                                    case "Log":
+                                    case nameof(Math.Log):
                                         dynamic baseVal = Math.E;
                                         if (methodCallExpression.Arguments.Count > 1)
                                         {
@@ -2032,37 +2043,37 @@ namespace Sixnet.Expressions.Linq
                                         }
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_LOG, baseVal);
                                         break;
-                                    case "Log2":
+                                    case nameof(Math.Log2):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_LOG, 2);
                                         break;
-                                    case "Log10":
+                                    case nameof(Math.Log10):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_LOG, 10);
                                         break;
-                                    case "ILogB":
+                                    case nameof(Math.ILogB):
                                         var logformatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_LOG, 2);
                                         var floorFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_FLOOR);
                                         floorFormatSetting.SetChild(logformatSetting);
                                         fieldFormatSetting = floorFormatSetting;
                                         break;
-                                    case "Cos":
+                                    case nameof(Math.Cos):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_COS);
                                         break;
-                                    case "Sin":
+                                    case nameof(Math.Sin):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_SIN);
                                         break;
-                                    case "Tan":
+                                    case nameof(Math.Tan):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_TAN);
                                         break;
-                                    case "Acos":
+                                    case nameof(Math.Acos):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_ACOS);
                                         break;
-                                    case "Asin":
+                                    case nameof(Math.Asin):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_ASIN);
                                         break;
-                                    case "Atan":
+                                    case nameof(Math.Atan):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_ATAN);
                                         break;
-                                    case "Atan2":
+                                    case nameof(Math.Atan2):
                                         fieldFormatSetting = SixnetFieldFormatSetting.Create(SixnetFieldFormatterNames.MATH_ATAN2, CompileExpressionValue(methodCallExpression.Arguments[1]));
                                         break;
                                 }
@@ -2139,8 +2150,8 @@ namespace Sixnet.Expressions.Linq
         /// <returns></returns>
         public static SixnetFieldsAssignment GetFieldsAssignment(Expression updateExpression)
         {
-            SixnetDirectThrower.ThrowArgNullIf(updateExpression == null, nameof(updateExpression));
-            SixnetDirectThrower.ThrowNotSupportIf(updateExpression.NodeType != ExpressionType.Lambda, updateExpression.NodeType.ToString());
+            SixnetThrower.ThrowArgNullIf(updateExpression == null, nameof(updateExpression));
+            SixnetThrower.ThrowNotSupportIf(updateExpression.NodeType != ExpressionType.Lambda, updateExpression.NodeType.ToString());
 
             var fieldsAssignment = SixnetFieldsAssignment.Create();
             var lambdaExp = updateExpression as LambdaExpression;
@@ -2152,8 +2163,8 @@ namespace Sixnet.Expressions.Linq
 
         internal static SixnetFieldsAssignment AppendToFieldsAssignment(SixnetFieldsAssignment fieldsAssignment, Expression updateExpression)
         {
-            SixnetDirectThrower.ThrowArgNullIf(updateExpression == null, nameof(updateExpression));
-            SixnetDirectThrower.ThrowNotSupportIf(updateExpression.NodeType != ExpressionType.Lambda, updateExpression.NodeType.ToString());
+            SixnetThrower.ThrowArgNullIf(updateExpression == null, nameof(updateExpression));
+            SixnetThrower.ThrowNotSupportIf(updateExpression.NodeType != ExpressionType.Lambda, updateExpression.NodeType.ToString());
 
             var lambdaExp = updateExpression as LambdaExpression;
             var parameterIndexes = GetLambdaParameterIndexes(lambdaExp);
@@ -2165,7 +2176,7 @@ namespace Sixnet.Expressions.Linq
         static void GenerateFieldsAssignmentCore(SixnetFieldsAssignment fieldsAssignment, Dictionary<string, int> parameterIndexes, Expression updateExpression)
         {
             var binaryExp = updateExpression as BinaryExpression;
-            SixnetDirectThrower.ThrowNotSupportIf(binaryExp == null, binaryExp.NodeType.ToString());
+            SixnetThrower.ThrowNotSupportIf(binaryExp == null, binaryExp.NodeType.ToString());
 
             switch (updateExpression.NodeType)
             {

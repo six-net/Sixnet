@@ -133,9 +133,9 @@ namespace Sixnet.Net.Email
         /// <returns></returns>
         public static SixnetSendEmailResult Send(string subject, string title, string content, params string[] addresses)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(subject), nameof(subject));
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(content), nameof(content));
-            SixnetDirectThrower.ThrowArgNullIf(addresses.IsNullOrEmpty(), nameof(addresses));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(subject), nameof(subject));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(content), nameof(content));
+            SixnetThrower.ThrowArgNullIf(addresses.IsNullOrEmpty(), nameof(addresses));
 
             return Send(new SixnetEmailInfo()
             {
@@ -166,7 +166,7 @@ namespace Sixnet.Net.Email
         /// <returns></returns>
         public static List<SixnetSendEmailResult> Send(SixnetEmailAccount account, IEnumerable<SixnetEmailInfo> emails)
         {
-            SixnetDirectThrower.ThrowArgNullIf(account == null, nameof(account));
+            SixnetThrower.ThrowArgNullIf(account == null, nameof(account));
 
             if (emails.IsNullOrEmpty())
             {
@@ -203,9 +203,9 @@ namespace Sixnet.Net.Email
         public static SixnetSendEmailResult Send(SixnetEmailAccount account, string subject, string title
             , string content, params string[] addresses)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(title), nameof(title));
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(content), nameof(content));
-            SixnetDirectThrower.ThrowArgNullIf(addresses.IsNullOrEmpty(), nameof(addresses));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(title), nameof(title));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(content), nameof(content));
+            SixnetThrower.ThrowArgNullIf(addresses.IsNullOrEmpty(), nameof(addresses));
 
             return Send(account, new SixnetEmailInfo()
             {
@@ -249,10 +249,10 @@ namespace Sixnet.Net.Email
         /// <returns></returns>
         static ISixnetEmailProvider GetEmailProvider()
         {
-            var emailProvider = SixnetContainer.GetInstance<ISixnetEmailProvider>();
+            var emailProvider = SixnetApp.GetInstance<ISixnetEmailProvider>();
             emailProvider ??= _defaultEmailProvider;
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(emailProvider == null, "Not configure email provider");
+            SixnetThrower.ThrowSixnetExceptionIf(emailProvider == null, "Not configure email provider");
 
             return emailProvider;
         }
@@ -265,11 +265,11 @@ namespace Sixnet.Net.Email
         /// <returns></returns>
         static SixnetEmailAccount GetEmailAccount(SixnetEmailOptions emailOptions, SixnetEmailInfo email)
         {
-            SixnetDirectThrower.ThrowArgNullIf(email == null, nameof(email));
+            SixnetThrower.ThrowArgNullIf(email == null, nameof(email));
 
             var emailAccount = emailOptions.GetEmailAccount?.Invoke(email) ?? emailOptions.Account;
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(emailAccount == null, "No set email account");
+            SixnetThrower.ThrowSixnetExceptionIf(emailAccount == null, "No set email account");
 
             return emailAccount;
         }
@@ -280,7 +280,7 @@ namespace Sixnet.Net.Email
         /// <returns></returns>
         static SixnetEmailOptions GetEmailOptions()
         {
-            return SixnetContainer.GetOptions<SixnetEmailOptions>() ?? _defaultEmailOptions;
+            return SixnetApp.GetOptions<SixnetEmailOptions>() ?? _defaultEmailOptions;
         }
 
         /// <summary>
@@ -289,10 +289,10 @@ namespace Sixnet.Net.Email
         /// <returns></returns>
         static SixnetEmailInfo GetEmailInfo(SixnetMessageTemplate template, SixnetMessageInfo message, IEnumerable<string> emails)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(template.Title), "Message template title is null or empty");
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(template.Content), "Message template content is null or empty");
-            SixnetDirectThrower.ThrowArgNullIf(message == null, nameof(message));
-            SixnetDirectThrower.ThrowArgNullIf(emails.IsNullOrEmpty(), nameof(emails));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(template.Title), "Message template title is null or empty");
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(template.Content), "Message template content is null or empty");
+            SixnetThrower.ThrowArgNullIf(message == null, nameof(message));
+            SixnetThrower.ThrowArgNullIf(emails.IsNullOrEmpty(), nameof(emails));
 
             // Parameters
             var parameterDict = message.Data?.ToStringDictionary();
@@ -302,7 +302,7 @@ namespace Sixnet.Net.Email
             var titleResolveResult = SixnetMessager.ResolveTemplate(template.Title, templateParameters);
             if (!titleResolveResult.Success || string.IsNullOrWhiteSpace(titleResolveResult.ErrorParameterName))
             {
-                SixnetDirectThrower.ThrowInvalidOperationIf(!string.IsNullOrWhiteSpace(titleResolveResult.ErrorParameterName)
+                SixnetThrower.ThrowInvalidOperationIf(!string.IsNullOrWhiteSpace(titleResolveResult.ErrorParameterName)
                     , $"Not set '{titleResolveResult.ErrorParameterName}' value in the email title template");
             }
 
@@ -310,7 +310,7 @@ namespace Sixnet.Net.Email
             var contentResolveResult = SixnetMessager.ResolveTemplate(template.Content, templateParameters);
             if (!contentResolveResult.Success || string.IsNullOrWhiteSpace(contentResolveResult.ErrorParameterName))
             {
-                SixnetDirectThrower.ThrowInvalidOperationIf(!string.IsNullOrWhiteSpace(contentResolveResult.ErrorParameterName)
+                SixnetThrower.ThrowInvalidOperationIf(!string.IsNullOrWhiteSpace(contentResolveResult.ErrorParameterName)
                     , $"Not set '{contentResolveResult.ErrorParameterName}' value in the email body template");
             }
 

@@ -114,9 +114,9 @@ namespace Sixnet.Net.Email
         /// <returns></returns>
         public static async Task<SixnetSendEmailResult> SendAsync(string subject, string title, string content, params string[] addresses)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(subject), nameof(subject));
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(content), nameof(content));
-            SixnetDirectThrower.ThrowArgNullIf(addresses.IsNullOrEmpty(), nameof(addresses));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(subject), nameof(subject));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(content), nameof(content));
+            SixnetThrower.ThrowArgNullIf(addresses.IsNullOrEmpty(), nameof(addresses));
 
             return (await SendAsync(new SixnetEmailInfo()
             {
@@ -147,7 +147,7 @@ namespace Sixnet.Net.Email
         /// <returns></returns>
         public static async Task<List<SixnetSendEmailResult>> SendAsync(SixnetEmailAccount account, IEnumerable<SixnetEmailInfo> emails)
         {
-            SixnetDirectThrower.ThrowArgNullIf(account == null, nameof(account));
+            SixnetThrower.ThrowArgNullIf(account == null, nameof(account));
 
             if (emails.IsNullOrEmpty())
             {
@@ -184,9 +184,9 @@ namespace Sixnet.Net.Email
         public static async Task<SixnetSendEmailResult> SendAsync(SixnetEmailAccount account, string subject, string title
             , string content, params string[] addresses)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(title), nameof(title));
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(content), nameof(content));
-            SixnetDirectThrower.ThrowArgNullIf(addresses.IsNullOrEmpty(), nameof(addresses));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(title), nameof(title));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(content), nameof(content));
+            SixnetThrower.ThrowArgNullIf(addresses.IsNullOrEmpty(), nameof(addresses));
 
             var results = await SendAsync(account, new SixnetEmailInfo()
             {

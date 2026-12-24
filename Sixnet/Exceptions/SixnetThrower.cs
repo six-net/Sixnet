@@ -1,16 +1,26 @@
 ﻿// "Company © 2025. All rights reserved."
 
 using System.Collections.Concurrent;
+using System.Reflection;
 
 using Sixnet.Localization;
 
 namespace Sixnet.Exceptions
 {
     /// <summary>
-    /// Throw helper
+    /// Sixnet throw helper
     /// </summary>
-    public static partial class SixnetThrower
+    public static class SixnetThrower
     {
+        #region Fields
+
+        /// <summary>
+        /// Exception constructor caches
+        /// </summary>
+        readonly static ConcurrentDictionary<string, Func<string, Exception, Exception>> _exceptionConstructorCaches = new();
+
+        #endregion
+
         #region Sixnet exception
 
         /// <summary>
@@ -19,7 +29,7 @@ namespace Sixnet.Exceptions
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Message</param>
         /// <param name="args">Args</param>
-        public static void ThrowSixnetExceptionIf(bool predicate, string message = null, params string[] args)
+        public static void ThrowSixnetExceptionIf(bool predicate, string message = "", params string[] args)
         {
             ThrowIf<SixnetException>(predicate, message, args);
         }
@@ -30,7 +40,7 @@ namespace Sixnet.Exceptions
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Message</param>
         /// <param name="args">Args</param>
-        public static void ThrowAppExceptionIf(bool predicate, string message = null, params string[] args)
+        public static void ThrowAppExceptionIf(bool predicate, string message = "", params string[] args)
         {
             ThrowIf<SixnetApplicationException>(predicate, message, args);
         }
@@ -41,7 +51,7 @@ namespace Sixnet.Exceptions
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Message</param>
         /// <param name="args">Args</param>
-        public static void ThrowAppExceptionIf<TResource>(bool predicate, string message = null, params string[] args)
+        public static void ThrowAppExceptionIf<TResource>(bool predicate, string message = "", params string[] args)
         {
             ThrowIf<TResource, SixnetApplicationException>(predicate, message, args);
         }
@@ -55,7 +65,7 @@ namespace Sixnet.Exceptions
         /// </summary>
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Message</param>
-        public static void ThrowArgNullIf(bool predicate, string message = null)
+        public static void ThrowArgNullIf(bool predicate, string message = "")
         {
             ThrowIf<ArgumentNullException>(predicate, message);
         }
@@ -65,7 +75,7 @@ namespace Sixnet.Exceptions
         /// </summary>
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Message</param>
-        public static void ThrowArgNullIf<TResource>(bool predicate, string message = null)
+        public static void ThrowArgNullIf<TResource>(bool predicate, string message = "")
         {
             ThrowIf<TResource, ArgumentNullException>(predicate, message);
         }
@@ -75,7 +85,7 @@ namespace Sixnet.Exceptions
         /// </summary>
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Exception message</param>
-        public static void ThrowArgErrorIf(bool predicate, string message = null)
+        public static void ThrowArgErrorIf(bool predicate, string message = "")
         {
             ThrowIf<ArgumentException>(predicate, message);
         }
@@ -85,7 +95,7 @@ namespace Sixnet.Exceptions
         /// </summary>
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Exception message</param>
-        public static void ThrowArgErrorIf<TResource>(bool predicate, string message = null)
+        public static void ThrowArgErrorIf<TResource>(bool predicate, string message = "")
         {
             ThrowIf<TResource, ArgumentException>(predicate, message);
         }
@@ -99,7 +109,7 @@ namespace Sixnet.Exceptions
         /// </summary>
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Message</param>
-        public static void ThrowInvalidOperationIf(bool predicate, string message = null)
+        public static void ThrowInvalidOperationIf(bool predicate, string message = "")
         {
             ThrowIf<InvalidOperationException>(predicate, message);
         }
@@ -109,7 +119,7 @@ namespace Sixnet.Exceptions
         /// </summary>
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Message</param>
-        public static void ThrowInvalidOperationIf<TResource>(bool predicate, string message = null)
+        public static void ThrowInvalidOperationIf<TResource>(bool predicate, string message = "")
         {
             ThrowIf<TResource, InvalidOperationException>(predicate, message);
         }
@@ -123,7 +133,7 @@ namespace Sixnet.Exceptions
         /// </summary>
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Message</param>
-        public static void ThrowNotSupportIf(bool predicate, string message = null)
+        public static void ThrowNotSupportIf(bool predicate, string message = "")
         {
             ThrowIf<NotSupportedException>(predicate, message);
         }
@@ -133,7 +143,7 @@ namespace Sixnet.Exceptions
         /// </summary>
         /// <param name="predicate">Predicate</param>
         /// <param name="message">Message</param>
-        public static void ThrowNotSupportIf<TResource>(bool predicate, string message = null)
+        public static void ThrowNotSupportIf<TResource>(bool predicate, string message = "")
         {
             ThrowIf<TResource, NotSupportedException>(predicate, message);
         }
@@ -288,9 +298,9 @@ namespace Sixnet.Exceptions
         /// <typeparam name="TException"></typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="args">Args</param>
-        public static void ThrowIf<TException>(bool predicate, string message = null, params string[] args) where TException : Exception, new()
+        public static void ThrowIf<TException>(bool predicate, string message = "", params string[] args) where TException : Exception, new()
         {
-            SixnetDirectThrower.ThrowCoreIf<TException>(predicate, true, message, args);
+            ThrowCoreIf<TException>(predicate, message, args);
         }
 
         /// <summary>
@@ -299,9 +309,78 @@ namespace Sixnet.Exceptions
         /// <typeparam name="TException"></typeparam>
         /// <param name="predicate">Predicate</param>
         /// <param name="args">Args</param>
-        public static void ThrowIf<TResource, TException>(bool predicate, string message = null, params string[] args) where TException : Exception, new()
+        public static void ThrowIf<TResource, TException>(bool predicate, string message = "", params string[] args) where TException : Exception, new()
         {
-            SixnetDirectThrower.ThrowCoreIf<TResource, TException>(predicate, true, message, args);
+            ThrowCoreIf<TResource, TException>(predicate, message, args);
+        }
+
+        /// <summary>
+        /// Throw exception core
+        /// </summary>
+        /// <typeparam name="TException"></typeparam>
+        /// <param name="predicate"></param>
+        /// <param name="message"></param>
+        /// <param name="args"></param>
+        internal static void ThrowCoreIf<TException>(bool predicate, string message = "", params string[] args) where TException : Exception, new()
+        {
+            if (predicate)
+            {
+                if (!string.IsNullOrWhiteSpace(message) && SixnetLocalizer.IsLocalizeThrowMessage())
+                {
+                    message = message.Localize(args);
+                }
+                var exception = GetException<TException>(message, null);
+                if (exception != null)
+                {
+                    throw exception;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Throw exception core
+        /// </summary>
+        /// <typeparam name="TException"></typeparam>
+        /// <param name="predicate"></param>
+        /// <param name="message"></param>
+        /// <param name="args"></param>
+        internal static void ThrowCoreIf<TResource, TException>(bool predicate, string message = "", params string[] args) where TException : Exception, new()
+        {
+            if (predicate)
+            {
+                if (!string.IsNullOrWhiteSpace(message) && SixnetLocalizer.IsLocalizeThrowMessage())
+                {
+                    message = message.Localize<TResource>(args);
+                }
+                var exception = GetException<TException>(message, null);
+                if (exception != null)
+                {
+                    throw exception;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Get exception
+        /// </summary>
+        /// <typeparam name="TException"></typeparam>
+        /// <param name="message"></param>
+        /// <param name="innerException"></param>
+        /// <returns></returns>
+        static TException GetException<TException>(string message, Exception innerException = null) where TException : Exception
+        {
+            var exceptionType = typeof(TException);
+            var constructorDelegate = _exceptionConstructorCaches.GetOrAdd(exceptionType.GUID.ToString(), _ =>
+            {
+                var stringParameter = Expression.Parameter(typeof(string));
+                var innerExpParameter = Expression.Parameter(typeof(Exception));
+                var constructor = exceptionType.GetConstructor(BindingFlags.Instance | BindingFlags.Public, null, new[] { typeof(string), typeof(Exception) }, new ParameterModifier[] { });
+
+                var newExceptionExp = Expression.New(constructor, stringParameter, innerExpParameter);
+                var lambdaExp = Expression.Lambda<Func<string, Exception, TException>>(newExceptionExp, new ParameterExpression[] { stringParameter, innerExpParameter });
+                return lambdaExp.Compile();
+            });
+            return (TException)constructorDelegate?.Invoke(message, innerException);
         }
 
         #endregion

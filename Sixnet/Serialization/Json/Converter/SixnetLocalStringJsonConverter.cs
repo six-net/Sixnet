@@ -17,7 +17,7 @@ namespace Sixnet.Serialization.Json.Converter
 
         private SixnetLocalStringJsonConverter()
         {
-            _jsonOptions = SixnetContainer.GetOptions<SixnetJsonSerializationOptions>();
+            _jsonOptions = SixnetApp.GetOptions<SixnetJsonSerializationOptions>();
         }
 
         public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -27,7 +27,7 @@ namespace Sixnet.Serialization.Json.Converter
 
         public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
         {
-            _jsonOptions ??= SixnetContainer.GetOptions<SixnetJsonSerializationOptions>();
+            _jsonOptions ??= SixnetApp.GetOptions<SixnetJsonSerializationOptions>();
             if (_jsonOptions.DisableLocalConverter)
             {
                 writer.WriteStringValue(value);

@@ -70,7 +70,7 @@ namespace Sixnet.Cache
         /// <returns>Return cache result</returns>
         internal async Task<TResponse> ExecuteAsync(SixnetCacheServer server)
         {
-            SixnetDirectThrower.ThrowArgNullIf(server == null, nameof(server));
+            SixnetThrower.ThrowArgNullIf(server == null, nameof(server));
 
             var provider = SixnetCacher.GetCacheProvider(server.Type);
             return await ExecuteCacheOperationAsync(provider, server).ConfigureAwait(false);
@@ -123,7 +123,7 @@ namespace Sixnet.Cache
             {
                 server = SixnetCacher.GetDefaultInMemoryServer();
             }
-            SixnetDirectThrower.ThrowSixnetExceptionIf(server == null, $"Not config cache sever for {CacheObject?.ObjectName}");
+            SixnetThrower.ThrowSixnetExceptionIf(server == null, $"Not config cache sever for {CacheObject?.ObjectName}");
             return server;
         }
     }

@@ -30,7 +30,10 @@ namespace Sixnet.Localization
 
         public SixnetStringLocalizer(ISixnetStringLocalizerFactory factory)
         {
-            SixnetDirectThrower.ThrowArgNullIf(factory == null, nameof(factory));
+            if (factory == null)
+            {
+                throw new ArgumentNullException($"{nameof(factory)} is null");
+            }
             var assemblyName = new AssemblyName(typeof(SixnetStringLocalizer).GetTypeInfo().Assembly.FullName);
             _localizer = factory.CreateLocalizer(string.Empty, assemblyName.FullName);
         }

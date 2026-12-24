@@ -20,10 +20,10 @@ namespace Sixnet.Development.Data.Database
         /// <returns></returns>
         public virtual List<SixnetDatabaseObjectName> ResolveTableNames(SixnetResolveSplitTableNameParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
-            SixnetDirectThrower.ThrowArgNullIf(parameter.EntityConfiguration == null, nameof(SixnetResolveSplitTableNameParameter.EntityConfiguration));
-            SixnetDirectThrower.ThrowArgNullIf(parameter.SplitBehavior == null, nameof(SixnetResolveSplitTableNameParameter.SplitBehavior));
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(parameter.RootTableName.Name), nameof(SixnetResolveSplitTableNameParameter.RootTableName.Name));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter.EntityConfiguration == null, nameof(SixnetResolveSplitTableNameParameter.EntityConfiguration));
+            SixnetThrower.ThrowArgNullIf(parameter.SplitBehavior == null, nameof(SixnetResolveSplitTableNameParameter.SplitBehavior));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(parameter.RootTableName.Name), nameof(SixnetResolveSplitTableNameParameter.RootTableName.Name));
 
             var splitBehavior = parameter.SplitBehavior;
 
@@ -62,7 +62,7 @@ namespace Sixnet.Development.Data.Database
         /// <returns></returns>
         public virtual List<SixnetDatabaseObjectName> GetTableNames(SixnetGetSplitTableNameParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
 
             var splitBehavior = parameter.Behavior;
             var allTableNames = parameter.AllTableNames;

@@ -21,7 +21,7 @@ namespace Sixnet.Development.Events.Data
         /// <returns></returns>
         public Task Handle(ISixnetEvent eventData, CancellationToken cancellationToken)
         {
-            SixnetDirectThrower.ThrowSixnetExceptionIf(eventData is not SixnetCascadingDeletingDataEvent, "Event is not a deleting event");
+            SixnetThrower.ThrowSixnetExceptionIf(eventData is not SixnetCascadingDeletingDataEvent, "Event is not a deleting event");
 
             var deletingDataEvent = eventData as SixnetCascadingDeletingDataEvent;
             var dataClient = deletingDataEvent.DataClient;

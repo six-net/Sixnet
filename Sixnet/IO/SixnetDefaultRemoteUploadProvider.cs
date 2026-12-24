@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 
 using Sixnet.Exceptions;
 using Sixnet.Net.Http;
-using Sixnet.Serialization.Json;
 
 namespace Sixnet.IO
 {
@@ -39,7 +38,7 @@ namespace Sixnet.IO
         /// <returns></returns>
         public List<string> StoreUploadedFile(SixnetStoreUploadedFileParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
 
             var uploadSetting = SixnetFileManager.GetFileSetting(parameter.FileObjectName);
             var remoteUploadSetting = uploadSetting.GetRemoteUploadSetting();
@@ -53,7 +52,7 @@ namespace Sixnet.IO
         /// <returns></returns>
         public Task<List<string>> StoreUploadedFileAsync(SixnetStoreUploadedFileParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
 
             var uploadSetting = SixnetFileManager.GetFileSetting(parameter.FileObjectName);
             var remoteUploadSetting = uploadSetting.GetRemoteUploadSetting();
@@ -65,21 +64,20 @@ namespace Sixnet.IO
         /// </summary>
         /// <param name="parameter"></param>
         /// <returns></returns>
-        (string, Dictionary<string, byte[]>, Dictionary<string, string>) GetRemoteUploadInfos(SixnetUploadParameter parameter)
+        (string, SixnetRemoteUploadParameter, Dictionary<string, string>) GetRemoteUploadInfos(SixnetUploadParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
-            SixnetDirectThrower.ThrowArgNullIf(parameter.Setting == null, "Upload setting is null");
-            SixnetDirectThrower.ThrowArgNullIf(parameter.Files.IsNullOrEmpty(), "Files is null or empty");
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter.Setting == null, "Upload setting is null");
+            SixnetThrower.ThrowArgNullIf(parameter.Files.IsNullOrEmpty(), "Files is null or empty");
 
             var remoteParameter = new SixnetRemoteUploadParameter()
             {
                 Items = parameter.Files
             };
             var remoteUploadSetting = parameter.Setting.GetRemoteUploadSetting();
-            parameter.Properties ??= new Dictionary<string, string>();
-            // parameter.Properties[SixnetRemoteUploadParameter.RequestParameterName] = SixnetJsonSerializer.Serialize(remoteParameter);
+            parameter.Properties ??= [];
             var url = remoteUploadSetting.GetUploadUrl();
-            return (url, null, parameter.Properties); // ToDO
+            return (url, remoteParameter, parameter.Properties);
         }
     }
 }

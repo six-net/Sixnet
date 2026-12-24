@@ -30,16 +30,6 @@ namespace Sixnet.Development.Data.Database
         public SixnetDatabaseType DatabaseType { get; set; }
 
         /// <summary>
-        /// Connection string secret key
-        /// </summary>
-        public string SecretKey { get; set; } = "";
-
-        /// <summary>
-        /// Connection string secret IV
-        /// </summary>
-        public string SecretIV { get; set; }
-
-        /// <summary>
         /// Encrypt connection string
         /// </summary>
         public bool Encrypt { get; set; }

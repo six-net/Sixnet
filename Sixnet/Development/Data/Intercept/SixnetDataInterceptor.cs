@@ -12,7 +12,7 @@ namespace Sixnet.Development.Data.Intercept
     /// <summary>
     /// Data interceptor
     /// </summary>
-    internal static class SixnetDataInterceptor
+    public static class SixnetDataInterceptor
     {
         #region Fields
 

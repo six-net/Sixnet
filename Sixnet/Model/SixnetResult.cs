@@ -55,7 +55,7 @@ namespace Sixnet.Model
 
         #region Constructor
 
-        private SixnetResult() { }
+        public SixnetResult() { }
 
         #endregion
 
@@ -158,7 +158,7 @@ namespace Sixnet.Model
 
         #region Constructor
 
-        private SixnetResult() { }
+        public SixnetResult() { }
 
         #endregion
 

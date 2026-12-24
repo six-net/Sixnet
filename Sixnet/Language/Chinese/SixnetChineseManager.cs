@@ -18,7 +18,7 @@ namespace Sixnet.Language.Chinese
         /// <returns>Return chinese provider</returns>
         public static ISixnetChineseProvider GetChineseProvider()
         {
-            return SixnetContainer.GetInstance<ISixnetChineseProvider>();
+            return SixnetApp.GetInstance<ISixnetChineseProvider>();
         }
 
         /// <summary>

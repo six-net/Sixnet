@@ -327,5 +327,31 @@ namespace Sixnet.Development.Queryable
         {
             return string.Empty;
         }
+
+        /// <summary>
+        /// Db format
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="value"></param>
+        /// <param name="formatterName"></param>
+        /// <param name="parameter"></param>
+        /// <returns></returns>
+        public static T DbFormat<T>(this T value, string formatterName, object parameter = null)
+        {
+            return value;
+        }
+
+        /// <summary>
+        /// Db format
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="value"></param>
+        /// <param name="formatterName"></param>
+        /// <param name="parameter"></param>
+        /// <returns></returns>
+        public static TR DbFormat<T, TR>(this T value, string formatterName, object parameter = null)
+        {
+            return default;
+        }
     }
 }

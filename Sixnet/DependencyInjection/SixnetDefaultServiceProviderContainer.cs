@@ -16,7 +16,7 @@ namespace Sixnet.DependencyInjection
         /// <returns>Return whether is register service</returns>
         public bool HasService<TService>()
         {
-            return SixnetContainer.HasDefaultRegistered<TService>();
+            return SixnetApp.HasDefaultRegistered<TService>();
         }
 
         /// <summary>
@@ -52,7 +52,7 @@ namespace Sixnet.DependencyInjection
         /// <param name="serviceDescriptors">Service descriptor</param>
         public void AddService(params ServiceDescriptor[] serviceDescriptors)
         {
-            SixnetContainer.Register(serviceDescriptors);
+            SixnetApp.Register(serviceDescriptors);
         }
 
         /// <summary>
@@ -62,7 +62,7 @@ namespace Sixnet.DependencyInjection
         /// <returns>Return a service instance</returns>
         public TService GetService<TService>()
         {
-            return SixnetContainer.GetDefaultInstance<TService>();
+            return SixnetApp.GetDefaultInstance<TService>();
         }
 
         /// <summary>
@@ -72,7 +72,7 @@ namespace Sixnet.DependencyInjection
         /// <returns>Return a service instance</returns>
         public object GetService(Type serviceType)
         {
-            return SixnetContainer.GetDefaultInstance(serviceType);
+            return SixnetApp.GetDefaultInstance(serviceType);
         }
 
         /// <summary>
@@ -81,7 +81,7 @@ namespace Sixnet.DependencyInjection
         /// <returns>Return a service provider</returns>
         public IServiceProvider BuildServiceProvider()
         {
-            return SixnetContainer.BuildServiceProvider();
+            return SixnetApp.BuildServiceProvider();
         }
     }
 }

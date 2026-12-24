@@ -12,7 +12,7 @@ using Sixnet.Exceptions;
 
 namespace Sixnet.Code
 {
-    public class ObjectIdOptions
+    public class SixnetObjectIdOptions
     {
         /// <summary>
         /// Gets or sets the object name
@@ -60,15 +60,15 @@ namespace Sixnet.Code
         /// <summary>
         /// Get long ids
         /// <returns></returns>
-        public static async Task<List<long>> GetLongIdsAsync(Action<ObjectIdOptions> configure)
+        public static async Task<List<long>> GetLongIdsAsync(Action<SixnetObjectIdOptions> configure)
         {
-            var objectIdOptions = new ObjectIdOptions();
+            var objectIdOptions = new SixnetObjectIdOptions();
             configure?.Invoke(objectIdOptions);
             var objectName = objectIdOptions.ObjectName;
             var size = objectIdOptions.Size;
 
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(objectName), nameof(ObjectIdOptions.ObjectName));
-            SixnetDirectThrower.ThrowArgErrorIf(size < 1, nameof(ObjectIdOptions.Size));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(objectName), nameof(SixnetObjectIdOptions.ObjectName));
+            SixnetThrower.ThrowArgErrorIf(size < 1, nameof(SixnetObjectIdOptions.Size));
 
             var objectKey = GetObjectIdKey(objectIdOptions.ObjectName, objectIdOptions.FieldName);
             var incrResponse = await SixnetCacher.String.IncrementAsync(new SixnetStringIncrementParameter()
@@ -78,7 +78,7 @@ namespace Sixnet.Code
                 Value = objectIdOptions.Size
             }).ConfigureAwait(false);
 
-            SixnetDirectThrower.ThrowIf<SixnetApplicationException>(!(incrResponse?.Success ?? false), incrResponse?.Message);
+            SixnetThrower.ThrowIf<SixnetApplicationException>(!(incrResponse?.Success ?? false), incrResponse?.Message);
 
             var newValue = incrResponse.NewValue;
             var newIds = new List<long>();
@@ -126,15 +126,15 @@ namespace Sixnet.Code
         /// <summary>
         /// Get long ids
         /// <returns></returns>
-        public static List<long> GetLongIds(Action<ObjectIdOptions> configure)
+        public static List<long> GetLongIds(Action<SixnetObjectIdOptions> configure)
         {
-            var objectIdOptions = new ObjectIdOptions();
+            var objectIdOptions = new SixnetObjectIdOptions();
             configure?.Invoke(objectIdOptions);
             var objectName = objectIdOptions.ObjectName;
             var size = objectIdOptions.Size;
 
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(objectName), nameof(ObjectIdOptions.ObjectName));
-            SixnetDirectThrower.ThrowArgErrorIf(size < 1, nameof(ObjectIdOptions.Size));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(objectName), nameof(SixnetObjectIdOptions.ObjectName));
+            SixnetThrower.ThrowArgErrorIf(size < 1, nameof(SixnetObjectIdOptions.Size));
 
             var objectKey = GetObjectIdKey(objectIdOptions.ObjectName, objectIdOptions.FieldName);
             var incrResponse = SixnetCacher.String.Increment(new SixnetStringIncrementParameter()
@@ -144,7 +144,7 @@ namespace Sixnet.Code
                 Value = objectIdOptions.Size
             });
 
-            SixnetDirectThrower.ThrowIf<SixnetApplicationException>(!(incrResponse?.Success ?? false), incrResponse?.Message);
+            SixnetThrower.ThrowIf<SixnetApplicationException>(!(incrResponse?.Success ?? false), incrResponse?.Message);
 
             var newValue = incrResponse.NewValue;
             var newIds = new List<long>();
@@ -196,15 +196,15 @@ namespace Sixnet.Code
         /// <summary>
         /// Get int ids
         /// <returns></returns>
-        public static async Task<List<int>> GetIntIdsAsync(Action<ObjectIdOptions> configure)
+        public static async Task<List<int>> GetIntIdsAsync(Action<SixnetObjectIdOptions> configure)
         {
-            var objectIdOptions = new ObjectIdOptions();
+            var objectIdOptions = new SixnetObjectIdOptions();
             configure?.Invoke(objectIdOptions);
             var objectName = objectIdOptions.ObjectName;
             var size = objectIdOptions.Size;
 
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(objectName), nameof(ObjectIdOptions.ObjectName));
-            SixnetDirectThrower.ThrowArgErrorIf(size < 1, nameof(ObjectIdOptions.Size));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(objectName), nameof(SixnetObjectIdOptions.ObjectName));
+            SixnetThrower.ThrowArgErrorIf(size < 1, nameof(SixnetObjectIdOptions.Size));
 
             var objectKey = GetObjectIdKey(objectIdOptions.ObjectName, objectIdOptions.FieldName);
             var incrResponse = await SixnetCacher.String.IncrementAsync(new SixnetStringIncrementParameter()
@@ -214,7 +214,7 @@ namespace Sixnet.Code
                 Value = objectIdOptions.Size
             }).ConfigureAwait(false);
 
-            SixnetDirectThrower.ThrowIf<SixnetApplicationException>(!(incrResponse?.Success ?? false), incrResponse?.Message);
+            SixnetThrower.ThrowIf<SixnetApplicationException>(!(incrResponse?.Success ?? false), incrResponse?.Message);
 
             var newValue = incrResponse.NewValue;
             var newIds = new List<int>();
@@ -263,15 +263,15 @@ namespace Sixnet.Code
         /// <summary>
         /// Get int ids
         /// <returns></returns>
-        public static List<int> GetIntIds(Action<ObjectIdOptions> configure)
+        public static List<int> GetIntIds(Action<SixnetObjectIdOptions> configure)
         {
-            var objectIdOptions = new ObjectIdOptions();
+            var objectIdOptions = new SixnetObjectIdOptions();
             configure?.Invoke(objectIdOptions);
             var objectName = objectIdOptions.ObjectName;
             var size = objectIdOptions.Size;
 
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(objectName), nameof(ObjectIdOptions.ObjectName));
-            SixnetDirectThrower.ThrowArgErrorIf(size < 1, nameof(ObjectIdOptions.Size));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(objectName), nameof(SixnetObjectIdOptions.ObjectName));
+            SixnetThrower.ThrowArgErrorIf(size < 1, nameof(SixnetObjectIdOptions.Size));
 
             var objectKey = GetObjectIdKey(objectIdOptions.ObjectName, objectIdOptions.FieldName);
             var incrResponse = SixnetCacher.String.Increment(new SixnetStringIncrementParameter()
@@ -281,7 +281,7 @@ namespace Sixnet.Code
                 Value = objectIdOptions.Size
             });
 
-            SixnetDirectThrower.ThrowIf<SixnetApplicationException>(!(incrResponse?.Success ?? false), incrResponse?.Message);
+            SixnetThrower.ThrowIf<SixnetApplicationException>(!(incrResponse?.Success ?? false), incrResponse?.Message);
 
             var newValue = incrResponse.NewValue;
             var newIds = new List<int>();

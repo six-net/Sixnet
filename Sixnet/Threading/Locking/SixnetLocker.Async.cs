@@ -26,8 +26,8 @@ namespace Sixnet.Threading.Locking
         /// <returns></returns>
         public static Task<SixnetLockInstance?> GetLockAsync(string lockObject, string lockName, string lockValue, int? expirationSeconds = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(lockName), nameof(lockName));
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(lockValue), nameof(lockValue));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(lockName), nameof(lockName));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(lockValue), nameof(lockValue));
             var lockParameter = new SixnetStringSetParameter()
             {
                 CacheObject = new SixnetCacheObject()

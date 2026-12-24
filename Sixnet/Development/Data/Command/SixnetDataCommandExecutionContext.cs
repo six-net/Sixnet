@@ -109,7 +109,7 @@ namespace Sixnet.Development.Data.Command
         /// <param name="command">Command</param>
         public void SetCommand(SixnetDataCommand command)
         {
-            SixnetDirectThrower.ThrowArgNullIf(command == null, nameof(command));
+            SixnetThrower.ThrowArgNullIf(command == null, nameof(command));
 
             Command = command;
             SetActivityQueryable(command.Queryable, SixnetQueryableLocation.Top);

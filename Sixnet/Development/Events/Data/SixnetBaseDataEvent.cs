@@ -39,7 +39,7 @@ namespace Sixnet.Development.Events.Data
 
         public static TEvent Create<TEvent>(ISixnetDataClient dataClient, SixnetDataCommand command) where TEvent : SixnetBaseDataEvent, new()
         {
-            SixnetDirectThrower.ThrowArgNullIf(command == null, nameof(command));
+            SixnetThrower.ThrowArgNullIf(command == null, nameof(command));
 
             return new TEvent()
             {

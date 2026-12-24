@@ -25,6 +25,11 @@ namespace Sixnet.IO
         #region Properties
 
         /// <summary>
+        /// Gets or sets the file object name
+        /// </summary>
+        public string FileObjectName {  get; set; }
+
+        /// <summary>
         /// Gets or sets the file suffix
         /// </summary>
         public string Suffix { get; set; }

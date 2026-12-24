@@ -457,7 +457,7 @@ namespace Sixnet.Development.Entity
         /// <returns></returns>
         internal protected virtual async Task OnAddingAsync()
         {
-            var entityOptions = SixnetContainer.GetOptions<SixnetEntityOptions>();
+            var entityOptions = SixnetApp.GetOptions<SixnetEntityOptions>();
 
             #region Generate id
             if (!entityOptions.NotAutoGenerageId)
@@ -487,7 +487,7 @@ namespace Sixnet.Development.Entity
                                     SetValue(field.PropertyName, await SixnetObjectIdHelper.GetLongIdAsync<T>(field.PropertyName).ConfigureAwait(false));
                                     break;
                                 default:
-                                    SixnetDirectThrower.ThrowIf<NotSupportedException>(true, typeCode.ToString());
+                                    SixnetThrower.ThrowIf<NotSupportedException>(true, typeCode.ToString());
                                     break;
                             }
                         }
@@ -519,7 +519,7 @@ namespace Sixnet.Development.Entity
         /// <returns></returns>
         internal protected virtual void OnAdding()
         {
-            var entityOptions = SixnetContainer.GetOptions<SixnetEntityOptions>();
+            var entityOptions = SixnetApp.GetOptions<SixnetEntityOptions>();
 
             #region Generate id
 
@@ -550,7 +550,7 @@ namespace Sixnet.Development.Entity
                                     SetValue(field.PropertyName, SixnetObjectIdHelper.GetLongId<T>(field.PropertyName));
                                     break;
                                 default:
-                                    SixnetDirectThrower.ThrowIf<NotSupportedException>(true, typeCode.ToString());
+                                    SixnetThrower.ThrowIf<NotSupportedException>(true, typeCode.ToString());
                                     break;
                             }
                         }
@@ -586,7 +586,7 @@ namespace Sixnet.Development.Entity
         /// <returns></returns>
         protected async Task HandleUploadPathAsync()
         {
-            var entityOptions = SixnetContainer.GetOptions<SixnetEntityOptions>();
+            var entityOptions = SixnetApp.GetOptions<SixnetEntityOptions>();
             if (entityOptions.NotAutoStoreUploadedFile)
             {
                 return;
@@ -617,7 +617,7 @@ namespace Sixnet.Development.Entity
         /// <returns></returns>
         protected void HandleUploadPath()
         {
-            var entityOptions = SixnetContainer.GetOptions<SixnetEntityOptions>();
+            var entityOptions = SixnetApp.GetOptions<SixnetEntityOptions>();
             if (entityOptions.NotAutoStoreUploadedFile)
             {
                 return;
@@ -750,12 +750,12 @@ namespace Sixnet.Development.Entity
         {
             var entityConfig = SixnetEntityManager.GetEntityConfig(entityType);
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(entityConfig == null, $"{entityType.FullName}'s configuration is null");
+            SixnetThrower.ThrowSixnetExceptionIf(entityConfig == null, $"{entityType.FullName}'s configuration is null");
 
             var allValues = new Dictionary<string, dynamic>(entityConfig.AllFields.Count);
             foreach (var field in entityConfig.AllFields)
             {
-                SixnetDirectThrower.ThrowSixnetExceptionIf(field.Value?.ValueProvider == null, $"{entityType.FullName} => {field.Key}'s value provider is null");
+                SixnetThrower.ThrowSixnetExceptionIf(field.Value?.ValueProvider == null, $"{entityType.FullName} => {field.Key}'s value provider is null");
 
                 allValues[field.Key] = field.Value.ValueProvider.Get(this);
             }

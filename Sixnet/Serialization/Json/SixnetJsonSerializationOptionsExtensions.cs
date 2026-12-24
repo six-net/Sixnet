@@ -52,7 +52,7 @@ namespace Sixnet.Serialization.Json
                 return jsonSerializerOptions;
             }
 
-            SixnetDirectThrower.ThrowArgNullIf(jsonSerializerOptions == null, nameof(jsonSerializerOptions));
+            SixnetThrower.ThrowArgNullIf(jsonSerializerOptions == null, nameof(jsonSerializerOptions));
 
             //naming policy
             if (sixnetJsonOptions.PropertyNamingPolicy != SixnetJsonPropertyNamingPolicy.Default)

@@ -49,8 +49,8 @@ namespace Sixnet.Cache.Provider.Memory
         {
             string key = parameter?.Key?.GetActualKey();
 
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(key), $"{nameof(SixnetStringSetRangeParameter)}.{nameof(SixnetStringSetRangeParameter.Key)}");
-            SixnetDirectThrower.ThrowArgErrorIf(parameter.Offset < 0, $"{nameof(SixnetStringSetRangeParameter)}.{nameof(SixnetStringSetRangeParameter.Offset)} can't be less than 0");
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(key), $"{nameof(SixnetStringSetRangeParameter)}.{nameof(SixnetStringSetRangeParameter.Key)}");
+            SixnetThrower.ThrowArgErrorIf(parameter.Offset < 0, $"{nameof(SixnetStringSetRangeParameter)}.{nameof(SixnetStringSetRangeParameter.Offset)} can't be less than 0");
             if (parameter.Offset < 0)
             {
                 return SixnetCacheResult.FailResponse<SixnetStringSetRangeResult>(SixnetCacheCodes.OffsetLessZero);

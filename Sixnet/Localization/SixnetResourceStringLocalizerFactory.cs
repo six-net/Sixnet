@@ -45,12 +45,14 @@ namespace Sixnet.Localization
             ILoggerFactory loggerFactory,
             ISixnetResourceManagerFactory resourceManagerFactory)
         {
-            SixnetDirectThrower.ThrowArgNullIf(localizationOptions == null, nameof(localizationOptions));
-            SixnetDirectThrower.ThrowArgNullIf(loggerFactory == null, nameof(loggerFactory));
+            if (localizationOptions == null)
+            {
+                throw new SixnetException($"{nameof(localizationOptions)} is null");
+            }
 
             _resourcesRelativePath = localizationOptions.Value.ResourcesPath ?? string.Empty;
             _jsonRelativePath = localizationOptions.Value.JsonResourcePath ?? string.Empty;
-            _loggerFactory = loggerFactory;
+            _loggerFactory = loggerFactory ?? throw new SixnetException($"{nameof(loggerFactory)} is null");
             _resourceManagerFactory = resourceManagerFactory;
             if (!string.IsNullOrEmpty(_resourcesRelativePath))
             {
@@ -87,7 +89,10 @@ namespace Sixnet.Localization
 
         public ISixnetStringLocalizer CreateLocalizer(Type resourceSource)
         {
-            SixnetDirectThrower.ThrowArgNullIf(resourceSource == null, nameof(resourceSource));
+            if (resourceSource == null)
+            {
+                throw new SixnetException($"{nameof(resourceSource)} is null");
+            }
 
             var typeInfo = resourceSource.GetTypeInfo();
             var resourcePrefix = GetResourcePrefix(typeInfo);
@@ -97,8 +102,14 @@ namespace Sixnet.Localization
 
         public ISixnetStringLocalizer CreateLocalizer(string baseName, string location)
         {
-            SixnetDirectThrower.ThrowArgNullIf(baseName == null, nameof(baseName));
-            SixnetDirectThrower.ThrowArgNullIf(location == null, nameof(location));
+            if (baseName == null)
+            {
+                throw new SixnetException($"{nameof(baseName)} is null");
+            }
+            if (location == null)
+            {
+                throw new SixnetException($"{nameof(location)} is null");
+            }
 
             return _localizerCache.GetOrAdd($"B={baseName},L={location}", _ =>
             {
@@ -138,7 +149,10 @@ namespace Sixnet.Localization
         /// <returns>The prefix for resource lookup.</returns>
         protected virtual ResourcePrefix GetResourcePrefix(TypeInfo typeInfo)
         {
-            SixnetDirectThrower.ThrowArgNullIf(typeInfo == null, nameof(typeInfo));
+            if (typeInfo == null)
+            {
+                throw new SixnetException($"{nameof(typeInfo)} is null");
+            }
             return GetResourcePrefix(typeInfo, GetRootNamespace(typeInfo.Assembly), GetResourcePath(typeInfo.Assembly));
         }
 
@@ -155,9 +169,18 @@ namespace Sixnet.Localization
         /// </remarks>
         protected virtual ResourcePrefix GetResourcePrefix(TypeInfo typeInfo, string baseNamespace, string resourcesRelativePath)
         {
-            SixnetDirectThrower.ThrowArgNullIf(typeInfo == null, nameof(typeInfo));
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrEmpty(baseNamespace), nameof(baseNamespace));
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrEmpty(typeInfo.FullName), $"Type '{typeInfo}' must have a non-null type name");
+            if (typeInfo == null)
+            {
+                throw new SixnetException($"{nameof(typeInfo)} is null");
+            }
+            if (string.IsNullOrWhiteSpace(baseNamespace))
+            {
+                throw new SixnetException($"{nameof(baseNamespace)} is null or empty");
+            }
+            if (string.IsNullOrWhiteSpace(typeInfo.FullName))
+            {
+                throw new SixnetException($"Type '{typeInfo}' must have a non-null type name");
+            }
 
             if (string.IsNullOrEmpty(resourcesRelativePath))
             {
@@ -191,8 +214,14 @@ namespace Sixnet.Localization
         /// <returns>The prefix for resource lookup.</returns>
         protected virtual ResourcePrefix GetResourcePrefix(string baseResourceName, string baseNamespace)
         {
-            SixnetDirectThrower.ThrowArgNullIf(baseResourceName == null, nameof(baseResourceName));
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrEmpty(baseNamespace), nameof(baseNamespace));
+            if (baseResourceName == null)
+            {
+                throw new SixnetException($"{nameof(baseResourceName)} is null");
+            }
+            if (string.IsNullOrEmpty(baseNamespace))
+            {
+                throw new SixnetException($"{nameof(baseNamespace)} is null or empty");
+            }
 
             var assemblyName = new AssemblyName(baseNamespace);
             var assembly = Assembly.Load(assemblyName);

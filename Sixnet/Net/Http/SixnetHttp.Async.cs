@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using Sixnet.IO;
+using Sixnet.Model;
 using Sixnet.Serialization.Json;
 
 namespace Sixnet.Net.Http
@@ -43,7 +44,8 @@ namespace Sixnet.Net.Http
         /// <param name="completionOption">Completion option</param>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Return thee http response message</returns>
-        static async Task<HttpResponseMessage> SendAsync(HttpMethod httpMethod, string httpClientConfigName, string url, IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, IDictionary<string, byte[]> files, HttpCompletionOption completionOption, CancellationToken cancellationToken)
+        static async Task<HttpResponseMessage> SendAsync(HttpMethod httpMethod, string httpClientConfigName, string url
+            , IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, IDictionary<string, byte[]> files, HttpCompletionOption completionOption, CancellationToken cancellationToken)
         {
             var httpRequestMessage = new HttpRequestMessage()
             {
@@ -815,6 +817,71 @@ namespace Sixnet.Net.Http
         public static async Task<SixnetUploadResult> UploadAsync(string url, byte[] file, object parameters, IDictionary<string, string> headers = null, string token = "")
         {
             return await UploadAsync(string.Empty, url, file, parameters, headers, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Upload file by POST
+        /// </summary>
+        /// <param name="httpClientConfigName">httpClientConfigName</param>
+        /// <param name="url">Url</param>
+        /// <param name="files">Files</param>
+        /// <param name="headers">Headers</param>
+        /// <param name="token">Token</param>
+        /// <returns>Return upload result</returns>
+        public static async Task<SixnetUploadResult> UploadAsync(string httpClientConfigName, string url, SixnetRemoteUploadParameter files, IDictionary<string, string> headers = null, string token = "")
+        {
+            var httpRequestMessage = new HttpRequestMessage()
+            {
+                Method = HttpMethod.Post,
+                RequestUri = string.IsNullOrWhiteSpace(url) ? null : new Uri(url, UriKind.RelativeOrAbsolute),
+                Content = files.ToMultipartFormData()
+            };
+            var response = await SendAsync(new SixnetHttpRequestOptions()
+            {
+                HttpClientConfigName = httpClientConfigName,
+                HttpCompletionOption = HttpCompletionOption.ResponseHeadersRead,
+                Headers = headers,
+                Token = token,
+                HttpRequestMessage = httpRequestMessage
+            }).ConfigureAwait(false);
+            var valueAsString = await ReadResponseStringAsync(response).ConfigureAwait(false);
+            var result = SixnetJsonSerializer.Deserialize<SixnetResult<List<SixnetUploadFileResult>>>(valueAsString);
+            result?.Data?.ForEach(file => 
+            {
+                file.Location = SixnetUploadLocation.Remote;
+            });
+            return new SixnetUploadResult()
+            {
+                Files = result?.Data,
+                Success = result?.Success ?? false,
+                Message = result?.Message,
+                Code = result?.Code,
+            };
+        }
+
+        /// <summary>
+        /// Upload file by POST
+        /// </summary>
+        /// <param name="url">Url</param>
+        /// <param name="files">Files</param>
+        /// <param name="headers">Headers</param>
+        /// <param name="token">Token</param>
+        /// <returns>Return upload result</returns>
+        public static async Task<SixnetUploadResult> UploadAsync(string url, SixnetRemoteUploadParameter files, IDictionary<string, string> headers = null, string token = "")
+        {
+            return await UploadAsync(string.Empty, url, files, headers, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Upload file by POST
+        /// </summary>
+        /// <param name="url">Url</param>
+        /// <param name="files">Files</param>
+        /// <param name="token">Token</param>
+        /// <returns>Return upload result</returns>
+        public static async Task<SixnetUploadResult> UploadAsync(string url, SixnetRemoteUploadParameter files, string token = "")
+        {
+            return await UploadAsync(url, files, null, token).ConfigureAwait(false);
         }
 
         #endregion

@@ -94,7 +94,7 @@ namespace Sixnet.Development.Data.Field
         /// <returns></returns>
         public dynamic GetNewValue(string propertyName)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(propertyName), nameof(propertyName));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(propertyName), nameof(propertyName));
             newValues.TryGetValue(propertyName, out var newValue);
             return newValue;
         }
@@ -106,7 +106,7 @@ namespace Sixnet.Development.Data.Field
         /// <returns></returns>
         public dynamic GetOldValue(string propertyName)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(propertyName), nameof(propertyName));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(propertyName), nameof(propertyName));
             dynamic oldValue = null;
             OldValues?.TryGetValue(propertyName, out oldValue);
             return oldValue;

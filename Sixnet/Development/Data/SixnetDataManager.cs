@@ -164,7 +164,7 @@ namespace Sixnet.Development.Data
             var options = GetDataOptions();
             var databaseProvider = options.GetDatabaseProvider(databaseType);
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(databaseProvider == null, $"Not set database provider for {databaseType}");
+            SixnetThrower.ThrowSixnetExceptionIf(databaseProvider == null, $"Not set database provider for {databaseType}");
 
             return databaseProvider;
         }
@@ -189,7 +189,7 @@ namespace Sixnet.Development.Data
             var entityType = context?.ActivityQueryable?.GetModelType();
             entityType ??= (context?.Command?.GetEntityType());
 
-            SixnetDirectThrower.ThrowArgNullIf(entityType == null, $"Entity type is null");
+            SixnetThrower.ThrowArgNullIf(entityType == null, $"Entity type is null");
 
             var entityConfig = SixnetEntityManager.GetEntityConfig(entityType);
             if (entityConfig != null && entityConfig.SplitTableType != SixnetSplitTableType.None) // split table name
@@ -211,13 +211,13 @@ namespace Sixnet.Development.Data
         /// <returns></returns>
         internal static List<SixnetDatabaseObjectName> GetSplitTableNames(SixnetDataCommandExecutionContext context, SixnetEntityConfiguration entityConfig)
         {
-            SixnetDirectThrower.ThrowArgNullIf(context == null, nameof(context));
-            SixnetDirectThrower.ThrowArgNullIf(entityConfig == null, nameof(entityConfig));
-            SixnetDirectThrower.ThrowNotSupportIf(entityConfig.SplitTableType == SixnetSplitTableType.None, $"{entityConfig.EntityType.Name} not support split table.");
+            SixnetThrower.ThrowArgNullIf(context == null, nameof(context));
+            SixnetThrower.ThrowArgNullIf(entityConfig == null, nameof(entityConfig));
+            SixnetThrower.ThrowNotSupportIf(entityConfig.SplitTableType == SixnetSplitTableType.None, $"{entityConfig.EntityType.Name} not support split table.");
 
             var dataOptions = GetDataOptions();
             var provider = GetSplitTableProvider(dataOptions, entityConfig);
-            SixnetDirectThrower.ThrowSixnetExceptionIf(provider == null, $"Not set split table provider for {entityConfig.SplitTableProviderName}");
+            SixnetThrower.ThrowSixnetExceptionIf(provider == null, $"Not set split table provider for {entityConfig.SplitTableProviderName}");
 
             var splitBehavior = context.GetSplitTableBehavior() ?? _defaultSplitTableBehavior;
             var defaultTableNames = GetDefaultTableNames(context, entityConfig, context.Command?.TableName);
@@ -245,7 +245,7 @@ namespace Sixnet.Development.Data
                 // split table names
                 if (context.Command?.OperationType == SixnetDataOperationType.Insert)
                 {
-                    SixnetDirectThrower.ThrowInvalidOperationIf(splitedTableNames.IsNullOrEmpty(), $"Not assign split table for {entityConfig.EntityType.Name}");
+                    SixnetThrower.ThrowInvalidOperationIf(splitedTableNames.IsNullOrEmpty(), $"Not assign split table for {entityConfig.EntityType.Name}");
                     var diffTables = splitedTableNames.Except(allTableNames);
                     if (!diffTables.IsNullOrEmpty())
                     {
@@ -363,7 +363,7 @@ namespace Sixnet.Development.Data
             , SixnetEntityConfiguration entityConfig, IEnumerable<SixnetDatabaseObjectName> newTableNames, SixnetSplitTableBehavior splitTableBehavior
             , ISixnetSplitTableProvider splitTableProvider)
         {
-            SixnetDirectThrower.ThrowArgNullIf(newTableNames.IsNullOrEmpty(), nameof(newTableNames));
+            SixnetThrower.ThrowArgNullIf(newTableNames.IsNullOrEmpty(), nameof(newTableNames));
 
             using (var dataClient = GetClientForConnection(context.DatabaseConnection, true, true, true, context.DatabaseConnection.DataIsolationLevel))
             {
@@ -392,8 +392,8 @@ namespace Sixnet.Development.Data
         internal static List<SixnetDatabaseObjectName> GetDefaultTableNames(SixnetDataCommandExecutionContext context
             , SixnetEntityConfiguration entityConfig, string defaultTableName = "")
         {
-            SixnetDirectThrower.ThrowArgNullIf(context == null, nameof(context));
-            SixnetDirectThrower.ThrowArgNullIf(entityConfig == null, nameof(entityConfig));
+            SixnetThrower.ThrowArgNullIf(context == null, nameof(context));
+            SixnetThrower.ThrowArgNullIf(entityConfig == null, nameof(entityConfig));
 
             var entityType = entityConfig.EntityType;
             var databaseType = context.DatabaseConnection?.DatabaseServer?.DatabaseType;
@@ -708,7 +708,7 @@ namespace Sixnet.Development.Data
         /// <returns></returns>
         internal static void TriggerDataCommandStartingEvent(SixnetDataCommand dataCommand)
         {
-            SixnetDirectThrower.ThrowArgNullIf(dataCommand == null, "Data command is null");
+            SixnetThrower.ThrowArgNullIf(dataCommand == null, "Data command is null");
             var startingEvent = new SixnetDataCommandStartingEvent()
             {
                 Command = dataCommand
@@ -734,7 +734,7 @@ namespace Sixnet.Development.Data
         /// <param name="dataCommand"></param>
         internal static void TriggerDataCommandCallbackEvent(SixnetDataCommand dataCommand)
         {
-            SixnetDirectThrower.ThrowArgNullIf(dataCommand == null, nameof(dataCommand));
+            SixnetThrower.ThrowArgNullIf(dataCommand == null, nameof(dataCommand));
 
             var callbackEvent = new SixnetDataCommandCallbackEvent()
             {
@@ -931,7 +931,7 @@ namespace Sixnet.Development.Data
         /// <returns></returns>
         public static SixnetDataOptions GetDataOptions()
         {
-            return SixnetContainer.GetOptions<SixnetDataOptions>();
+            return SixnetApp.GetOptions<SixnetDataOptions>();
         }
 
         #endregion
@@ -1133,8 +1133,8 @@ namespace Sixnet.Development.Data
         /// <returns></returns>
         static Tuple<SixnetUpdateDatabaseContext, List<ISixnetDatabaseUpdateRecord>, bool> GetDatabaseUpdateRecordsCore(SixnetUpdateDatabaseParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(parameter?.DatabaseServer == null, "Database server is null");
-            SixnetDirectThrower.ThrowArgErrorIf(parameter?.TargetVersion == null, "Target version is null");
+            SixnetThrower.ThrowArgErrorIf(parameter?.DatabaseServer == null, "Database server is null");
+            SixnetThrower.ThrowArgErrorIf(parameter?.TargetVersion == null, "Target version is null");
 
             SixnetUpdateDatabaseContext updateContext = null;
             using (var client = GetClient(parameter.DatabaseServer, false, true))

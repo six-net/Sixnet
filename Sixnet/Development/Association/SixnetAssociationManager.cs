@@ -294,11 +294,11 @@ namespace Sixnet.Development.Association
 
         static ISixnetAssociatedDataProvider GetAssociationDataProvider(ISixnetAssociationInfo associationInfo)
         {
-            var provider = SixnetContainer.GetInstance(associationInfo.AssociatedDataProviderType);
+            var provider = SixnetApp.GetInstance(associationInfo.AssociatedDataProviderType);
             if (provider == null && associationInfo.DefaultAssociatedDataProviderType != null)
             {
                 SixnetThrower.ThrowSixnetExceptionIf(associationInfo.AssociatedEntityType == null, $"Must set {nameof(ISixnetAssociationInfo.AssociatedEntityType)} for default associated data provider");
-                provider = SixnetContainer.GetInstance(associationInfo.DefaultAssociatedDataProviderType);
+                provider = SixnetApp.GetInstance(associationInfo.DefaultAssociatedDataProviderType);
             }
             SixnetThrower.ThrowSixnetExceptionIf(provider == null, $"Not found any data provider for {associationInfo.AssociatedDataType}");
             return provider as ISixnetAssociatedDataProvider;

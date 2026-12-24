@@ -90,7 +90,10 @@ namespace Sixnet.Localization.Json
         /// <returns></returns>
         public virtual string GetString(string name, CultureInfo culture)
         {
-            SixnetDirectThrower.ThrowArgNullIf(name == null, nameof(name));
+            if (name == null)
+            {
+                throw new SixnetException($"{nameof(name)} is null");
+            }
 
             var currentCulture = culture ?? CultureInfo.CurrentUICulture;
             do
@@ -368,7 +371,10 @@ namespace Sixnet.Localization.Json
         /// <exception cref="NotImplementedException"></exception>
         public string GetString(string name, CultureInfo culture)
         {
-            SixnetDirectThrower.ThrowArgNullIf(name == null, nameof(name));
+            if (name == null)
+            {
+                throw new ArgumentNullException($"{nameof(name)} is null");
+            }
 
             var currentCulture = culture ?? CultureInfo.CurrentUICulture;
             do

@@ -1,13 +1,14 @@
 ﻿// "Company © 2025. All rights reserved."
 
+using Sixnet.Security.Authentication;
 using Sixnet.Token.Jwt;
 
-namespace Sixnet.Security.Authentication
+namespace Sixnet.Security.Jwt
 {
     /// <summary>
     /// Authentication options
     /// </summary>
-    public class SixnetAuthenticationOptions
+    public class SixnetJwtOptions
     {
         /// <summary>
         /// Expire seconds

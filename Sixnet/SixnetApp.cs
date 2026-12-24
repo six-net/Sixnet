@@ -1,16 +1,16 @@
 ﻿// "Company © 2025. All rights reserved."
 
 using System.Runtime;
-
+using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-
 using Sixnet.App;
 using Sixnet.Cache;
 using Sixnet.Cache.Provider.Memory;
 using Sixnet.Code;
+using Sixnet.DependencyInjection;
 using Sixnet.Development.Association;
 using Sixnet.Development.Data;
 using Sixnet.Development.Domain.Service;
@@ -28,19 +28,19 @@ using Sixnet.Mapper;
 using Sixnet.MQ;
 using Sixnet.Net.Email;
 using Sixnet.Net.Sms;
-using Sixnet.Security.Authentication;
 using Sixnet.Security.Authorization;
 using Sixnet.Security.Cryptography;
+using Sixnet.Security.Jwt;
 using Sixnet.Serialization.Json;
 using Sixnet.Threading.Locking;
 using Sixnet.Validation;
 
-namespace Sixnet.DependencyInjection
+namespace Sixnet
 {
     /// <summary>
-    /// Sixnet container
+    /// Sixnet app
     /// </summary>
-    public static class SixnetContainer
+    public static class SixnetApp
     {
         #region Fields
 
@@ -59,6 +59,21 @@ namespace Sixnet.DependencyInjection
         #region Properties
 
         /// <summary>
+        /// Gets or sets the information about the currently running application
+        /// </summary>
+        public static SixnetApplicationInfo Current => SixnetApplication.Current;
+
+        /// <summary>
+        /// Gets the current application root path
+        /// </summary>
+        public static string RootPath => SixnetApplication.RootPath;
+
+        /// <summary>
+        /// Gets or sets the virtual path
+        /// </summary>
+        public static string VirtualPath => SixnetApplication.VirtualPath;
+
+        /// <summary>
         /// Gets the current DI container
         /// </summary>
         public static ISixnetContainer Container { get; internal set; } = null;
@@ -70,7 +85,115 @@ namespace Sixnet.DependencyInjection
 
         #endregion
 
-        #region Methods
+        #region Run
+
+        /// <summary>
+        /// Run application
+        /// </summary>
+        /// <param name="main"></param>
+        /// <param name="options"></param>
+        public static void Run(Action<string[]> main, SixnetOptions options = null)
+        {
+            options ??= new SixnetOptions();
+            var host = Init(options);
+            host?.Start();
+            main?.Invoke(options?.Args);
+            host?.StopAsync();
+        }
+
+        /// <summary>
+        /// Run application
+        /// </summary>
+        /// <param name="main"></param>
+        /// <param name="options"></param>
+        public static async Task RunAsync(Action<string[]> main, SixnetOptions options = null)
+        {
+            options ??= new SixnetOptions();
+            var host = Init(options);
+            if (host != null)
+            {
+                await host.StartAsync();
+            }
+
+            main?.Invoke(options?.Args);
+
+            if (host != null)
+            {
+                await host.StopAsync();
+            }
+        }
+
+        /// <summary>
+        /// Run application
+        /// </summary>
+        /// <param name="main"></param>
+        /// <param name="configure"></param>
+        public static void Run(Action<string[]> main, Action<SixnetOptions> configure)
+        {
+            var options = new SixnetOptions();
+            configure?.Invoke(options);
+            var host = Init(options);
+            if (host != null)
+            {
+                host.Start();
+            }
+
+            main?.Invoke(options.Args);
+
+            if (host != null)
+            {
+                host.StopAsync();
+            }
+        }
+
+        /// <summary>
+        /// Run application
+        /// </summary>
+        /// <param name="main"></param>
+        /// <param name="configure"></param>
+        public static async Task RunAsync(Action<string[]> main, Action<SixnetOptions> configure)
+        {
+            var options = new SixnetOptions();
+            configure?.Invoke(options);
+            var host = Init(options);
+            if (host != null)
+            {
+                await host.StartAsync();
+            }
+
+            main?.Invoke(options.Args);
+
+            if (host != null)
+            {
+                await host.StopAsync();
+            }
+        }
+
+        #endregion
+
+        #region Init
+
+        /// <summary>
+        /// Init core
+        /// </summary>
+        internal static IHost Init(SixnetOptions options)
+        {
+            if (options.HostBuilder == null)
+            {
+                SixnetLogger.LogInformation($"Init sixnet through new self host");
+                var hostBuilder = Host.CreateDefaultBuilder(options.Args)
+                    .UseServiceProviderFactory(new SixnetServiceProviderFactory(options));
+                options.SetHostBuilder(hostBuilder);
+                return hostBuilder.Build();
+            }
+            else
+            {
+                _ = Configure(options);
+                return null;
+            }
+        }
+
+        #endregion
 
         #region Configure
 
@@ -78,7 +201,7 @@ namespace Sixnet.DependencyInjection
         /// Configure container
         /// </summary>
         /// <returns></returns>
-        internal static IServiceCollection Configure(SixnetOptions options)
+        static IServiceCollection Configure(SixnetOptions options)
         {
             // Configure application
             SixnetApplication.Configure(options.InvokeConfigureApp);
@@ -438,7 +561,7 @@ namespace Sixnet.DependencyInjection
             // Authorization
             services.ConfigureIfNotNull<SixnetAuthorizationOptions>(GetSixnetConfigurationSection(nameof(SixnetConfiguration.Authorization)));
             // Authentication
-            services.ConfigureIfNotNull<SixnetAuthenticationOptions>(GetSixnetConfigurationSection(nameof(SixnetConfiguration.Authentication)));
+            services.ConfigureIfNotNull<SixnetJwtOptions>(GetSixnetConfigurationSection(nameof(SixnetConfiguration.Jwt)));
             // UnitOfWork
             services.ConfigureIfNotNull<SixnetUnitOfWorkOptions>(GetSixnetConfigurationSection(nameof(SixnetConfiguration.UnitOfWork)));
             // Logging
@@ -465,7 +588,7 @@ namespace Sixnet.DependencyInjection
                     {
                         if (server.Encrypt)
                         {
-                            server.ConnectionString = SixnetAesHelper.Decrypt(server.ConnectionString, server.SecretKey, server.SecretIV);
+                            server.ConnectionString = options.DecryptDatabaseConnectionString(server);
                         }
                     }
                 }
@@ -479,7 +602,7 @@ namespace Sixnet.DependencyInjection
                 sixnetOptions.InvokeConfigureCache(options);
             });
             services.PostConfigureIfNotNull<SixnetAuthorizationOptions>(sixnetOptions.InvokeConfigureAuthorization);
-            services.PostConfigureIfNotNull<SixnetAuthenticationOptions>(sixnetOptions.InvokeConfigureAuthentication);
+            services.PostConfigureIfNotNull<SixnetJwtOptions>(sixnetOptions.InvokeConfigureJwt);
             services.PostConfigureIfNotNull<SixnetUnitOfWorkOptions>(sixnetOptions.InvokeConfigureUnitOfWork);
             services.PostConfigureIfNotNull<SixnetLoggingOptions>(sixnetOptions.InvokeConfigureLogging);
             services.PostConfigureIfNotNull<SixnetEntityOptions>(sixnetOptions.InvokeConfigureEntity);
@@ -578,8 +701,6 @@ namespace Sixnet.DependencyInjection
                 });
             }
         }
-
-        #endregion
 
         #endregion
     }

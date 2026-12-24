@@ -18,7 +18,7 @@ namespace Sixnet.Cache
     {
         InMemory = 310,
         Redis = 320,
-        Memcached = 330
+        Other = 999
     }
 
     /// <summary>

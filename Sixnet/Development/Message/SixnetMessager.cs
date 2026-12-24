@@ -65,7 +65,7 @@ namespace Sixnet.Development.Message
         /// <returns></returns>
         public static void Send(IEnumerable<SixnetMessageInfo> messages)
         {
-            SixnetDirectThrower.ThrowArgNullIf(messages.IsNullOrEmpty(), nameof(messages));
+            SixnetThrower.ThrowArgNullIf(messages.IsNullOrEmpty(), nameof(messages));
 
             var imdiateMessages = new List<SixnetMessageInfo>();
             var workMessages = new List<SixnetMessageInfo>();
@@ -93,7 +93,7 @@ namespace Sixnet.Development.Message
 
             if (!workMessages.IsNullOrEmpty())
             {
-                SixnetDirectThrower.ThrowArgNullIf(MessageBox == null, $"Please call {nameof(Init)} method first to initialize the message box");
+                SixnetThrower.ThrowArgNullIf(MessageBox == null, $"Please call {nameof(Init)} method first to initialize the message box");
                 MessageBox.Store(workMessages);
             }
         }
@@ -123,7 +123,7 @@ namespace Sixnet.Development.Message
         /// <returns></returns>
         public static Task SendAsync(IEnumerable<SixnetMessageInfo> messages)
         {
-            SixnetDirectThrower.ThrowArgNullIf(messages.IsNullOrEmpty(), nameof(messages));
+            SixnetThrower.ThrowArgNullIf(messages.IsNullOrEmpty(), nameof(messages));
 
             var imdiateMessages = new List<SixnetMessageInfo>();
             var workMessages = new List<SixnetMessageInfo>();
@@ -143,7 +143,7 @@ namespace Sixnet.Development.Message
 
             if (!workMessages.IsNullOrEmpty())
             {
-                SixnetDirectThrower.ThrowArgNullIf(MessageBox == null, $"Please call {nameof(Init)} method first to initialize the message box");
+                SixnetThrower.ThrowArgNullIf(MessageBox == null, $"Please call {nameof(Init)} method first to initialize the message box");
                 MessageBox.Store(workMessages);
             }
             if (!imdiateMessages.IsNullOrEmpty())
@@ -277,7 +277,7 @@ namespace Sixnet.Development.Message
         /// <returns></returns>
         public static SixnetMessageOptions GetMessageOptions()
         {
-            return SixnetContainer.GetOptions<SixnetMessageOptions>() ?? _defaultOptions;
+            return SixnetApp.GetOptions<SixnetMessageOptions>() ?? _defaultOptions;
         }
 
         /// <summary>
@@ -297,7 +297,7 @@ namespace Sixnet.Development.Message
         /// <returns></returns>
         internal static ISixnetMessageProvider GetMessageProvider()
         {
-            return SixnetContainer.GetInstance<ISixnetMessageProvider>() ?? _defaultMessageProvider;
+            return SixnetApp.GetInstance<ISixnetMessageProvider>() ?? _defaultMessageProvider;
         }
 
         #endregion

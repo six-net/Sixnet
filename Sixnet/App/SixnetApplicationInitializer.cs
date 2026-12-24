@@ -122,7 +122,7 @@ namespace Sixnet.App
                                 .ToArray();
                             foreach (var typeInterface in typeInterfaces)
                             {
-                                SixnetContainer.AddProjectService(typeInterface, type);
+                                SixnetApp.AddProjectService(typeInterface, type);
                             }
                         }
 

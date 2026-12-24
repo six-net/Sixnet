@@ -471,7 +471,7 @@ namespace Sixnet.Development.Data.Client
         /// <returns></returns>
         public async Task<int> CountAsync(ISixnetQueryable queryable, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(queryable == null, nameof(queryable));
+            SixnetThrower.ThrowArgNullIf(queryable == null, nameof(queryable));
 
             var command = SixnetDataCommand.CreateQueryCommand(queryable);
             var connections = GetConnections(GetDataCommandDatabaseServers(command, true, options));
@@ -1170,7 +1170,7 @@ namespace Sixnet.Development.Data.Client
         /// <returns>Affected data number</returns>
         public async Task<int> DeleteAsync(ISixnetQueryable queryable, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(queryable == null, nameof(queryable));
+            SixnetThrower.ThrowArgNullIf(queryable == null, nameof(queryable));
 
             var command = SixnetDataCommand.Create(SixnetDataOperationType.Delete, queryable);
             command.Options = options;
@@ -1290,7 +1290,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options">Data operation options</param>
         public Task MigrateAsync(SixnetMigrationInfo migrationInfo, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.MigrateAsync(connections, migrationInfo, options);
         }
@@ -1301,7 +1301,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options">Data operation options</param>
         public async Task ClearDatabaseAsync(SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             await SixnetDataCommandExecutor.ClearDatabaseAsync(connections, options).ConfigureAwait(false);
         }
@@ -1422,7 +1422,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options">Options</param>
         public Task CreateTableAsync(Type entityType, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.CreateTableAsync(connections, entityType, options);
         }
@@ -1434,7 +1434,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options"></param>
         public Task DeleteTableAsync(List<Type> entityTypes, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.DeleteTableAsync(connections, entityTypes, options);
         }
@@ -1446,7 +1446,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options"></param>
         public Task AddFieldAsync(Type entityType, List<SixnetDataField> fields, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.AddFieldAsync(connections, entityType, fields, options);
         }
@@ -1458,7 +1458,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options"></param>
         public Task DeleteFieldAsync(Type entityType, List<SixnetDataField> fields, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.DeleteFieldAsync(connections, entityType, fields, options);
         }
@@ -1471,7 +1471,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options"></param>
         public Task AlterFieldAsync(Type entityType, Dictionary<string, SixnetDataField> fields, SixnetDataOperationOptions options)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.AlterFieldAsync(connections, entityType, fields, options);
         }
@@ -1485,7 +1485,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options">Options</param>
         public Task RenameTableAsync(string currentTableName, string newTableName, Type entityType, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.RenameTableAsync(connections, entityType, SixnetDatabaseObjectName.Create(currentTableName, SixnetDatabaseObjectType.Table)
                 , SixnetDatabaseObjectName.Create(newTableName, SixnetDatabaseObjectType.Table), options);
@@ -1498,7 +1498,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options">Options</param>
         public Task RenameTableAsync<TEntity>(string currentTableName, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.RenameTableAsync(connections, typeof(TEntity), SixnetDatabaseObjectName.Create(currentTableName, SixnetDatabaseObjectType.Table)
                 , SixnetDatabaseObjectName.Create(string.Empty, SixnetDatabaseObjectType.Table), options);
@@ -1514,7 +1514,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options">Options</param>
         public Task RenameTableAsync(string currentTableName, string newTableName, string schema, Type entityType, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.RenameTableAsync(connections, entityType, SixnetDatabaseObjectName.Create(currentTableName, SixnetDatabaseObjectType.Table, schema)
                 , SixnetDatabaseObjectName.Create(newTableName, SixnetDatabaseObjectType.Table, schema), options);
@@ -1528,7 +1528,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options">Options</param>
         public Task RenameTableAsync<TEntity>(string currentTableName, string schema, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.RenameTableAsync(connections, typeof(TEntity), SixnetDatabaseObjectName.Create(currentTableName, SixnetDatabaseObjectType.Table, schema)
                 , SixnetDatabaseObjectName.Create(string.Empty, SixnetDatabaseObjectType.Table, schema), options);
@@ -1544,7 +1544,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options">Options</param>
         public Task AddForeignKeyAsync<TSelfEntity, TReferenceEntity>(Expression<Func<TSelfEntity, object>> selfField, Expression<Func<TSelfEntity, object>> referenceField, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.AddForeignKeyAsync(connections, typeof(TSelfEntity), SixnetExpressionHelper.GetDataField(selfField).PropertyName
                 , typeof(TReferenceEntity), SixnetExpressionHelper.GetDataField(referenceField).PropertyName, options);
@@ -1560,7 +1560,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options">Options</param>
         public Task DeleteForeignKeyAsync<TSelfEntity, TReferenceEntity>(Expression<Func<TSelfEntity, object>> selfField, Expression<Func<TSelfEntity, object>> referenceField, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.DeleteForeignKeyAsync(connections, typeof(TSelfEntity), SixnetExpressionHelper.GetDataField(selfField).PropertyName
                 , typeof(TReferenceEntity), SixnetExpressionHelper.GetDataField(referenceField).PropertyName, options);
@@ -1574,7 +1574,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="fields">Fields</param>
         public Task AddIndexAsync<TEntity>(bool unique, params Expression<Func<TEntity, object>>[] fields)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             var fieldNames = fields?.Select(f => SixnetExpressionHelper.GetDataField(f).PropertyName);
             return SixnetDataCommandExecutor.AddIndexAsync(connections, typeof(TEntity), unique, fieldNames, null);
@@ -1588,7 +1588,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="fields">Fields</param>
         public Task AddIndexAsync<TEntity>(bool unique, Func<List<SixnetEntityIndexField>> getIndexFieldsFunc, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.AddIndexAsync(connections, typeof(TEntity), unique, getIndexFieldsFunc?.Invoke(), null);
         }
@@ -1600,7 +1600,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="fields">Fields</param>
         public Task DeleteIndexAsync<TEntity>(params Expression<Func<TEntity, object>>[] fields)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             var fieldNames = fields?.Select(f => SixnetExpressionHelper.GetDataField(f).PropertyName);
             return SixnetDataCommandExecutor.DeleteIndexAsync(connections, typeof(TEntity), fieldNames, null);
@@ -1614,7 +1614,7 @@ namespace Sixnet.Development.Data.Client
         /// <param name="options">Options</param>
         public Task DeleteIndexAsync<TEntity>(Func<List<SixnetEntityIndexField>> getIndexFieldsFunc, SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.DeleteIndexAsync(connections, typeof(TEntity), getIndexFieldsFunc?.Invoke(), null);
         }
@@ -1630,7 +1630,7 @@ namespace Sixnet.Development.Data.Client
         /// <returns></returns>
         public Task<List<SixnetDataTable>> GetTablesAsync(SixnetDataOperationOptions options = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
+            SixnetThrower.ThrowArgNullIf(internalDatabaseServers.IsNullOrEmpty(), "Database servers");
             var connections = GetConnections(internalDatabaseServers);
             return SixnetDataCommandExecutor.GetTablesAsync(connections?.FirstOrDefault(), options);
         }
@@ -1692,7 +1692,7 @@ namespace Sixnet.Development.Data.Client
         /// <returns>Key: database server name,Value: commands</returns>
         async Task<Dictionary<string, Tuple<SixnetDatabaseServer, List<SixnetDataCommand>>>> GroupDataCommandsDatabaseServerAsync(IEnumerable<SixnetDataCommand> commands, bool useForQuery, SixnetDataOperationOptions dataOperationOptions)
         {
-            SixnetDirectThrower.ThrowArgNullIf(commands.IsNullOrEmpty(), nameof(commands));
+            SixnetThrower.ThrowArgNullIf(commands.IsNullOrEmpty(), nameof(commands));
 
             var serverGroups = new Dictionary<string, Tuple<SixnetDatabaseServer, List<SixnetDataCommand>>>();
             foreach (var command in commands)

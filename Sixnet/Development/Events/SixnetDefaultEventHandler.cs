@@ -62,7 +62,7 @@ namespace Sixnet.Development.Events
         /// <returns></returns>
         public virtual Task Handle(ISixnetEvent eventData, CancellationToken cancellationToken)
         {
-            SixnetDirectThrower.ThrowSixnetExceptionIf(HandlerExecutor == null, "Event handler excutor is null");
+            SixnetThrower.ThrowSixnetExceptionIf(HandlerExecutor == null, "Event handler excutor is null");
 
             var isAsync = Options?.Async ?? false;
             if (isAsync)

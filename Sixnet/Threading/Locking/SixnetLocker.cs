@@ -2,7 +2,6 @@
 
 using System.Globalization;
 using System.Threading;
-
 using Sixnet.Cache;
 using Sixnet.Cache.Keys.Parameters;
 using Sixnet.Cache.String.Parameters;
@@ -10,7 +9,6 @@ using Sixnet.Code;
 using Sixnet.DependencyInjection;
 using Sixnet.Development.Data.Database;
 using Sixnet.Exceptions;
-using Sixnet.Security.Authorization;
 
 namespace Sixnet.Threading.Locking
 {
@@ -24,22 +22,22 @@ namespace Sixnet.Threading.Locking
         /// <summary>
         /// Create table lock name
         /// </summary>
-        public const string CreateTableLockObjectName = "SIXNET_CREATE_TABLE_LOCK";
+        internal const string CreateTableLockObjectName = "SIXNET_CREATE_TABLE_LOCK";
 
         /// <summary>
         /// Create database connection lock name
         /// </summary>
-        public const string CreateDatabaseConnectionLockName = "SIXNET_CREATE_DATABASE_CONNECTION_LOCK";
+        internal const string CreateDatabaseConnectionLockName = "SIXNET_CREATE_DATABASE_CONNECTION_LOCK";
 
         /// <summary>
         /// Load localization string lock name
         /// </summary>
-        public const string LoadLocalizationStringLockName = "SIXNET_LOAD_LOCALIZATION_STRING_LOCK";
+        internal const string LoadLocalizationStringLockName = "SIXNET_LOAD_LOCALIZATION_STRING_LOCK";
 
         /// <summary>
         /// Create in process queue lock name
         /// </summary>
-        public const string CreateInProcessQueueLockName = "SIXNET_LOAD_CREATE_IN_PROCESS_QUEUE_LOCK";
+        internal const string CreateInProcessQueueLockName = "SIXNET_LOAD_CREATE_IN_PROCESS_QUEUE_LOCK";
 
         /// <summary>
         /// Sixnet lock options
@@ -52,7 +50,7 @@ namespace Sixnet.Threading.Locking
 
         static SixnetLockOptions GetLockOptions()
         {
-            return SixnetContainer.GetOptions<SixnetLockOptions>() ?? _options;
+            return SixnetApp.GetOptions<SixnetLockOptions>() ?? _options;
         }
 
         #region Handle lock parameter
@@ -112,8 +110,8 @@ namespace Sixnet.Threading.Locking
         /// <returns></returns>
         public static SixnetLockInstance? GetLock(string lockObject, string lockName, string lockValue, int? expirationSeconds = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(lockName), nameof(lockName));
-            SixnetDirectThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(lockValue), nameof(lockValue));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(lockName), nameof(lockName));
+            SixnetThrower.ThrowArgNullIf(string.IsNullOrWhiteSpace(lockValue), nameof(lockValue));
             var lockParameter = new SixnetStringSetParameter()
             {
                 CacheObject = new SixnetCacheObject()
@@ -216,7 +214,7 @@ namespace Sixnet.Threading.Locking
         /// <returns></returns>
         static string GetCreateTableLockName(Type entityType)
         {
-            SixnetDirectThrower.ThrowArgNullIf(entityType == null, nameof(entityType));
+            SixnetThrower.ThrowArgNullIf(entityType == null, nameof(entityType));
             return $"sixnet:lock:ctb:{entityType.FullName}".ToLower();
         }
 
@@ -226,7 +224,7 @@ namespace Sixnet.Threading.Locking
         /// <param name="entityType">Entity type</param>
         /// <param name="expirationSeconds">Expiration seconds</param>
         /// <returns></returns>
-        public static SixnetLockInstance? GetCreateTableLock(Type entityType, int? expirationSeconds = null)
+        internal static SixnetLockInstance? GetCreateTableLock(Type entityType, int? expirationSeconds = null)
         {
             var lockName = GetCreateTableLockName(entityType);
             return GetLock(CreateTableLockObjectName, lockName, GetLockValue(), expirationSeconds);
@@ -243,7 +241,7 @@ namespace Sixnet.Threading.Locking
         /// <returns></returns>
         static string GetCreateDatabaseConnectionLockName(SixnetDatabaseServer server)
         {
-            SixnetDirectThrower.ThrowArgNullIf(server == null, nameof(server));
+            SixnetThrower.ThrowArgNullIf(server == null, nameof(server));
             return $"sixnet:lock:cdc:{server.GetServerIdentityValue()}".ToLower();
         }
 
@@ -253,7 +251,7 @@ namespace Sixnet.Threading.Locking
         /// <param name="server">Database server</param>
         /// <param name="expirationSeconds">Expiration seconds</param>
         /// <returns></returns>
-        public static SixnetLockInstance? GetCreateDatabaseConnectionLock(SixnetDatabaseServer server, int? expirationSeconds = null)
+        internal static SixnetLockInstance? GetCreateDatabaseConnectionLock(SixnetDatabaseServer server, int? expirationSeconds = null)
         {
             var lockName = GetCreateDatabaseConnectionLockName(server);
             return GetLock(CreateDatabaseConnectionLockName, lockName, GetLockValue(), expirationSeconds);
@@ -265,7 +263,7 @@ namespace Sixnet.Threading.Locking
 
         static string GetLoadLocalizationStringLockName(CultureInfo culture, string resourceBaseName = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(culture == null, nameof(culture));
+            SixnetThrower.ThrowArgNullIf(culture == null, nameof(culture));
             return (string.IsNullOrWhiteSpace(resourceBaseName)
                  ? $"sixnet:lock:lls:{culture.Name}".ToLower()
                  : $"sixnet:lock:lls:{resourceBaseName}:{culture.Name}".ToLower())?.Trim(':');

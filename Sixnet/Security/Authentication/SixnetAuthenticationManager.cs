@@ -7,6 +7,7 @@ using Sixnet.Cache;
 using Sixnet.Cache.Keys.Parameters;
 using Sixnet.Cache.String.Parameters;
 using Sixnet.DependencyInjection;
+using Sixnet.Security.Jwt;
 using Sixnet.Security.Permission;
 
 namespace Sixnet.Security.Authentication
@@ -182,7 +183,7 @@ namespace Sixnet.Security.Authentication
             {
                 return string.Empty;
             }
-            var authOptions = SixnetContainer.GetOptions<SixnetAuthenticationOptions>() ?? new SixnetAuthenticationOptions();
+            var authOptions = SixnetApp.GetOptions<SixnetJwtOptions>() ?? new SixnetJwtOptions();
             var tokenSetting = new SixnetAuthenticationTokenSetting()
             {
                 AppTag = SixnetApplication.Current.GetDefaultAppTag(),
@@ -209,7 +210,7 @@ namespace Sixnet.Security.Authentication
             {
                 return string.Empty;
             }
-            var authOptions = SixnetContainer.GetOptions<SixnetAuthenticationOptions>() ?? new SixnetAuthenticationOptions();
+            var authOptions = SixnetApp.GetOptions<SixnetJwtOptions>() ?? new SixnetJwtOptions();
             var tokenSetting = new SixnetAuthenticationTokenSetting()
             {
                 AppTag = SixnetApplication.Current.GetDefaultAppTag(),
@@ -262,8 +263,17 @@ namespace Sixnet.Security.Authentication
     /// </summary>
     public enum AuthenticationScore
     {
+        /// <summary>
+        /// Single
+        /// </summary>
         Single = 1,
+        /// <summary>
+        /// Application
+        /// </summary>
         Application = 2,
+        /// <summary>
+        /// Unlimited
+        /// </summary>
         Unlimited = 3
     }
 }

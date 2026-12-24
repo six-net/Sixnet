@@ -438,7 +438,7 @@ namespace Sixnet.Security.Permission
         /// <param name="permissionObjectType">Permission object type</param>
         public static void ClearObjectPermission(string appTag, PermissionObjectType permissionObjectType)
         {
-            var cacheOptions = SixnetContainer.GetOptions<SixnetCacheOptions>();
+            var cacheOptions = SixnetApp.GetOptions<SixnetCacheOptions>();
             var keyPattern = GetObjectPermissionKey(appTag, permissionObjectType, "*");
             if (cacheOptions.LowercaseKey)
             {
@@ -467,7 +467,7 @@ namespace Sixnet.Security.Permission
         /// <param name="permissionObjectType">Permission object type</param>
         public static Task ClearObjectPermissionAsync(string appTag, PermissionObjectType permissionObjectType)
         {
-            var cacheOptions = SixnetContainer.GetOptions<SixnetCacheOptions>();
+            var cacheOptions = SixnetApp.GetOptions<SixnetCacheOptions>();
             var keyPattern = GetObjectPermissionKey(appTag, permissionObjectType, "*");
             if (cacheOptions.LowercaseKey)
             {
@@ -502,7 +502,7 @@ namespace Sixnet.Security.Permission
             {
                 return;
             }
-            SixnetDirectThrower.ThrowArgErrorIf(getUserPermissionsFunc == null, nameof(getUserPermissionsFunc));
+            SixnetThrower.ThrowArgErrorIf(getUserPermissionsFunc == null, nameof(getUserPermissionsFunc));
             var authToken = SixnetAuthenticationManager.GetAuthenticationToken(userId, configure);
             if (string.IsNullOrWhiteSpace(authToken))
             {
@@ -536,7 +536,7 @@ namespace Sixnet.Security.Permission
             {
                 return;
             }
-            SixnetDirectThrower.ThrowArgErrorIf(getUserPermissionsFuncAsync == null, nameof(getUserPermissionsFuncAsync));
+            SixnetThrower.ThrowArgErrorIf(getUserPermissionsFuncAsync == null, nameof(getUserPermissionsFuncAsync));
             var authToken = await SixnetAuthenticationManager.GetAuthenticationTokenAsync(userId, configure);
             if (string.IsNullOrWhiteSpace(authToken))
             {

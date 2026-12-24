@@ -20,7 +20,7 @@ namespace Sixnet.Development.Data.Database
 
         public override List<SixnetDatabaseObjectName> GetTableNames(SixnetGetSplitTableNameParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
 
             var splitBehavior = parameter.Behavior;
             var allTableNames = parameter.AllTableNames;

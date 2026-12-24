@@ -41,7 +41,7 @@ namespace Sixnet.MQ
         /// <returns></returns>
         public static Task EnqueueAsync(IEnumerable<SixnetQueueMessage> messages)
         {
-            SixnetDirectThrower.ThrowArgNullIf(messages.IsNullOrEmpty(), nameof(messages));
+            SixnetThrower.ThrowArgNullIf(messages.IsNullOrEmpty(), nameof(messages));
 
             var messageTasks = new List<Task>();
             foreach (var message in messages)
@@ -76,7 +76,7 @@ namespace Sixnet.MQ
         /// <returns></returns>
         public static void Enqueue(IEnumerable<SixnetQueueMessage> messages)
         {
-            SixnetDirectThrower.ThrowArgNullIf(messages.IsNullOrEmpty(), nameof(messages));
+            SixnetThrower.ThrowArgNullIf(messages.IsNullOrEmpty(), nameof(messages));
 
             foreach (var message in messages)
             {
@@ -101,7 +101,7 @@ namespace Sixnet.MQ
         /// <param name="parameter">Consume parameter</param>
         public static Task ConsumeAsync(SixnetConsumeParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
+            SixnetThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
 
             var provider = GetMessageQueueProvider(parameter.Server.Type);
             return provider.ConsumeAsync(parameter);
@@ -113,7 +113,7 @@ namespace Sixnet.MQ
         /// <param name="parameter">Consume parameter</param>
         public static void Consume(SixnetConsumeParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
+            SixnetThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
 
             var provider = GetMessageQueueProvider(parameter.Server.Type);
             provider.Consume(parameter);
@@ -129,7 +129,7 @@ namespace Sixnet.MQ
         /// <param name="parameter">Consume parameter</param>
         public static Task AbortConsumeAsync(SixnetAbortConsumeParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
+            SixnetThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
 
             var provider = GetMessageQueueProvider(parameter.Server.Type);
             return provider.AbortConsumeAsync(parameter);
@@ -141,7 +141,7 @@ namespace Sixnet.MQ
         /// <param name="parameter">Consume parameter</param>
         public static void AbortConsume(SixnetAbortConsumeParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
+            SixnetThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
 
             var provider = GetMessageQueueProvider(parameter.Server.Type);
             provider.AbortConsume(parameter);
@@ -158,7 +158,7 @@ namespace Sixnet.MQ
         /// <returns></returns>
         public static Task AddQueueAsync(SixnetAddQueueParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
+            SixnetThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
 
             var provider = GetMessageQueueProvider(parameter.Server.Type);
             return provider.AddQueueAsync(parameter);
@@ -171,7 +171,7 @@ namespace Sixnet.MQ
         /// <returns></returns>
         public static void AddQueue(SixnetAddQueueParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
+            SixnetThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
 
             var provider = GetMessageQueueProvider(parameter.Server.Type);
             provider.AddQueue(parameter);
@@ -188,7 +188,7 @@ namespace Sixnet.MQ
         /// <returns></returns>
         public static Task DeleteQueueAsync(SixnetDeleteQueueParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
+            SixnetThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
 
             var provider = GetMessageQueueProvider(parameter.Server.Type);
             return provider.DeleteQueueAsync(parameter);
@@ -201,7 +201,7 @@ namespace Sixnet.MQ
         /// <returns></returns>
         public static void DeleteQueue(SixnetDeleteQueueParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
+            SixnetThrower.ThrowArgNullIf(parameter?.Server == null, nameof(SixnetConsumeParameter.Server));
 
             var provider = GetMessageQueueProvider(parameter.Server.Type);
             provider.DeleteQueue(parameter);
@@ -260,7 +260,7 @@ namespace Sixnet.MQ
                 };
             }
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(endpoint?.Server == null, $"Not set message queue server for:{message.Group}-{message.Topic}");
+            SixnetThrower.ThrowSixnetExceptionIf(endpoint?.Server == null, $"Not set message queue server for:{message.Group}-{message.Topic}");
 
             return endpoint;
         }
@@ -275,7 +275,7 @@ namespace Sixnet.MQ
         /// <returns></returns>
         internal static SixnetMessageQueueOptions GetMessageQueueOptions()
         {
-            return SixnetContainer.GetOptions<SixnetMessageQueueOptions>() ?? _defaultMessageQueueOptions;
+            return SixnetApp.GetOptions<SixnetMessageQueueOptions>() ?? _defaultMessageQueueOptions;
         }
 
         #endregion
@@ -296,7 +296,7 @@ namespace Sixnet.MQ
             var mqOptions = GetMessageQueueOptions();
             var provider = mqOptions?.GetProvider(messageQueueType);
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(provider != null, $"Not set message queue provider for {messageQueueType}");
+            SixnetThrower.ThrowSixnetExceptionIf(provider != null, $"Not set message queue provider for {messageQueueType}");
 
             return provider;
         }

@@ -15,7 +15,7 @@ namespace Microsoft.Extensions.DependencyInjection
                 Services = services
             };
             configure?.Invoke(options);
-            Sixneter.Init(options);
+            SixnetApp.Init(options);
             return services;
         }
 

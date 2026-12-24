@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -144,7 +145,7 @@ namespace Sixnet.Development.Domain.Service
         /// <param name="includeArchived">Include archived</param>
         /// <param name="configure">Configure</param>
         /// <returns></returns>
-        TEntity Get(dynamic id, long? version = null, bool includeArchived = false, Action<SixnetDataOperationOptions> configure = null);
+        TEntity GetById<TId>(TId id, long? version = null, bool includeArchived = false, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get data by id
@@ -154,7 +155,7 @@ namespace Sixnet.Development.Domain.Service
         /// <param name="includeArchived">Include archived</param>
         /// <param name="configure">Configure</param>
         /// <returns></returns>
-        Task<TEntity> GetAsync(dynamic id, long? version = null, bool includeArchived = false, Action<SixnetDataOperationOptions> configure = null);
+        Task<TEntity> GetByIdAsync<TId>(TId id, long? version = null, bool includeArchived = false, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get data list by ids
@@ -163,7 +164,7 @@ namespace Sixnet.Development.Domain.Service
         /// <param name="includeArchived">Include archived</param>
         /// <param name="configure">Configure</param>
         /// <returns></returns>
-        List<TEntity> GetList(IEnumerable<dynamic> ids, bool includeArchived = false, Action<SixnetDataOperationOptions> configure = null);
+        List<TEntity> GetListByIds<TId>(IEnumerable<TId> ids, bool includeArchived = false, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get data list by ids
@@ -172,7 +173,7 @@ namespace Sixnet.Development.Domain.Service
         /// <param name="includeArchived">Include archived</param>
         /// <param name="configure">Configure</param>
         /// <returns></returns>
-        Task<List<TEntity>> GetListAsync(IEnumerable<dynamic> ids, bool includeArchived = false, Action<SixnetDataOperationOptions> configure = null);
+        Task<List<TEntity>> GetListByIdsAsync<TId>(IEnumerable<TId> ids, bool includeArchived = false, Action<SixnetDataOperationOptions> configure = null);
 
         /// <summary>
         /// Get data

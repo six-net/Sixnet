@@ -17,7 +17,7 @@ namespace Sixnet.App
     /// <summary>
     /// Defines application manager
     /// </summary>
-    public static class SixnetApplication
+    internal static class SixnetApplication
     {
         #region Constructor
 
@@ -66,17 +66,17 @@ namespace Sixnet.App
         /// <summary>
         /// Gets or sets the information about the currently running application
         /// </summary>
-        public static SixnetApplicationInfo Current { get; internal set; }
+        internal static SixnetApplicationInfo Current { get; set; }
 
         /// <summary>
         /// Gets the current application root path
         /// </summary>
-        public static readonly string RootPath = GetRootPath();
+        internal static readonly string RootPath = GetRootPath();
 
         /// <summary>
         /// Gets or sets the virtual path
         /// </summary>
-        public static string VirtualPath => Options.VirtualPath;
+        internal static string VirtualPath => Options.VirtualPath;
 
         #endregion
 
@@ -293,7 +293,7 @@ namespace Sixnet.App
                 var classAttributes = eventHandlerType.GetCustomAttributes(false);
                 foreach (var classAttr in classAttributes)
                 {
-                    var eventHandler = SixnetContainer.GetInstance(eventHandlerType);
+                    var eventHandler = SixnetApp.GetInstance(eventHandlerType);
                     SixnetThrower.ThrowSixnetExceptionIf(eventHandler == null, $"Can not resolve {eventHandlerType}");
                     var classAttrType = classAttr.GetType();
                     if (classAttrType.IsGenericType

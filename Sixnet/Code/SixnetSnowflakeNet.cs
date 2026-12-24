@@ -36,14 +36,14 @@ namespace Sixnet.Code
             DataCenterId = dataCenterId;
             Sequence = sequence;
 
-            SixnetDirectThrower.ThrowArgErrorIf(workerId > maxWorkerId || workerId < 0, string.Format("Worker Id can't be greater than {0} or less than 0", maxWorkerId));
-            SixnetDirectThrower.ThrowArgErrorIf(dataCenterId > maxDatacenterId || dataCenterId < 0, string.Format("Data Center Id can't be greater than {0} or less than 0", maxDatacenterId));
+            SixnetThrower.ThrowArgErrorIf(workerId > maxWorkerId || workerId < 0, string.Format("Worker Id can't be greater than {0} or less than 0", maxWorkerId));
+            SixnetThrower.ThrowArgErrorIf(dataCenterId > maxDatacenterId || dataCenterId < 0, string.Format("Data Center Id can't be greater than {0} or less than 0", maxDatacenterId));
 
             if (startDate.HasValue)
             {
                 var nowDate = DateTimeOffset.UtcNow;
 
-                SixnetDirectThrower.ThrowArgErrorIf(nowDate <= startDate, $"{nameof(startDate)} must less than DateTimeOffset.UtcNow");
+                SixnetThrower.ThrowArgErrorIf(nowDate <= startDate, $"{nameof(startDate)} must less than DateTimeOffset.UtcNow");
 
                 this.startDate = startDate.Value;
                 twepoch = (long)(nowDate - startDate.Value).TotalMilliseconds;
@@ -75,7 +75,7 @@ namespace Sixnet.Code
             {
                 var timestamp = TimeGen();
 
-                SixnetDirectThrower.ThrowInvalidOperationIf(timestamp < lastTimestamp, "Time is return back,generated fail");
+                SixnetThrower.ThrowInvalidOperationIf(timestamp < lastTimestamp, "Time is return back,generated fail");
 
                 if (lastTimestamp == timestamp)
                 {
@@ -107,7 +107,7 @@ namespace Sixnet.Code
         {
             lock (lockObj)
             {
-                SixnetDirectThrower.ThrowInvalidOperationIf(timestamp < lastTimestamp, "Time is return back,generated fail");
+                SixnetThrower.ThrowInvalidOperationIf(timestamp < lastTimestamp, "Time is return back,generated fail");
 
                 if (lastTimestamp == timestamp)
                 {

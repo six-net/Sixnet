@@ -1704,7 +1704,7 @@ namespace Sixnet.Cache
         {
             var provider = Options?.GetCacheProvider(databaseType);
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(provider == null, $"Not set provider for: {databaseType}");
+            SixnetThrower.ThrowSixnetExceptionIf(provider == null, $"Not set provider for: {databaseType}");
 
             return provider;
         }
@@ -1788,7 +1788,7 @@ namespace Sixnet.Cache
         /// <returns>Reurn cache result</returns>
         static TResponse ExecuteCacheOperation<TResponse>(SixnetCacheParameter<TResponse> options) where TResponse : SixnetCacheResult, new()
         {
-            SixnetDirectThrower.ThrowArgNullIf(options == null, nameof(options));
+            SixnetThrower.ThrowArgNullIf(options == null, nameof(options));
             return options.Execute();
         }
 
@@ -1802,7 +1802,7 @@ namespace Sixnet.Cache
         /// <returns></returns>
         static SixnetCacheOptions GetCacheOptions()
         {
-            var options = SixnetContainer.GetOptions<SixnetCacheOptions>();
+            var options = SixnetApp.GetOptions<SixnetCacheOptions>();
             return options ?? _defaultOptions;
         }
 

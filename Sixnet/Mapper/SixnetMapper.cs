@@ -1,8 +1,10 @@
 ﻿// "Company © 2025. All rights reserved."
 
+using System.Collections;
+using System.Threading.Tasks;
 using AutoMapper;
-
 using Sixnet.App;
+using Sixnet.Development.Association;
 using Sixnet.Exceptions;
 
 namespace Sixnet.Mapper
@@ -67,41 +69,107 @@ namespace Sixnet.Mapper
         /// <summary>
         /// Convert object
         /// </summary>
-        /// <typeparam name="TDestination">Target data type</typeparam>
-        /// <param name="sourceObject">Source object</param>
+        /// <typeparam name="TTarget">Target data type</typeparam>
+        /// <param name="source">Source object</param>
+        /// <param name="associationLoadable">Association loadable</param>
         /// <returns>Return the target data object</returns>
-        public static TDestination MapTo<TDestination>(object sourceObject)
+        public static TTarget MapTo<TTarget>(object source, ISixnetAssociationLoadable associationLoadable)
         {
-            if (sourceObject == null)
+            if (source == null)
             {
                 return default;
             }
-            var targetType = typeof(TDestination);
-            if (targetType.IsAssignableFrom(sourceObject.GetType()))
+            var targetType = typeof(TTarget);
+            if (targetType.IsAssignableFrom(source.GetType()))
             {
-                return (TDestination)sourceObject;
+                return (TTarget)source;
             }
             if (Current == null)
             {
                 throw new SixnetException($"{nameof(Current)} mapper is not initialized");
             }
-            return Current.MapTo<TDestination>(sourceObject);
+            var targetData = Current.MapTo<TTarget>(source);
+            LoadMapAssociatedDatas(targetData, associationLoadable);
+            return targetData;
         }
 
         /// <summary>
         /// Convert object
         /// </summary>
-        /// <param name="destinationType">Destionation type</param>
+        /// <typeparam name="TTarget">Target data type</typeparam>
+        /// <param name="source">Source object</param>
+        /// <param name="needLoadedPropertyNames">Need loaded property names</param>
+        /// <returns>Return the target data object</returns>
+        public static TTarget MapTo<TTarget>(object source, params string[] needLoadedPropertyNames)
+        {
+            ISixnetAssociationLoadable associationLoadable = null;
+            if (!needLoadedPropertyNames.IsNullOrEmpty())
+            {
+                associationLoadable = new SixnetAssociationLoadable();
+                associationLoadable.Need(needLoadedPropertyNames);
+            }
+            return MapTo<TTarget>(source, associationLoadable);
+        }
+
+        /// <summary>
+        /// Convert object
+        /// </summary>
+        /// <typeparam name="TTarget">Target data type</typeparam>
+        /// <param name="source">Source object</param>
+        /// <param name="associationLoadable">Association loadable</param>
+        /// <returns>Return the target data object</returns>
+        public static async Task<TTarget> MapToAsync<TTarget>(object source, ISixnetAssociationLoadable associationLoadable)
+        {
+            if (source == null)
+            {
+                return default;
+            }
+            var targetType = typeof(TTarget);
+            if (targetType.IsAssignableFrom(source.GetType()))
+            {
+                return (TTarget)source;
+            }
+            if (Current == null)
+            {
+                throw new SixnetException($"{nameof(Current)} mapper is not initialized");
+            }
+            var targetData = Current.MapTo<TTarget>(source);
+            await LoadMapAssociatedDatasAsync(targetData, associationLoadable).ConfigureAwait(false);
+            return targetData;
+        }
+
+        /// <summary>
+        /// Convert object
+        /// </summary>
+        /// <typeparam name="TTarget">Target data type</typeparam>
+        /// <param name="source">Source object</param>
+        /// <param name="needLoadedPropertyNames">Need loaded property names</param>
+        /// <returns>Return the target data object</returns>
+        public static async Task<TTarget> MapToAsync<TTarget>(object source, params string[] needLoadedPropertyNames)
+        {
+            ISixnetAssociationLoadable associationLoadable = null;
+            if (!needLoadedPropertyNames.IsNullOrEmpty())
+            {
+                associationLoadable = new SixnetAssociationLoadable();
+                associationLoadable.Need(needLoadedPropertyNames);
+            }
+            return await MapToAsync<TTarget>(source, associationLoadable).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Convert object
+        /// </summary>
+        /// <param name="targetType">Target type</param>
         /// <param name="source">Souce object</param>
-        /// <returns>Return a destionation object</returns>
-        public static object MapTo(Type destinationType, object source)
+        /// <returns>Return a target object</returns>
+        public static object MapTo(Type targetType, object source)
         {
             var sourceType = source?.GetType();
             if (sourceType == null)
             {
                 return null;
             }
-            if (destinationType.IsAssignableFrom(sourceType))
+            if (targetType.IsAssignableFrom(sourceType))
             {
                 return source;
             }
@@ -109,7 +177,59 @@ namespace Sixnet.Mapper
             {
                 throw new SixnetException($"{nameof(Current)} mapper is not initialized");
             }
-            return Current.MapTo(destinationType, source);
+            return Current.MapTo(targetType, source);
+        }
+
+        static SixnetLoadAssociatedDataInfo GetLoadMapAssociatedDatasInfo<TTarget>(TTarget data, ISixnetAssociationLoadable associationLoadable)
+        {
+            if (data == null || associationLoadable == null)
+            {
+                return null;
+            }
+            var sourceDataType = typeof(TTarget);
+            IEnumerable sourceDatas = null;
+            if (sourceDataType != typeof(string) && data is IEnumerable datas)
+            {
+                sourceDatas = datas;
+                foreach (var value in datas)
+                {
+                    if (value != null)
+                    {
+                        sourceDataType = value.GetType();
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                sourceDatas = new List<TTarget>() { data };
+            }
+            return new SixnetLoadAssociatedDataInfo()
+            {
+                Loadable = associationLoadable,
+                SourceDatas = sourceDatas,
+                SourceDataType = sourceDataType
+            };
+        }
+
+        static void LoadMapAssociatedDatas<TTarget>(TTarget data, ISixnetAssociationLoadable associationLoadable)
+        {
+            var loadInfo = GetLoadMapAssociatedDatasInfo(data, associationLoadable);
+            if (loadInfo == null)
+            {
+                return;
+            }
+            SixnetAssociationManager.LoadDatas(loadInfo);
+        }
+
+        static async Task LoadMapAssociatedDatasAsync<TTarget>(TTarget data, ISixnetAssociationLoadable associationLoadable)
+        {
+            var loadInfo = GetLoadMapAssociatedDatasInfo(data, associationLoadable);
+            if (loadInfo == null)
+            {
+                return;
+            }
+            await SixnetAssociationManager.LoadDatasAsync(loadInfo).ConfigureAwait(false);
         }
     }
 }

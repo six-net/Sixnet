@@ -17,9 +17,9 @@ namespace Sixnet.Localization
         public string JsonResourcePath { get; set; } = "Resources";
 
         /// <summary>
-        /// Whether Auto localize throwed message
+        /// Whether Auto localize exception message
         /// </summary>
-        public bool AutoLocalizeThrowMessage { get; set; } = true;
+        public bool AutoLocalizeExceptionMessage { get; set; } = true;
 
         /// <summary>
         /// Gets or sets the resource source

@@ -18,7 +18,7 @@ namespace Sixnet.IO
         /// <returns>Return the upload result</returns>
         public static async Task<SixnetUploadResult> UploadAsync(IEnumerable<SixnetUploadFile> files, Dictionary<string, string> parameters = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(files.IsNullOrEmpty(), nameof(files));
+            SixnetThrower.ThrowArgNullIf(files.IsNullOrEmpty(), nameof(files));
 
             var uploadObjectGroups = files.Select(c => c.ObjectName).Distinct().ToList();
             var uploadTasks = new List<Task<SixnetUploadResult>>(uploadObjectGroups.Count);
@@ -42,8 +42,8 @@ namespace Sixnet.IO
         /// <returns>Return the upload result</returns>
         public static Task<SixnetUploadResult> UploadAsync(IEnumerable<SixnetUploadFile> files, SixnetFileSetting fileSetting, Dictionary<string, string> parameters = null)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(files.IsNullOrEmpty(), nameof(files));
-            SixnetDirectThrower.ThrowArgNullIf(fileSetting == null, nameof(fileSetting));
+            SixnetThrower.ThrowArgErrorIf(files.IsNullOrEmpty(), nameof(files));
+            SixnetThrower.ThrowArgNullIf(fileSetting == null, nameof(fileSetting));
 
             var uploadParameter = new SixnetUploadParameter()
             {

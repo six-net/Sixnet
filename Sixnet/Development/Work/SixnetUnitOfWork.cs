@@ -412,7 +412,7 @@ namespace Sixnet.Development.Work
 
         static void ExecuteCore(ISixnetWork work, Action<SixnetUnitOfWorkExecutionContext> action, SixnetUnitOfWorkSetting setting)
         {
-            var workOptions = SixnetContainer.GetOptions<SixnetUnitOfWorkOptions>();
+            var workOptions = SixnetApp.GetOptions<SixnetUnitOfWorkOptions>();
             var retryPipeline = GetRetryPipeline(work, workOptions, setting);
             retryPipeline.Action = () =>
             {
@@ -479,7 +479,7 @@ namespace Sixnet.Development.Work
 
         static async Task ExecuteCoreAsync(ISixnetWork work, Func<SixnetUnitOfWorkExecutionContext, Task> func, SixnetUnitOfWorkSetting setting)
         {
-            var workOptions = SixnetContainer.GetOptions<SixnetUnitOfWorkOptions>();
+            var workOptions = SixnetApp.GetOptions<SixnetUnitOfWorkOptions>();
             var retryPipeline = GetRetryPipeline(work, workOptions, setting);
             retryPipeline.ActionAsync = async () =>
             {
@@ -549,7 +549,7 @@ namespace Sixnet.Development.Work
 
         static T ExecuteCore<T>(ISixnetWork work, Func<SixnetUnitOfWorkExecutionContext, T> func, SixnetUnitOfWorkSetting setting)
         {
-            var workOptions = SixnetContainer.GetOptions<SixnetUnitOfWorkOptions>();
+            var workOptions = SixnetApp.GetOptions<SixnetUnitOfWorkOptions>();
             var retryPipeline = GetRetryPipeline<T>(work, workOptions, setting);
             retryPipeline.Func = () =>
             {
@@ -621,7 +621,7 @@ namespace Sixnet.Development.Work
 
         static async Task<T> ExecuteCoreAsync<T>(ISixnetWork work, Func<SixnetUnitOfWorkExecutionContext, Task<T>> func, SixnetUnitOfWorkSetting setting)
         {
-            var workOptions = SixnetContainer.GetOptions<SixnetUnitOfWorkOptions>();
+            var workOptions = SixnetApp.GetOptions<SixnetUnitOfWorkOptions>();
             var retryPipeline = GetRetryPipeline<T>(work, workOptions, setting);
             retryPipeline.FuncAsync = async () =>
             {

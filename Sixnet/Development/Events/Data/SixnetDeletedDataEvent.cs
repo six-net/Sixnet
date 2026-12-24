@@ -29,7 +29,7 @@ namespace Sixnet.Development.Events.Data
 
         public static SixnetDeletedDataEvent Create(ISixnetDataClient dataClient, SixnetDataCommand command)
         {
-            SixnetDirectThrower.ThrowArgNullIf(command == null, nameof(command));
+            SixnetThrower.ThrowArgNullIf(command == null, nameof(command));
 
             return new SixnetDeletedDataEvent()
             {

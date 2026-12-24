@@ -50,7 +50,7 @@ namespace Sixnet.MQ.Internal
         /// <returns></returns>
         public void DeleteQueue(SixnetDeleteQueueParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
 
             switch (parameter.Scope)
             {
@@ -94,7 +94,7 @@ namespace Sixnet.MQ.Internal
                     SixnetInternalQueueManager.AddQueue(queueName);
                     queue = SixnetInternalQueueManager.GetQueue(queueName);
                 }
-                SixnetDirectThrower.ThrowSixnetExceptionIf(queue == null, $"Not found queue:{queueName}");
+                SixnetThrower.ThrowSixnetExceptionIf(queue == null, $"Not found queue:{queueName}");
                 queue?.Enqueue(parameter.Message);
             }
         }
@@ -144,7 +144,7 @@ namespace Sixnet.MQ.Internal
         /// <param name="parameter">Abort consume parameter</param>
         public void AbortConsume(SixnetAbortConsumeParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
 
             switch (parameter.Scope)
             {

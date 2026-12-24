@@ -220,7 +220,7 @@ namespace Sixnet.Development.Data.Field
         /// <returns></returns>
         public static SixnetDataField Create(string propertyName, Type modelType = null, int modelTypeIndex = 0, SixnetFieldFormatSetting fieldFormatSetting = null, string fieldName = "")
         {
-            SixnetDirectThrower.ThrowArgErrorIf(string.IsNullOrWhiteSpace(propertyName), "Property name is null or empty");
+            SixnetThrower.ThrowArgErrorIf(string.IsNullOrWhiteSpace(propertyName), "Property name is null or empty");
             SixnetDataField field = null;
             if (modelType != null)
             {

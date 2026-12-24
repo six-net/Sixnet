@@ -10,7 +10,7 @@ namespace Sixnet.Development.Domain.Service
 {
     public abstract class SixnetBaseDomainService<TEntity> where TEntity : SixnetBaseEntity<TEntity>, new()
     {
-        protected readonly ISixnetRepository<TEntity> repository = SixnetContainer.GetRepository<TEntity>();
+        protected readonly ISixnetRepository<TEntity> repository = SixnetApp.GetRepository<TEntity>();
 
         protected readonly bool isSeparateVersioning = false;
 

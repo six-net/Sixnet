@@ -212,7 +212,7 @@ namespace Sixnet.Development.Events
             {
                 return;
             }
-            SixnetDirectThrower.ThrowSixnetExceptionIf(!typeof(ISixnetEvent).IsAssignableFrom(eventType), $"{nameof(eventType.FullName)} not implementation {nameof(ISixnetEvent)}");
+            SixnetThrower.ThrowSixnetExceptionIf(!typeof(ISixnetEvent).IsAssignableFrom(eventType), $"{nameof(eventType.FullName)} not implementation {nameof(ISixnetEvent)}");
             if (!specificEventHandlers.TryGetValue(eventType.GUID, out List<ISixnetEventHandler> eventHandlers) || eventHandlers == null)
             {
                 eventHandlers = new List<ISixnetEventHandler>();
@@ -836,18 +836,18 @@ namespace Sixnet.Development.Events
         /// <param name="handlerExecutorName"></param>
         internal static Func<object, CancellationToken, Task> GetEventHandlerExecutor(Type eventType, Type handlerType, string handlerExecutorName)
         {
-            SixnetDirectThrower.ThrowSixnetExceptionIf(handlerType == null, $"{nameof(handlerType)} is null");
-            SixnetDirectThrower.ThrowSixnetExceptionIf(string.IsNullOrWhiteSpace(handlerExecutorName), $"{nameof(handlerExecutorName)} is null or empty");
+            SixnetThrower.ThrowSixnetExceptionIf(handlerType == null, $"{nameof(handlerType)} is null");
+            SixnetThrower.ThrowSixnetExceptionIf(string.IsNullOrWhiteSpace(handlerExecutorName), $"{nameof(handlerExecutorName)} is null or empty");
 
-            var handler = SixnetContainer.GetInstance(handlerType);
-            SixnetDirectThrower.ThrowSixnetExceptionIf(handler == null, $"Can't resolve {handlerType.FullName}");
+            var handler = SixnetApp.GetInstance(handlerType);
+            SixnetThrower.ThrowSixnetExceptionIf(handler == null, $"Can't resolve {handlerType.FullName}");
 
             var executorMember = handler.GetType().GetMethods().FirstOrDefault(c =>
             {
                 var memberParameters = c.GetParameters();
                 return !memberParameters.IsNullOrEmpty() && eventType == memberParameters.First().ParameterType;
             });
-            SixnetDirectThrower.ThrowSixnetExceptionIf(executorMember == null, $"Not found {handlerExecutorName} in {handlerType.FullName} for event {eventType.FullName}");
+            SixnetThrower.ThrowSixnetExceptionIf(executorMember == null, $"Not found {handlerExecutorName} in {handlerType.FullName} for event {eventType.FullName}");
 
             var parameters = executorMember.GetParameters();
             var returnType = executorMember.ReturnType;
@@ -885,7 +885,7 @@ namespace Sixnet.Development.Events
                 }
             }
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(handlerExeutor == null, $"{handlerExecutorName} not an event handling method ");
+            SixnetThrower.ThrowSixnetExceptionIf(handlerExeutor == null, $"{handlerExecutorName} not an event handling method ");
             return handlerExeutor;
         }
 

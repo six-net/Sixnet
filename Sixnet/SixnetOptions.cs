@@ -18,9 +18,9 @@ using Sixnet.Logging;
 using Sixnet.MQ;
 using Sixnet.Net.Email;
 using Sixnet.Net.Sms;
-using Sixnet.Security.Authentication;
 using Sixnet.Security.Authorization;
 using Sixnet.Security.Cryptography;
+using Sixnet.Security.Jwt;
 using Sixnet.Serialization.Json;
 using Sixnet.Threading.Locking;
 using Sixnet.Validation;
@@ -497,27 +497,27 @@ namespace Sixnet
 
         #endregion
 
-        #region Configure authentication
+        #region Configure Jwt
 
-        Action<SixnetAuthenticationOptions> _configureAuthenticationAction;
+        Action<SixnetJwtOptions> _configureJwtAction;
 
         /// <summary>
-        /// Register configure authentication action
+        /// Register configure jwt action
         /// </summary>
-        public SixnetOptions ConfigureAuthentication(Action<SixnetAuthenticationOptions> configure, bool toFirst = false)
+        public SixnetOptions ConfigureJwt(Action<SixnetJwtOptions> configure, bool toFirst = false)
         {
-            _configureAuthenticationAction = toFirst
-                ? configure + _configureAuthenticationAction
-                : _configureAuthenticationAction + configure;
+            _configureJwtAction = toFirst
+                ? configure + _configureJwtAction
+                : _configureJwtAction + configure;
             return this;
         }
 
         /// <summary>
-        /// Invoke the registered configure authentication action
+        /// Invoke the registered configure jwt action
         /// </summary>
-        internal void InvokeConfigureAuthentication(SixnetAuthenticationOptions options)
+        internal void InvokeConfigureJwt(SixnetJwtOptions options)
         {
-            _configureAuthenticationAction?.Invoke(options);
+            _configureJwtAction?.Invoke(options);
         }
 
         #endregion
@@ -655,7 +655,7 @@ namespace Sixnet
         /// <returns></returns>
         internal SixnetOptionsStyle GetOptionsStyle(Type optionsType)
         {
-            SixnetDirectThrower.ThrowArgNullIf(optionsType == null, nameof(optionsType));
+            SixnetThrower.ThrowArgNullIf(optionsType == null, nameof(optionsType));
             var typeGuid = optionsType.GUID;
             if (_optionsStyles.ContainsKey(typeGuid))
             {

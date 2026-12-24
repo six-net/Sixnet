@@ -35,7 +35,7 @@ namespace Sixnet.Net.Sms
         /// <returns></returns>
         public static List<SendSmsResult> Send(IEnumerable<SendSmsParameter> parameters)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameters.IsNullOrEmpty(), nameof(parameters));
+            SixnetThrower.ThrowArgNullIf(parameters.IsNullOrEmpty(), nameof(parameters));
 
             var smsOptions = GetSmsOptions();
             SmsAccount smsAccount = null;
@@ -70,7 +70,7 @@ namespace Sixnet.Net.Sms
         /// <returns></returns>
         public static SendSmsResult Send(SendSmsParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
             return Send(new SendSmsParameter[1] { parameter })?.FirstOrDefault();
         }
 
@@ -129,8 +129,8 @@ namespace Sixnet.Net.Sms
         /// <returns></returns>
         public static SendSmsResult Send(SmsAccount account, SendSmsParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(account == null, nameof(account));
-            SixnetDirectThrower.ThrowArgNullIf(parameter != null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(account == null, nameof(account));
+            SixnetThrower.ThrowArgNullIf(parameter != null, nameof(parameter));
 
             var smsProvider = GetSmsProvider();
             return Execute(account, parameter, smsProvider.Send);
@@ -166,7 +166,7 @@ namespace Sixnet.Net.Sms
         /// <returns>Return receive sms result</returns>
         public static ReceiveSmsResult Receive(ReceiveSmsParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
 
             var smsProvider = GetSmsProvider();
             var smsOptions = GetSmsOptions();
@@ -322,8 +322,8 @@ namespace Sixnet.Net.Sms
 
         static SendSmsParameter GetSmsParameter(SixnetMessageTemplate template, SixnetMessageInfo message, IEnumerable<string> mobiles)
         {
-            SixnetDirectThrower.ThrowArgNullIf(message == null, nameof(message));
-            SixnetDirectThrower.ThrowArgNullIf(mobiles.IsNullOrEmpty(), nameof(mobiles));
+            SixnetThrower.ThrowArgNullIf(message == null, nameof(message));
+            SixnetThrower.ThrowArgNullIf(mobiles.IsNullOrEmpty(), nameof(mobiles));
 
             // Parameters
             var parameterDict = message.Data?.ToStringDictionary();
@@ -333,7 +333,7 @@ namespace Sixnet.Net.Sms
             var contentResolveResult = SixnetMessager.ResolveTemplate(template.Content, templateParameters);
             if (!contentResolveResult.Success || string.IsNullOrWhiteSpace(contentResolveResult.ErrorParameterName))
             {
-                SixnetDirectThrower.ThrowInvalidOperationIf(!string.IsNullOrWhiteSpace(contentResolveResult.ErrorParameterName)
+                SixnetThrower.ThrowInvalidOperationIf(!string.IsNullOrWhiteSpace(contentResolveResult.ErrorParameterName)
                     , $"Not set '{contentResolveResult.ErrorParameterName}' value in the sms template");
             }
 
@@ -377,8 +377,8 @@ namespace Sixnet.Net.Sms
         /// <returns></returns>
         static ISixnetSmsProvider GetSmsProvider()
         {
-            var smsProvider = SixnetContainer.GetInstance<ISixnetSmsProvider>();
-            SixnetDirectThrower.ThrowSixnetExceptionIf(smsProvider == null, "Not set sms provider");
+            var smsProvider = SixnetApp.GetInstance<ISixnetSmsProvider>();
+            SixnetThrower.ThrowSixnetExceptionIf(smsProvider == null, "Not set sms provider");
             return smsProvider;
         }
 
@@ -389,11 +389,11 @@ namespace Sixnet.Net.Sms
         /// <returns></returns>
         static SmsAccount GetSmsAccount(SixnetSmsOptions smsOptions, SmsParameter smsParameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(smsParameter == null, nameof(smsParameter));
+            SixnetThrower.ThrowArgNullIf(smsParameter == null, nameof(smsParameter));
 
             var smsAccount = smsOptions?.GetSmsAccount(smsParameter) ?? smsOptions.Account;
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(smsAccount == null, "No set sms account");
+            SixnetThrower.ThrowSixnetExceptionIf(smsAccount == null, "No set sms account");
 
             return smsAccount;
         }
@@ -404,7 +404,7 @@ namespace Sixnet.Net.Sms
         /// <returns></returns>
         static SixnetSmsOptions GetSmsOptions()
         {
-            return SixnetContainer.GetOptions<SixnetSmsOptions>() ?? _defaultSmsOptions;
+            return SixnetApp.GetOptions<SixnetSmsOptions>() ?? _defaultSmsOptions;
         }
 
         #endregion

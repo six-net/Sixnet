@@ -49,7 +49,7 @@ namespace Sixnet.Development.Data.Database
         /// <returns></returns>
         public virtual async Task<SixnetQueryDatabaseStatement> GenerateDatabaseQueryStatementAsync(SixnetMultipleDatabaseCommand command)
         {
-            SixnetDirectThrower.ThrowArgNullIf(command?.DataCommands.IsNullOrEmpty() ?? true, "Not set any data command");
+            SixnetThrower.ThrowArgNullIf(command?.DataCommands.IsNullOrEmpty() ?? true, "Not set any data command");
 
             //create context
             var context = new SixnetDataCommandResolveContext(command.Connection, null);
@@ -203,7 +203,7 @@ namespace Sixnet.Development.Data.Database
         /// <returns></returns>
         public virtual async Task<List<SixnetExecutionDatabaseStatement>> GenerateDatabaseExecutionStatementsAsync(SixnetMultipleDatabaseCommand command)
         {
-            SixnetDirectThrower.ThrowArgNullIf(command?.DataCommands.IsNullOrEmpty() ?? true, "Data commands is null or empty");
+            SixnetThrower.ThrowArgNullIf(command?.DataCommands.IsNullOrEmpty() ?? true, "Data commands is null or empty");
 
             var statements = new List<SixnetExecutionDatabaseStatement>();
             var batchExecutionConfig = SixnetDataManager.GetBatchSetting(DatabaseType)
@@ -393,7 +393,7 @@ namespace Sixnet.Development.Data.Database
             var migrationInfo = command.MigrationInfo;
             if (migrationInfo.Schemas.IsNullOrEmpty())
             {
-                var dataOptions = SixnetContainer.GetOptions<SixnetDataOptions>();
+                var dataOptions = SixnetApp.GetOptions<SixnetDataOptions>();
                 migrationInfo.Schemas = [dataOptions.GetDatabaseDefaultSchema(command.Connection)];
             }
 
@@ -858,7 +858,7 @@ namespace Sixnet.Development.Data.Database
                 case SixnetQueryableFromType.ConstantValue:
 
                     var constantValues = SixnetReflecter.Collections.ResolveCollection(originalQueryable.Info.TargetConstantValue as IEnumerable);
-                    SixnetDirectThrower.ThrowNotSupportIf(constantValues == null, "Target value is not supported");
+                    SixnetThrower.ThrowNotSupportIf(constantValues == null, "Target value is not supported");
 
                     var parameterNames = new List<string>();
                     foreach (var val in constantValues)
@@ -1591,7 +1591,7 @@ namespace Sixnet.Development.Data.Database
             {
                 formatedFieldName = FormatConditionalField(context, queryable, queryableLocation, conditionalDataField, criterionOperator, tablePetName, formatterName);
             }
-            SixnetDirectThrower.ThrowInvalidOperationIf(string.IsNullOrWhiteSpace(formatedFieldName), $"Invalid for {field.GetType()}");
+            SixnetThrower.ThrowInvalidOperationIf(string.IsNullOrWhiteSpace(formatedFieldName), $"Invalid for {field.GetType()}");
 
             var hasFormat = formatSetting != null;
             if (hasFormat)

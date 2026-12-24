@@ -3,12 +3,12 @@
 using System.Data;
 using System.Globalization;
 using System.IO;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Xml;
-
 using Sixnet.Development.Data;
 using Sixnet.Development.Data.Command;
-using Sixnet.Development.Data.Database;
 using Sixnet.Development.Data.Field;
 using Sixnet.Development.Entity;
 using Sixnet.Exceptions;
@@ -375,10 +375,10 @@ namespace System.Collections.Generic
             {
                 return new List<SixnetCascadingValue<TValue>>(0);
             }
-            SixnetDirectThrower.ThrowArgNullIf(topDataFilter == null, nameof(topDataFilter));
-            SixnetDirectThrower.ThrowArgNullIf(labelSelector == null, nameof(labelSelector));
-            SixnetDirectThrower.ThrowArgNullIf(valueSelector == null, nameof(valueSelector));
-            SixnetDirectThrower.ThrowArgNullIf(parentValueSelector == null, nameof(parentValueSelector));
+            SixnetThrower.ThrowArgNullIf(topDataFilter == null, nameof(topDataFilter));
+            SixnetThrower.ThrowArgNullIf(labelSelector == null, nameof(labelSelector));
+            SixnetThrower.ThrowArgNullIf(valueSelector == null, nameof(valueSelector));
+            SixnetThrower.ThrowArgNullIf(parentValueSelector == null, nameof(parentValueSelector));
 
             var topDatas = datas.Where(topDataFilter).OrderBy(c => sequenceSelector?.Invoke(c) ?? 0).ToList();
             if (topDatas.IsNullOrEmpty())
@@ -469,8 +469,8 @@ namespace System.Collections.Generic
             {
                 return new List<SixnetNameValue<TValue>>(0);
             }
-            SixnetDirectThrower.ThrowArgNullIf(nameSelector == null, nameof(nameSelector));
-            SixnetDirectThrower.ThrowArgNullIf(valueSelector == null, nameof(valueSelector));
+            SixnetThrower.ThrowArgNullIf(nameSelector == null, nameof(nameSelector));
+            SixnetThrower.ThrowArgNullIf(valueSelector == null, nameof(valueSelector));
 
             return datas.Select(c => new SixnetNameValue<TValue>()
             {

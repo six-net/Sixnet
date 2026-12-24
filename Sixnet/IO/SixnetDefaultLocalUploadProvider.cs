@@ -20,9 +20,9 @@ namespace Sixnet.IO
         /// <returns></returns>
         public SixnetUploadResult Upload(SixnetUploadParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
-            SixnetDirectThrower.ThrowArgErrorIf(parameter.Files.IsNullOrEmpty(), "Files is null or empty");
-            var fileOptions = SixnetContainer.GetOptions<SixnetFileOptions>();
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgErrorIf(parameter.Files.IsNullOrEmpty(), "Files is null or empty");
+            var fileOptions = SixnetApp.GetOptions<SixnetFileOptions>();
             return SixnetUploadResult.SuccessResult(parameter.Files.Select(f => SaveFile(f, fileOptions, parameter.Setting)));
         }
 
@@ -33,10 +33,10 @@ namespace Sixnet.IO
         /// <returns></returns>
         public async Task<SixnetUploadResult> UploadAsync(SixnetUploadParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
-            SixnetDirectThrower.ThrowArgErrorIf(parameter.Files.IsNullOrEmpty(), "Files is null or empty");
+            SixnetThrower.ThrowArgNullIf(parameter == null, nameof(parameter));
+            SixnetThrower.ThrowArgErrorIf(parameter.Files.IsNullOrEmpty(), "Files is null or empty");
 
-            var fileOptions = SixnetContainer.GetOptions<SixnetFileOptions>();
+            var fileOptions = SixnetApp.GetOptions<SixnetFileOptions>();
             var uploadTasks = parameter.Files.Select(f => SaveFileAsync(f, fileOptions, parameter.Setting));
             return SixnetUploadResult.SuccessResult(await Task.WhenAll(uploadTasks).ConfigureAwait(false));
         }
@@ -52,12 +52,12 @@ namespace Sixnet.IO
         /// <returns></returns>
         public List<string> StoreUploadedFile(SixnetStoreUploadedFileParameter parameter)
         {
-            SixnetDirectThrower.ThrowArgNullIf(parameter?.RelativeFilePaths.IsNullOrEmpty() ?? true, nameof(SixnetStoreUploadedFileParameter.RelativeFilePaths));
+            SixnetThrower.ThrowArgNullIf(parameter?.RelativeFilePaths.IsNullOrEmpty() ?? true, nameof(SixnetStoreUploadedFileParameter.RelativeFilePaths));
             var fileSetting = SixnetFileManager.GetFileSetting(parameter.FileObjectName);
 
             if (fileSetting.UploadToTempFirst)
             {
-                var fileOptions = SixnetContainer.GetOptions<SixnetFileOptions>();
+                var fileOptions = SixnetApp.GetOptions<SixnetFileOptions>();
                 var uploadRootPath = GetUploadRootPath(fileOptions, fileSetting);
                 (var storeRelativePath, var storePath) = GetStorePath(parameter.FileObjectName, fileOptions, fileSetting);
                 var storedFiles = new List<string>();
@@ -135,8 +135,8 @@ namespace Sixnet.IO
         /// <returns></returns>
         SixnetUploadFileResult HandleFile(SixnetUploadFile file, SixnetFileOptions fileOptions, SixnetFileSetting fileSetting)
         {
-            SixnetDirectThrower.ThrowArgNullIf(fileSetting == null, nameof(fileSetting));
-            SixnetDirectThrower.ThrowArgNullIf(file == null, nameof(file));
+            SixnetThrower.ThrowArgNullIf(fileSetting == null, nameof(fileSetting));
+            SixnetThrower.ThrowArgNullIf(file == null, nameof(file));
 
             #region save path
 
@@ -180,7 +180,8 @@ namespace Sixnet.IO
                 RelativePath = relativePath,
                 UploadDate = DateTimeOffset.Now,
                 OriginalFileName = file.FileName,
-                Location = SixnetUploadLocation.Local
+                Location = SixnetUploadLocation.Local,
+                FileObjectName = file.ObjectName
             };
         }
 

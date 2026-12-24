@@ -8,6 +8,7 @@ using System.Threading;
 
 using Sixnet.DependencyInjection;
 using Sixnet.IO;
+using Sixnet.Model;
 using Sixnet.Serialization.Json;
 
 namespace Sixnet.Net.Http
@@ -70,7 +71,7 @@ namespace Sixnet.Net.Http
         /// <returns>Return a http client</returns>
         static HttpClient GetHttpClient(string clientConfigName = "")
         {
-            var httpClientFactory = SixnetContainer.GetInstance<IHttpClientFactory>();
+            var httpClientFactory = SixnetApp.GetInstance<IHttpClientFactory>();
             if (string.IsNullOrWhiteSpace(clientConfigName) || httpClientFactory == null)
             {
                 if (DefaultHttpClient != null)
@@ -94,6 +95,8 @@ namespace Sixnet.Net.Http
 
         #region Send
 
+        #region Send
+
         /// <summary>
         /// Send http request
         /// </summary>
@@ -101,7 +104,9 @@ namespace Sixnet.Net.Http
         /// <returns>Return the http response message</returns>
         public static HttpResponseMessage Send(SixnetHttpRequestOptions httpRequestOptions)
         {
-            return SendAsync(httpRequestOptions).Result;
+            var httpClient = GetHttpClient(httpRequestOptions?.HttpClientConfigName);
+            httpRequestOptions = HandleHttpRequestOptions(httpClient, httpRequestOptions);
+            return httpClient.Send(httpRequestOptions.HttpRequestMessage, httpRequestOptions.HttpCompletionOption, httpRequestOptions.CancellationToken);
         }
 
         /// <summary>
@@ -115,33 +120,33 @@ namespace Sixnet.Net.Http
         /// <param name="token">Token</param>
         /// <param name="files">Files</param>
         /// <param name="completionOption">Completion option</param>
-        /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Return thee http response message</returns>
-        static HttpResponseMessage Send(HttpMethod httpMethod, string httpClientConfigName, string url, IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, IDictionary<string, byte[]> files, HttpCompletionOption completionOption, CancellationToken cancellationToken)
+        static HttpResponseMessage Send(HttpMethod httpMethod, string httpClientConfigName, string url
+            , IDictionary<string, string> parameters, IDictionary<string, string> headers, string token
+            , IDictionary<string, byte[]> files, HttpCompletionOption completionOption)
         {
-            return SendAsync(httpMethod, httpClientConfigName, url, parameters, headers, token, files, completionOption, cancellationToken).Result;
+            var httpRequestMessage = new HttpRequestMessage()
+            {
+                Method = httpMethod,
+                RequestUri = string.IsNullOrWhiteSpace(url) ? null : new Uri(url, UriKind.RelativeOrAbsolute),
+            };
+            return Send(new SixnetHttpRequestOptions()
+            {
+                HttpClientConfigName = httpClientConfigName,
+                HttpCompletionOption = completionOption,
+                Parameters = parameters,
+                Headers = headers,
+                Files = files,
+                Token = token,
+                HttpRequestMessage = httpRequestMessage
+            });
         }
 
         #endregion
 
-        #region Get
+        #endregion
 
-        /// <summary>
-        /// Send a GET request to the specified Uri with an HTTP completion option and a
-        /// cancellation token as an asynchronous operation.
-        /// </summary>
-        /// <param name="httpClientConfigName">Http client config name</param>
-        /// <param name="url">Request url</param>
-        /// <param name="parameters">Parameters</param>
-        /// <param name="headers">Headers</param>
-        /// <param name="token">Token</param>
-        /// <param name="completionOption">Completion option</param>
-        /// <param name="cancellationToken">Cancellation token</param>
-        /// <returns>Return the http response message</returns>
-        public static HttpResponseMessage Get(string httpClientConfigName, string url, IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, HttpCompletionOption completionOption, CancellationToken cancellationToken)
-        {
-            return Send(HttpMethod.Get, httpClientConfigName, url, parameters, headers, token, null, completionOption, cancellationToken);
-        }
+        #region Get
 
         /// <summary>
         /// Send a GET request to the specified Uri with an HTTP completion option
@@ -155,7 +160,7 @@ namespace Sixnet.Net.Http
         /// <returns>Return the http response message</returns>
         public static HttpResponseMessage Get(string httpClientConfigName, string url, IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, HttpCompletionOption completionOption)
         {
-            return Get(httpClientConfigName, url, parameters, headers, token, completionOption, CancellationToken.None);
+            return Get(httpClientConfigName, url, parameters, headers, token, completionOption);
         }
 
         /// <summary>
@@ -395,23 +400,6 @@ namespace Sixnet.Net.Http
         #region Delete
 
         /// <summary>
-        /// Send a DELETE request to the specified Uri with an HTTP completion option and a
-        /// cancellation token as an asynchronous operation.
-        /// </summary>
-        /// <param name="httpClientConfigName">Http client config name</param>
-        /// <param name="url">Request url</param>
-        /// <param name="parameters">Parameters</param>
-        /// <param name="headers">Headers</param>
-        /// <param name="token">Token</param>
-        /// <param name="completionOption">Completion option</param>
-        /// <param name="cancellationToken">Cancellation token</param>
-        /// <returns>Return the http response message</returns>
-        public static HttpResponseMessage Delete(string httpClientConfigName, string url, IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, HttpCompletionOption completionOption, CancellationToken cancellationToken)
-        {
-            return Send(HttpMethod.Delete, httpClientConfigName, url, parameters, headers, token, null, completionOption, cancellationToken);
-        }
-
-        /// <summary>
         /// Send a DELETE request to the specified Uri with an HTTP completion option
         /// </summary>
         /// <param name="httpClientConfigName">Http client config name</param>
@@ -423,7 +411,7 @@ namespace Sixnet.Net.Http
         /// <returns>Return the http response message</returns>
         public static HttpResponseMessage Delete(string httpClientConfigName, string url, IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, HttpCompletionOption completionOption)
         {
-            return Delete(httpClientConfigName, url, parameters, headers, token, completionOption, CancellationToken.None);
+            return Delete(httpClientConfigName, url, parameters, headers, token, completionOption);
         }
 
         /// <summary>
@@ -575,25 +563,9 @@ namespace Sixnet.Net.Http
         /// <param name="completionOption">Completion option</param>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Return the http response message</returns>
-        public static HttpResponseMessage Post(string httpClientConfigName, string url, IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, IDictionary<string, byte[]> files, HttpCompletionOption completionOption, CancellationToken cancellationToken)
-        {
-            return Send(HttpMethod.Post, httpClientConfigName, url, parameters, headers, token, files, completionOption, cancellationToken);
-        }
-
-        /// <summary>
-        /// Send a POST request
-        /// </summary>
-        /// <param name="httpClientConfigName">Http client config name</param>
-        /// <param name="url">Request url</param>
-        /// <param name="parameters">Parameters</param>
-        /// <param name="headers">Headers</param>
-        /// <param name="token">Token</param>
-        /// <param name="files">Files</param>
-        /// <param name="completionOption">Completion option</param>
-        /// <returns>Return the http response message</returns>
         public static HttpResponseMessage Post(string httpClientConfigName, string url, IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, IDictionary<string, byte[]> files, HttpCompletionOption completionOption)
         {
-            return Post(httpClientConfigName, url, parameters, headers, token, files, completionOption, CancellationToken.None);
+            return Send(HttpMethod.Post, httpClientConfigName, url, parameters, headers, token, files, completionOption);
         }
 
         /// <summary>
@@ -701,12 +673,12 @@ namespace Sixnet.Net.Http
         /// </summary>
         /// <param name="httpClientConfigName">Http client config name</param>
         /// <param name="url">Url</param>
-        /// <param name="jsonData">Json data</param>
+        /// <param name="json">Json</param>
         /// <param name="token">Token</param>
         /// <returns>Return the http response message</returns>
-        public static HttpResponseMessage PostJson(string httpClientConfigName, string url, string jsonData, string token = "")
+        public static HttpResponseMessage PostJson(string httpClientConfigName, string url, string json, string token = "")
         {
-            var content = new StringContent(jsonData, Encoding.UTF8);
+            var content = new StringContent(json, Encoding.UTF8);
             content.Headers.ContentType = new MediaTypeWithQualityHeaderValue("application/json");
             return Send(new SixnetHttpRequestOptions()
             {
@@ -727,12 +699,12 @@ namespace Sixnet.Net.Http
         /// </summary>
         /// <param name="httpClientConfigName">Http client config name</param>
         /// <param name="url">Url</param>
-        /// <param name="jsonData">Json data</param>
+        /// <param name="json">Json</param>
         /// <param name="token">Token</param>
         /// <returns>Return the http response message</returns>
-        public static TResult PostJson<TResult>(string httpClientConfigName, string url, string jsonData, string token = "")
+        public static TResult PostJson<TResult>(string httpClientConfigName, string url, string json, string token = "")
         {
-            var response = PostJson(httpClientConfigName, url, jsonData, token);
+            var response = PostJson(httpClientConfigName, url, json, token);
             var valueAsString = ReadResponseString(response);
             if (string.IsNullOrWhiteSpace(valueAsString))
             {
@@ -745,24 +717,24 @@ namespace Sixnet.Net.Http
         /// Send a POST request using JSON data
         /// </summary>
         /// <param name="url">Url</param>
-        /// <param name="jsonData">Json data</param>
+        /// <param name="json">Json</param>
         /// <param name="token">Token</param>
         /// <returns>Return the http response message</returns>
-        public static HttpResponseMessage PostJson(string url, string jsonData, string token = "")
+        public static HttpResponseMessage PostJson(string url, string json, string token = "")
         {
-            return PostJson(string.Empty, url, jsonData, token);
+            return PostJson(string.Empty, url, json, token);
         }
 
         /// <summary>
         /// Send a POST request using JSON data
         /// </summary>
         /// <param name="url">Url</param>
-        /// <param name="jsonData">Json data</param>
+        /// <param name="json">Json</param>
         /// <param name="token">Token</param>
         /// <returns>Return the http response message</returns>
-        public static TResult PostJson<TResult>(string url, string jsonData, string token = "")
+        public static TResult PostJson<TResult>(string url, string json, string token = "")
         {
-            return PostJson<TResult>(string.Empty, url, jsonData, token);
+            return PostJson<TResult>(string.Empty, url, json, token);
         }
 
         /// <summary>
@@ -773,12 +745,12 @@ namespace Sixnet.Net.Http
         /// <returns>Return http response message</returns>
         public static HttpResponseMessage PostJson(string url, object data, string token = "")
         {
-            string jsonData = string.Empty;
+            string json = string.Empty;
             if (data != null)
             {
-                jsonData = SixnetJsonSerializer.Serialize(data);
+                json = SixnetJsonSerializer.Serialize(data);
             }
-            return PostJson(url, jsonData, token);
+            return PostJson(url, json, token);
         }
 
         /// <summary>
@@ -789,12 +761,12 @@ namespace Sixnet.Net.Http
         /// <returns>Return http response message</returns>
         public static TResult PostJson<TResult>(string url, object data, string token = "")
         {
-            string jsonData = string.Empty;
+            string json = string.Empty;
             if (data != null)
             {
-                jsonData = SixnetJsonSerializer.Serialize(data);
+                json = SixnetJsonSerializer.Serialize(data);
             }
-            return PostJson<TResult>(url, jsonData, token);
+            return PostJson<TResult>(url, json, token);
         }
 
         /// <summary>
@@ -871,26 +843,74 @@ namespace Sixnet.Net.Http
             return Upload(string.Empty, url, file, parameters, headers, token);
         }
 
+        /// <summary>
+        /// Upload file by POST
+        /// </summary>
+        /// <param name="httpClientConfigName">httpClientConfigName</param>
+        /// <param name="url">Url</param>
+        /// <param name="files">Files</param>
+        /// <param name="headers">Headers</param>
+        /// <param name="token">Token</param>
+        /// <returns>Return upload result</returns>
+        public static SixnetUploadResult Upload(string httpClientConfigName, string url, SixnetRemoteUploadParameter files, IDictionary<string, string> headers = null, string token = "")
+        {
+            var httpRequestMessage = new HttpRequestMessage()
+            {
+                Method = HttpMethod.Post,
+                RequestUri = string.IsNullOrWhiteSpace(url) ? null : new Uri(url, UriKind.RelativeOrAbsolute),
+                Content = files.ToMultipartFormData()
+            };
+            var response = Send(new SixnetHttpRequestOptions()
+            {
+                HttpClientConfigName = httpClientConfigName,
+                HttpCompletionOption = HttpCompletionOption.ResponseHeadersRead,
+                Headers = headers,
+                Token = token,
+                HttpRequestMessage = httpRequestMessage
+            });
+            var valueAsString = ReadResponseString(response);
+            var result = SixnetJsonSerializer.Deserialize<SixnetResult<List<SixnetUploadFileResult>>>(valueAsString);
+            result?.Data?.ForEach(file =>
+            {
+                file.Location = SixnetUploadLocation.Remote;
+            });
+            return new SixnetUploadResult()
+            {
+                Files = result?.Data,
+                Success = result?.Success ?? false,
+                Message = result?.Message,
+                Code = result?.Code,
+            };
+        }
+
+        /// <summary>
+        /// Upload file by POST
+        /// </summary>
+        /// <param name="url">Url</param>
+        /// <param name="files">Files</param>
+        /// <param name="headers">Headers</param>
+        /// <param name="token">Token</param>
+        /// <returns>Return upload result</returns>
+        public static SixnetUploadResult Upload(string url, SixnetRemoteUploadParameter files, IDictionary<string, string> headers = null, string token = "")
+        {
+            return Upload(string.Empty, url, files, headers, token);
+        }
+
+        /// <summary>
+        /// Upload file by POST
+        /// </summary>
+        /// <param name="url">Url</param>
+        /// <param name="files">Files</param>
+        /// <param name="token">Token</param>
+        /// <returns>Return upload result</returns>
+        public static SixnetUploadResult Upload(string url, SixnetRemoteUploadParameter files, string token = "")
+        {
+            return Upload(url, files, null, token);
+        }
+
         #endregion
 
         #region Put
-
-        /// <summary>
-        /// Send a PUT request with a cancellation token as an asynchronous operation.
-        /// </summary>
-        /// <param name="httpClientConfigName">Http client config name</param>
-        /// <param name="url">Request url</param>
-        /// <param name="parameters">Parameters</param>
-        /// <param name="headers">Headers</param>
-        /// <param name="token">Token</param>
-        /// <param name="files">Files</param>
-        /// <param name="completionOption">Completion option</param>
-        /// <param name="cancellationToken">Cancellation token</param>
-        /// <returns>Return the http response message</returns>
-        public static HttpResponseMessage Put(string httpClientConfigName, string url, IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, IDictionary<string, byte[]> files, HttpCompletionOption completionOption, CancellationToken cancellationToken)
-        {
-            return Send(HttpMethod.Put, httpClientConfigName, url, parameters, headers, token, files, completionOption, cancellationToken);
-        }
 
         /// <summary>
         /// Send a PUT request
@@ -905,7 +925,7 @@ namespace Sixnet.Net.Http
         /// <returns>Return the http response message</returns>
         public static HttpResponseMessage Put(string httpClientConfigName, string url, IDictionary<string, string> parameters, IDictionary<string, string> headers, string token, IDictionary<string, byte[]> files, HttpCompletionOption completionOption)
         {
-            return Put(httpClientConfigName, url, parameters, headers, token, files, completionOption, CancellationToken.None);
+            return Put(httpClientConfigName, url, parameters, headers, token, files, completionOption);
         }
 
         /// <summary>

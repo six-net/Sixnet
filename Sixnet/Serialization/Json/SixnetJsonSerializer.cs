@@ -43,7 +43,7 @@ namespace Sixnet.Serialization.Json
         /// <returns></returns>
         static ISixnetJsonSerializationProvider GetJsonSerializationProvider()
         {
-            return SixnetContainer.GetInstance<ISixnetJsonSerializationProvider>() ?? _defaultJsonSerializationProvider;
+            return SixnetApp.GetInstance<ISixnetJsonSerializationProvider>() ?? _defaultJsonSerializationProvider;
         }
 
         /// <summary>
@@ -55,7 +55,7 @@ namespace Sixnet.Serialization.Json
         {
             if (configure == null)
             {
-                return SixnetContainer.GetOptions<SixnetJsonSerializationOptions>();
+                return SixnetApp.GetOptions<SixnetJsonSerializationOptions>();
             }
             else
             {

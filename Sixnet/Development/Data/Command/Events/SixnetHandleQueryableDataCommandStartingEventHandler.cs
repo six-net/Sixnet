@@ -94,7 +94,7 @@ namespace Sixnet.Development.Data.Command.Events
         /// <returns></returns>
         static ISixnetQueryable FilterData(SixnetDataOptions dataOptions, SixnetQueryableFilterContext context)
         {
-            SixnetDirectThrower.ThrowArgNullIf(context?.OriginalQueryable is null, nameof(SixnetQueryableFilterContext.OriginalQueryable));
+            SixnetThrower.ThrowArgNullIf(context?.OriginalQueryable is null, nameof(SixnetQueryableFilterContext.OriginalQueryable));
             var originalQueryable = context.OriginalQueryable;
             var modelType = originalQueryable.GetModelType();
 
@@ -281,7 +281,7 @@ namespace Sixnet.Development.Data.Command.Events
         /// <returns></returns>
         internal static ISixnetCondition GetDataFilter(SixnetDataOptions options, SixnetQueryableFilterContext context)
         {
-            SixnetDirectThrower.ThrowArgNullIf(context == null, nameof(context));
+            SixnetThrower.ThrowArgNullIf(context == null, nameof(context));
 
             if (context.OriginalQueryable == null)
             {

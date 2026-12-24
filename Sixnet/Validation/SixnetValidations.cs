@@ -869,7 +869,7 @@ namespace Sixnet.Validation
         /// <returns></returns>
         public static Dictionary<string, List<ISixnetValidation>> GetTypeValidations(Type type)
         {
-            SixnetDirectThrower.ThrowArgNullIf(type == null, nameof(type));
+            SixnetThrower.ThrowArgNullIf(type == null, nameof(type));
 
             if (_typeFullValidations.TryGetValue(type.FullName, out var fullValidations))
             {
@@ -879,7 +879,7 @@ namespace Sixnet.Validation
             {
                 _typeValidations.TryGetValue(type.FullName, out var validations);
                 validations ??= new Dictionary<string, List<ISixnetValidation>>();
-                var validationOptions = SixnetContainer.GetOptions<SixnetValidationOptions>();
+                var validationOptions = SixnetApp.GetOptions<SixnetValidationOptions>();
                 var useInheritance = validationOptions?.UseInheritance ?? true;
                 if (useInheritance && type.BaseType != null)
                 {

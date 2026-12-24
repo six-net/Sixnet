@@ -11,14 +11,14 @@ using Sixnet.Logging;
 using Sixnet.MQ;
 using Sixnet.Net.Email;
 using Sixnet.Net.Sms;
-using Sixnet.Security.Authentication;
 using Sixnet.Security.Authorization;
 using Sixnet.Security.Cryptography;
+using Sixnet.Security.Jwt;
 using Sixnet.Serialization.Json;
 using Sixnet.Threading.Locking;
 using Sixnet.Validation;
 
-namespace Sixnet.DependencyInjection
+namespace Sixnet
 {
     /// <summary>
     /// Sixnet configuration
@@ -81,9 +81,9 @@ namespace Sixnet.DependencyInjection
         public SixnetAuthorizationOptions Authorization { get; set; }
 
         /// <summary>
-        /// Gets or sets the authentication options 
+        /// Gets or sets the jwt options 
         /// </summary>
-        public SixnetAuthenticationOptions Authentication { get; set; }
+        public SixnetJwtOptions Jwt { get; set; }
 
         /// <summary>
         /// Gets or sets the unitofwork options

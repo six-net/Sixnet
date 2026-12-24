@@ -22,7 +22,7 @@ namespace Sixnet.Net.Email
         /// <returns></returns>
         public async Task<List<SixnetSendEmailResult>> SendAsync(SixnetEmailAccount account, IEnumerable<SixnetEmailInfo> emails)
         {
-            SixnetDirectThrower.ThrowArgNullIf(account == null, nameof(account));
+            SixnetThrower.ThrowArgNullIf(account == null, nameof(account));
 
             if (emails.IsNullOrEmpty())
             {
@@ -44,7 +44,7 @@ namespace Sixnet.Net.Email
         /// <returns></returns>
         public List<SixnetSendEmailResult> Send(SixnetEmailAccount account, IEnumerable<SixnetEmailInfo> emails)
         {
-            SixnetDirectThrower.ThrowArgNullIf(account == null, nameof(account));
+            SixnetThrower.ThrowArgNullIf(account == null, nameof(account));
 
             if (emails.IsNullOrEmpty())
             {

@@ -19,7 +19,7 @@ namespace Sixnet.Code
         /// <returns>Return the max number</returns>
         public static int GetMaximum(int numberLength)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(numberLength < 1 || numberLength > 9, "Number length must be between 1 to 9");
+            SixnetThrower.ThrowArgErrorIf(numberLength < 1 || numberLength > 9, "Number length must be between 1 to 9");
 
             if (numberLength == 9)
             {
@@ -41,7 +41,7 @@ namespace Sixnet.Code
         /// <returns>Return the minimum</returns>
         public static int GetMinimum(int numberLength)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(numberLength < 1 || numberLength > 10, "Number length must be between 1 to 10");
+            SixnetThrower.ThrowArgErrorIf(numberLength < 1 || numberLength > 10, "Number length must be between 1 to 10");
 
             if (numberLength == 1)
             {

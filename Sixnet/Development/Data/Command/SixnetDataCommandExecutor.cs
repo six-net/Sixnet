@@ -1689,7 +1689,7 @@ namespace Sixnet.Development.Command
         /// <returns></returns>
         static SixnetMultipleDatabaseCommand GetDatabaseMultipleCommand(SixnetDatabaseConnection connection, IEnumerable<SixnetDataCommand> commands, SixnetDataOperationOptions options)
         {
-            SixnetDirectThrower.ThrowArgNullIf(commands.IsNullOrEmpty(), $"{nameof(commands)} is null or empty");
+            SixnetThrower.ThrowArgNullIf(commands.IsNullOrEmpty(), $"{nameof(commands)} is null or empty");
 
             return SixnetDatabaseCommand.Create<SixnetMultipleDatabaseCommand>(connection, options, cmd =>
             {
@@ -1720,7 +1720,7 @@ namespace Sixnet.Development.Command
         /// <exception cref="ArgumentNullException"></exception>
         static void ValidateConnections(IEnumerable<SixnetDatabaseConnection> connections)
         {
-            SixnetDirectThrower.ThrowArgNullIf(connections.IsNullOrEmpty(), $"{nameof(connections)} is null or empty");
+            SixnetThrower.ThrowArgNullIf(connections.IsNullOrEmpty(), $"{nameof(connections)} is null or empty");
         }
 
         /// <summary>

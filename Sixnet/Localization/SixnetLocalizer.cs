@@ -152,7 +152,7 @@ namespace Sixnet.Localization
         /// <returns></returns>
         internal static bool IsLocalizeThrowMessage()
         {
-            return SixnetContainer.GetOptions<SixnetLocalizationOptions>()?.AutoLocalizeThrowMessage ?? false;
+            return SixnetApp.GetOptions<SixnetLocalizationOptions>()?.AutoLocalizeExceptionMessage ?? false;
         }
 
         /// <summary>
@@ -161,9 +161,8 @@ namespace Sixnet.Localization
         /// <returns></returns>
         static ISixnetStringLocalizer GetSixnetStringLocalizer()
         {
-            var localizer = SixnetContainer.GetInstance<ISixnetStringLocalizer>();
-            SixnetDirectThrower.ThrowSixnetExceptionIf(localizer == null, "Get sixnet string localizer failed.");
-            return localizer;
+            var localizer = SixnetApp.GetInstance<ISixnetStringLocalizer>();
+            return localizer == null ? throw new SixnetException($"Get sixnet string localizer failed") : localizer;
         }
 
         /// <summary>
@@ -173,9 +172,8 @@ namespace Sixnet.Localization
         /// <returns></returns>
         static ISixnetStringLocalizer<TResourceSource> GetSixnetStringLocalizer<TResourceSource>()
         {
-            var localizer = SixnetContainer.GetInstance<ISixnetStringLocalizer<TResourceSource>>();
-            SixnetDirectThrower.ThrowSixnetExceptionIf(localizer == null, "Get sixnet string localizer failed.");
-            return localizer;
+            var localizer = SixnetApp.GetInstance<ISixnetStringLocalizer<TResourceSource>>();
+            return localizer == null ? throw new SixnetException($"Get sixnet string localizer failed") : localizer;
         }
     }
 }

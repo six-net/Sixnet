@@ -9,6 +9,7 @@ using Sixnet.DependencyInjection;
 using Sixnet.Exceptions;
 using Sixnet.Security.Authentication;
 using Sixnet.Security.Cryptography;
+using Sixnet.Security.Jwt;
 using Sixnet.Session;
 
 namespace Sixnet.Token.Jwt
@@ -138,11 +139,11 @@ namespace Sixnet.Token.Jwt
         /// <returns></returns>
         public static SixnetJwtToken Create(IEnumerable<Claim> claims, Action<SixnetJwtSetting> configure = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(claims == null, nameof(claims));
+            SixnetThrower.ThrowArgNullIf(claims == null, nameof(claims));
 
-            var jwtSetting = SixnetContainer.GetOptions<SixnetAuthenticationOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
+            var jwtSetting = SixnetApp.GetOptions<SixnetJwtOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
             configure?.Invoke(jwtSetting);
-            SixnetDirectThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
+            SixnetThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
 
             return CreateTokenCore(claims, jwtSetting);
         }
@@ -155,11 +156,11 @@ namespace Sixnet.Token.Jwt
         /// <returns></returns>
         public static async Task<SixnetJwtToken> CreateAsync(IEnumerable<Claim> claims, Action<SixnetJwtSetting> configure = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(claims == null, nameof(claims));
+            SixnetThrower.ThrowArgNullIf(claims == null, nameof(claims));
 
-            var jwtSetting = SixnetContainer.GetOptions<SixnetAuthenticationOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
+            var jwtSetting = SixnetApp.GetOptions<SixnetJwtOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
             configure?.Invoke(jwtSetting);
-            SixnetDirectThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
+            SixnetThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
 
             return await CreateTokenCoreAsync(claims, jwtSetting);
         }
@@ -172,7 +173,7 @@ namespace Sixnet.Token.Jwt
         /// <returns></returns>
         public static SixnetJwtToken Create(SixnetUserInfo user, Action<SixnetJwtSetting> configure = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(user == null, nameof(user));
+            SixnetThrower.ThrowArgNullIf(user == null, nameof(user));
             return Create(user.GetClaims(), configure);
         }
 
@@ -184,7 +185,7 @@ namespace Sixnet.Token.Jwt
         /// <returns></returns>
         public static async Task<SixnetJwtToken> CreateAsync(SixnetUserInfo user, Action<SixnetJwtSetting> configure = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(user == null, nameof(user));
+            SixnetThrower.ThrowArgNullIf(user == null, nameof(user));
             return await CreateAsync(user.GetClaims(), configure);
         }
 
@@ -199,8 +200,8 @@ namespace Sixnet.Token.Jwt
         /// <returns></returns>
         async Task<SixnetUserInfo> ValidateRefreshTokenAsync(SixnetJwtSetting jwtSetting)
         {
-            SixnetDirectThrower.ThrowArgErrorIf(string.IsNullOrWhiteSpace(AccessToken), "Access token is null or empty");
-            SixnetDirectThrower.ThrowArgErrorIf(string.IsNullOrWhiteSpace(RefreshToken), "Refresh token is null or empty");
+            SixnetThrower.ThrowArgErrorIf(string.IsNullOrWhiteSpace(AccessToken), "Access token is null or empty");
+            SixnetThrower.ThrowArgErrorIf(string.IsNullOrWhiteSpace(RefreshToken), "Refresh token is null or empty");
 
             // Validate parameter
             var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSetting.IssuerSigningKey));
@@ -216,18 +217,18 @@ namespace Sixnet.Token.Jwt
             };
             var jwtTokenHandler = new JsonWebTokenHandler();
 
-            SixnetDirectThrower.ThrowSixnetExceptionIf(!jwtTokenHandler.CanReadToken(AccessToken), "Access token is incorrect");
-            SixnetDirectThrower.ThrowSixnetExceptionIf(!jwtTokenHandler.CanReadToken(RefreshToken), "RefreshToken token is incorrect");
+            SixnetThrower.ThrowSixnetExceptionIf(!jwtTokenHandler.CanReadToken(AccessToken), "Access token is incorrect");
+            SixnetThrower.ThrowSixnetExceptionIf(!jwtTokenHandler.CanReadToken(RefreshToken), "RefreshToken token is incorrect");
 
             var accessTokenResult = await jwtTokenHandler.ValidateTokenAsync(AccessToken, validateParameter).ConfigureAwait(false);
-            SixnetDirectThrower.ThrowSixnetExceptionIf(accessTokenResult.IsValid, "RefreshToken token is incorrect");
+            SixnetThrower.ThrowSixnetExceptionIf(accessTokenResult.IsValid, "RefreshToken token is incorrect");
 
             var refreshTokenResult = await jwtTokenHandler.ValidateTokenAsync(RefreshToken, validateParameter).ConfigureAwait(false);
-            SixnetDirectThrower.ThrowSixnetExceptionIf(refreshTokenResult.IsValid, "RefreshToken token is incorrect");
+            SixnetThrower.ThrowSixnetExceptionIf(refreshTokenResult.IsValid, "RefreshToken token is incorrect");
 
             var refreshTokenClaims = refreshTokenResult.Claims;
             refreshTokenClaims.TryGetValue(SixnetJwtClaimTypes.Role, out var refreshRoleValue);
-            SixnetDirectThrower.ThrowSixnetExceptionIf(string.Compare(refreshRoleValue?.ToString(), SixnetMD5Helper.Encrypt(AccessToken), true) != 0, "The RefreshToken and AccessToken do not match");
+            SixnetThrower.ThrowSixnetExceptionIf(string.Compare(refreshRoleValue?.ToString(), SixnetMD5Helper.Encrypt(AccessToken), true) != 0, "The RefreshToken and AccessToken do not match");
 
             var accessTokenClaims = accessTokenResult.Claims;
             var userInfo = SixnetUserInfo.GetUserFromClaims(accessTokenClaims?.Select(c => new Claim(c.Key, c.Value?.ToString())));
@@ -241,9 +242,9 @@ namespace Sixnet.Token.Jwt
         /// <returns></returns>
         public SixnetJwtToken Refresh(Action<SixnetJwtSetting> configure = null)
         {
-            var jwtSetting = SixnetContainer.GetOptions<SixnetAuthenticationOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
+            var jwtSetting = SixnetApp.GetOptions<SixnetJwtOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
             configure?.Invoke(jwtSetting);
-            SixnetDirectThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
+            SixnetThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
 
             var userInfo = ValidateRefreshTokenAsync(jwtSetting).Result;
             return CreateTokenCore(userInfo.GetClaims(), jwtSetting);
@@ -255,9 +256,9 @@ namespace Sixnet.Token.Jwt
         /// <returns></returns>
         public async Task<SixnetJwtToken> RefreshAsync(Action<SixnetJwtSetting> configure = null)
         {
-            var jwtSetting = SixnetContainer.GetOptions<SixnetAuthenticationOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
+            var jwtSetting = SixnetApp.GetOptions<SixnetJwtOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
             configure?.Invoke(jwtSetting);
-            SixnetDirectThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
+            SixnetThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
 
             var userInfo = await ValidateRefreshTokenAsync(jwtSetting).ConfigureAwait(false);
             return await CreateTokenCoreAsync(userInfo.GetClaims(), jwtSetting).ConfigureAwait(false);
@@ -274,11 +275,11 @@ namespace Sixnet.Token.Jwt
         /// <param name="configure"></param>
         public static void Destroy(SixnetUserInfo user, Action<SixnetJwtSetting> configure = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(user == null, nameof(user));
+            SixnetThrower.ThrowArgNullIf(user == null, nameof(user));
 
-            var jwtSetting = SixnetContainer.GetOptions<SixnetAuthenticationOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
+            var jwtSetting = SixnetApp.GetOptions<SixnetJwtOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
             configure?.Invoke(jwtSetting);
-            SixnetDirectThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
+            SixnetThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
 
             SixnetAuthenticationManager.RemoveAuthenticationToken(setting =>
             {
@@ -297,11 +298,11 @@ namespace Sixnet.Token.Jwt
         /// <param name="configure"></param>
         public static async Task DestroyAsync(SixnetUserInfo user, Action<SixnetJwtSetting> configure = null)
         {
-            SixnetDirectThrower.ThrowArgNullIf(user == null, nameof(user));
+            SixnetThrower.ThrowArgNullIf(user == null, nameof(user));
 
-            var jwtSetting = SixnetContainer.GetOptions<SixnetAuthenticationOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
+            var jwtSetting = SixnetApp.GetOptions<SixnetJwtOptions>()?.GetJwtSetting() ?? new SixnetJwtSetting();
             configure?.Invoke(jwtSetting);
-            SixnetDirectThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
+            SixnetThrower.ThrowArgNullIf(jwtSetting == null, nameof(jwtSetting));
 
             await SixnetAuthenticationManager.RemoveAuthenticationTokenAsync(setting =>
             {

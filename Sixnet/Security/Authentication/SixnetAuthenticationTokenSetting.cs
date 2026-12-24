@@ -34,6 +34,9 @@ namespace Sixnet.Security.Authentication
         /// </summary>
         public bool IgnoreServerValidation { get; set; }
 
+        /// <summary>
+        /// Whether authentication score is unlimited
+        /// </summary>
         internal bool IsUnlimited => Score == AuthenticationScore.Unlimited;
     }
 }
